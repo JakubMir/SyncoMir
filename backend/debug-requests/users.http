@@ -1,0 +1,8 @@
+### Create new user
+POST localhost:8090/users/register
+Content-Type: application/json
+
+{
+  "email": "test1@mail.cz",
+  "password": "123456"
+}

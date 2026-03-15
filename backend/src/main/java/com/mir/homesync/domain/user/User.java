@@ -25,7 +25,7 @@ public class User {
     @Column(nullable = false)
     private String passwordHash;
 
-    private String name;
+    private String name = "";
 
     @ManyToMany(mappedBy = "members")
     private Set<Workspace> workspaces = new HashSet<>();
