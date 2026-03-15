@@ -1,4 +1,4 @@
-Start pg via docker
+Start via docker
 ```sh
-docker-compose up -d
+docker-compose up --build
 ```

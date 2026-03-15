@@ -4,5 +4,6 @@ Content-Type: application/json
 
 {
   "email": "test1@mail.cz",
-  "password": "123456"
+  "password": "123456",
+  "name": "John"
 }

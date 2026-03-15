@@ -14,5 +14,17 @@ services:
     volumes:
       - homesync_pg_data:/var/lib/postgresql/data
 
+  homesync-backend:
+    build: ./backend
+    container_name: homesync-backend
+    ports:
+      - "8090:8090"
+    depends_on:
+      - homesync-db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://homesync-db:5432/postgres
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: 123
+
 volumes:
   homesync_pg_data:
