@@ -10,7 +10,7 @@ import java.util.function.Function;
 @AllArgsConstructor
 public class ArrayResponse<T> {
 
-    List<T> items;
+    List<T> data;
 
     // factory method
     static public <I, T> ArrayResponse<T> of(List<I> items, Function<I, T> mapper) {

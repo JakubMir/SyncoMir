@@ -1,17 +1,19 @@
-package com.mir.homesync.domain.user;
+package com.mir.homesync.domain.user.dto;
 
+import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.workspace.Workspace;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import org.hibernate.validator.constraints.Length;
+import lombok.NoArgsConstructor;
 
 import java.util.List;
 import java.util.UUID;
 
 @Data
+@NoArgsConstructor
 @AllArgsConstructor
 public class UserResponse {
     @NotNull
@@ -21,7 +23,7 @@ public class UserResponse {
     @Email
     private String email;
 
-    @NotBlank()
+    @NotBlank
     private String name;
 
     private List<UUID> workspaceIds;

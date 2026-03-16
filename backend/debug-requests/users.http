@@ -7,3 +7,35 @@ Content-Type: application/json
   "password": "123456",
   "name": "John"
 }
+
+### POST search user by email
+POST localhost:8090/users/search
+Content-Type: application/json
+
+{
+  "email": "test1@mail.cz"
+}
+
+### GET search user by id
+GET localhost:8090/users/f5d1b836-d09e-4210-a7c4-1f35787e009e
+
+### PUT update user
+PUT localhost:8090/users/f5d1b836-d09e-4210-a7c4-1f35787e009e
+Content-Type: application/json
+
+{
+  "email": "test1_updated@mail.cz",
+  "name": "John_updated"
+}
+
+### PATCH change password
+PATCH localhost:8090/users/f5d1b836-d09e-4210-a7c4-1f35787e009e/password
+Content-Type: application/json
+
+{
+  "oldPassword": "123456",
+  "newPassword": "123456_updated"
+}
+
+### DELETE user
+DELETE localhost:8090/users/f5d1b836-d09e-4210-a7c4-1f35787e009e

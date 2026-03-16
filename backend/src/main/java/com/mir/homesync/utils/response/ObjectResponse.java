@@ -9,7 +9,7 @@ import java.util.function.Function;
 @AllArgsConstructor
 public class ObjectResponse<T> {
 
-    T content;
+    T data;
 
     // factory method
     static public <I, T> ObjectResponse<T> of(I obj, Function<I, T> mapper) {
