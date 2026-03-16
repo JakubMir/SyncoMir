@@ -22,16 +22,23 @@ public class Workspace {
     @Column(nullable = false)
     private String name;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private User owner;
+
     private String icon;
+
     private String color;
 
     // Joining table between User and Workspace
     @ManyToMany
-    @JoinTable(
-            name = "workspace_members",
-            joinColumns = @JoinColumn(name = "workspace_id"),
-            inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
+    @JoinTable(name = "workspace_members", joinColumns = @JoinColumn(name = "workspace_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
     private Set<User> members = new HashSet<>();
+
+    public Workspace(String name, User owner){
+        this.name = name;
+        this.owner = owner;
+        this.members.add(owner);
+    }
 
 }

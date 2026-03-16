@@ -1,0 +1,30 @@
+package com.mir.homesync.domain.workspace;
+
+import com.mir.homesync.domain.user.User;
+import com.mir.homesync.domain.user.UserService;
+import com.mir.homesync.utils.exceptions.NotFoundException;
+import jakarta.transaction.Transactional;
+import org.springframework.stereotype.Service;
+
+@Service
+public class WorkspaceService {
+    private final WorkspaceRepository repository;
+    private final UserService userService;
+
+    public WorkspaceService(WorkspaceRepository workspaceRepository, UserService userService){
+        this.repository = workspaceRepository;
+        this.userService = userService;
+    }
+
+    @Transactional
+    public Workspace createWorkspace(WorkspaceRequest workspaceRequest){
+        User owner = userService.getById(workspaceRequest.getOwnerId())
+                .orElseThrow(NotFoundException::new);
+
+        Workspace workspace = new Workspace(workspaceRequest.getName(), owner);
+        workspace.setIcon(workspaceRequest.getIcon());
+        workspace.setColor(workspaceRequest.getColor());
+
+        return repository.save(workspace);
+    }
+}

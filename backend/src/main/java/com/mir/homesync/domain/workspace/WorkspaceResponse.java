@@ -1,0 +1,42 @@
+package com.mir.homesync.domain.workspace;
+
+import com.mir.homesync.domain.user.User;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+import java.util.UUID;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class WorkspaceResponse {
+    @NotNull
+    private UUID id;
+
+    @NotBlank
+    private String name;
+
+    @NotNull
+    private UUID ownerId;
+
+    private String icon;
+
+    private String color;
+
+    @NotEmpty
+    private List<UUID> userIds;
+
+    public WorkspaceResponse(Workspace workspace){
+        this.id = workspace.getId();
+        this.name = workspace.getName();
+        this.icon = workspace.getIcon();
+        this.color = workspace.getColor();
+        this.ownerId = workspace.getOwner().getId();
+        this.userIds = workspace.getMembers().stream().map(User::getId).toList();
+    }
+}
