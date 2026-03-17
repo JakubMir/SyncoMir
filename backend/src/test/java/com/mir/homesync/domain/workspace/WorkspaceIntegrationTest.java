@@ -1,6 +1,7 @@
 package com.mir.homesync.domain.workspace;
 
 import com.mir.homesync.BaseIntegrationTest;
+import com.mir.homesync.domain.workspace.dto.WorkspaceAddMembersRequest;
 import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
@@ -9,7 +10,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
@@ -74,6 +77,41 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
                 .body("data[0].id", is(existingWsId))
                 .body("data[0].name", is("Workspace1"))
                 .body("data[0].color", is(nullValue()));
+    }
+
+    @Test
+    void shouldAddMembersToWorkspace(){
+        String existingWsId = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
+        UUID existingUserId = UUID.fromString("f37322c7-af35-41ad-9af0-96124155a3c8");
+
+        WorkspaceAddMembersRequest request = new WorkspaceAddMembersRequest(List.of(existingUserId));
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(request)
+                .when()
+                .post("/workspaces/"+existingWsId+"/members")
+                .then()
+                .statusCode(204);
+
+        given()
+                .when()
+                .get("/workspaces/member/"+existingUserId)
+                .then()
+                .statusCode(200)
+                .body("data", hasSize(1))
+                .body("data[0].id", is(existingWsId))
+                .body("data[0].name", is("Workspace1"))
+                .body("data[0].color", is(nullValue()));
+
+        given()
+                .when()
+                .get("/users/" + existingUserId)
+                .then()
+                .statusCode(200)
+                .body("data.email", is("newuser@mail.com"))
+                .body("data.name", is("NewUser"))
+                .body("data.workspaceIds", hasItem(existingWsId));
     }
 
     @Test
@@ -142,5 +180,56 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(200)
                 .body("data", hasSize(0));
+    }
+
+    @Test
+    void shouldReturn404WhenAddingMembersWithInvalidIdToWorkspace(){
+        String existingWsId = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
+        UUID invalidUserId = UUID.fromString("fffd85db-55c5-4620-b7eb-73191a435eee");
+
+        WorkspaceAddMembersRequest request = new WorkspaceAddMembersRequest(List.of(invalidUserId));
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(request)
+                .when()
+                .post("/workspaces/"+existingWsId+"/members")
+                .then()
+                .statusCode(404);
+    }
+
+    @Test
+    void shouldReturn404WhenAddingMembersToWorkspaceWithInvalidId(){
+        String invalidWsId = "d5e4b42d-3065-4b4e-9a8f-76db205daccc";
+        UUID existingUserId = UUID.fromString("f37322c7-af35-41ad-9af0-96124155a3c8");
+
+        WorkspaceAddMembersRequest request = new WorkspaceAddMembersRequest(List.of(existingUserId));
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(request)
+                .when()
+                .post("/workspaces/"+invalidWsId+"/members")
+                .then()
+                .statusCode(404);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenAddingMoreThan50Members() {
+        String existingWsId = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
+
+        List<UUID> tooManyUsers = Stream.generate(UUID::randomUUID)
+                .limit(51)
+                .toList();
+
+        WorkspaceAddMembersRequest request = new WorkspaceAddMembersRequest(tooManyUsers);
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(request)
+                .when()
+                .post("/workspaces/" + existingWsId + "/members")
+                .then()
+                .statusCode(400);
     }
 }

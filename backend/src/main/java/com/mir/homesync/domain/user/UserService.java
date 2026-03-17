@@ -9,6 +9,7 @@ import com.mir.homesync.utils.exceptions.UnauthorizedException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -36,6 +37,10 @@ public class UserService {
 
     public Optional<User> getById(UUID id){
         return repository.findById(id);
+    }
+
+    public List<User> getUsersByIds(List<UUID> userIds) {
+        return repository.findAllById(userIds);
     }
 
     public Optional<User> getByEmail(String email){

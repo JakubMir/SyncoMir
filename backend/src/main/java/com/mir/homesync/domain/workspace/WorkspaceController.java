@@ -1,5 +1,6 @@
 package com.mir.homesync.domain.workspace;
 
+import com.mir.homesync.domain.workspace.dto.WorkspaceAddMembersRequest;
 import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
 import com.mir.homesync.domain.workspace.dto.WorkspaceResponse;
 import com.mir.homesync.domain.workspace.dto.WorkspaceSummaryResponse;
@@ -47,6 +48,12 @@ public class WorkspaceController {
     public ArrayResponse<WorkspaceSummaryResponse> getWorkspacesByMember(@PathVariable UUID userId){
         List<Workspace> workspaces = workspaceService.getWorkspacesByMember(userId);
         return ArrayResponse.of(workspaces, WorkspaceSummaryResponse::new);
+    }
+
+    @PostMapping(value = "/{id}/members", consumes = "application/json")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void addMembers(@PathVariable UUID id, @RequestBody @Valid WorkspaceAddMembersRequest request){
+        workspaceService.addMembers(id, request.getUserIds());
     }
 
     @DeleteMapping(value = "/{id}")

@@ -43,6 +43,23 @@ public class WorkspaceService {
         return repository.findAllByMembers_Id(userId);
     }
 
+    @Transactional
+    public void addMembers(UUID workspaceId, List<UUID> userIds) {
+        Workspace workspace = repository.findById(workspaceId)
+                .orElseThrow(NotFoundException::new);
+
+        List<User> newMembers = userService.getUsersByIds(userIds);
+
+        // Check for invalid user ids -> transactions must be atomic
+        if (newMembers.size() != userIds.size()) {
+            throw new NotFoundException();
+        }
+
+        newMembers.forEach(workspace::addMember);
+
+        repository.save(workspace);
+    }
+
     public void deleteWorkspace(UUID id) {
         repository.deleteById(id);
     }
