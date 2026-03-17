@@ -1,0 +1,32 @@
+package com.mir.homesync.domain.workspace.dto;
+
+import com.mir.homesync.domain.workspace.Workspace;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.UUID;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class WorkspaceSummaryResponse {
+    @NotNull
+    private UUID id;
+
+    @NotBlank
+    private String name;
+
+    private String icon;
+
+    private String color;
+
+    public WorkspaceSummaryResponse(Workspace workspace) {
+        this.id = workspace.getId();
+        this.name = workspace.getName();
+        this.icon = workspace.getIcon();
+        this.color = workspace.getColor();
+    }
+}

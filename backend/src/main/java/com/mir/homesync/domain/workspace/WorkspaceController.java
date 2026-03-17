@@ -1,9 +1,10 @@
 package com.mir.homesync.domain.workspace;
 
-import com.mir.homesync.domain.user.User;
-import com.mir.homesync.domain.user.dto.UserResponse;
-import com.mir.homesync.domain.user.dto.UserSearchRequest;
+import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
+import com.mir.homesync.domain.workspace.dto.WorkspaceResponse;
+import com.mir.homesync.domain.workspace.dto.WorkspaceSummaryResponse;
 import com.mir.homesync.utils.exceptions.NotFoundException;
+import com.mir.homesync.utils.response.ArrayResponse;
 import com.mir.homesync.utils.response.ObjectResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -38,6 +40,13 @@ public class WorkspaceController {
         Workspace workspace = workspaceService.getById(id)
                 .orElseThrow(NotFoundException::new);
         return ObjectResponse.of(workspace, WorkspaceResponse::new);
+    }
+
+    @GetMapping(value = "/member/{userId}", produces = "application/json")
+    @Valid
+    public ArrayResponse<WorkspaceSummaryResponse> getWorkspacesByMember(@PathVariable UUID userId){
+        List<Workspace> workspaces = workspaceService.getWorkspacesByMember(userId);
+        return ArrayResponse.of(workspaces, WorkspaceSummaryResponse::new);
     }
 
     @DeleteMapping(value = "/{id}")

@@ -2,6 +2,7 @@ package com.mir.homesync.domain.workspace;
 
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserService;
+import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
 import com.mir.homesync.utils.exceptions.NotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,11 @@ public class WorkspaceService {
 
     public Optional<Workspace> getById(UUID id){
         return repository.findById(id);
+    }
+
+    @Transactional
+    public List<Workspace> getWorkspacesByMember(UUID userId){
+        return repository.findAllByMembers_Id(userId);
     }
 
     public void deleteWorkspace(UUID id) {

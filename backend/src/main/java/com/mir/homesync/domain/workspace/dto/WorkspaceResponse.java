@@ -1,6 +1,7 @@
-package com.mir.homesync.domain.workspace;
+package com.mir.homesync.domain.workspace.dto;
 
 import com.mir.homesync.domain.user.User;
+import com.mir.homesync.domain.workspace.Workspace;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

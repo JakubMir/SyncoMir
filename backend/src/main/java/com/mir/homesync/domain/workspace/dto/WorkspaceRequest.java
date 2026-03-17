@@ -1,4 +1,4 @@
-package com.mir.homesync.domain.workspace;
+package com.mir.homesync.domain.workspace.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

@@ -1,6 +1,7 @@
 package com.mir.homesync.domain.workspace;
 
 import com.mir.homesync.BaseIntegrationTest;
+import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
@@ -60,6 +61,22 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void shouldGetAllWorkspacesByMember(){
+        String existingWsId = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
+        String existingUserId = "fffd85db-55c5-4620-b7eb-73191a43533e";
+
+        given()
+                .when()
+                .get("/workspaces/member/"+existingUserId)
+                .then()
+                .statusCode(200)
+                .body("data", hasSize(1))
+                .body("data[0].id", is(existingWsId))
+                .body("data[0].name", is("Workspace1"))
+                .body("data[0].color", is(nullValue()));
+    }
+
+    @Test
     void shouldDeleteWorkspace() {
         String idToDelete = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
 
@@ -113,5 +130,17 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
                 .get("/workspaces/"+invalidWsId)
                 .then()
                 .statusCode(404);
+    }
+
+    @Test
+    void shouldGetNoWorkspacesWhenMemberNotFound(){
+        String invalidUserId = "fffd85db-55c5-4620-b7eb-73191a435eee";
+
+        given()
+                .when()
+                .get("/workspaces/member/"+invalidUserId)
+                .then()
+                .statusCode(200)
+                .body("data", hasSize(0));
     }
 }
