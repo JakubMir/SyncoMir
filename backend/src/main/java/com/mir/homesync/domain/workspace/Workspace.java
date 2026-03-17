@@ -35,10 +35,15 @@ public class Workspace {
     @JoinTable(name = "workspace_members", joinColumns = @JoinColumn(name = "workspace_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
     private Set<User> members = new HashSet<>();
 
+    public void addMember(User user) {
+        this.members.add(user);
+        user.getWorkspaces().add(this);
+    }
+
     public Workspace(String name, User owner){
         this.name = name;
         this.owner = owner;
-        this.members.add(owner);
+        this.addMember(owner);
     }
 
 }

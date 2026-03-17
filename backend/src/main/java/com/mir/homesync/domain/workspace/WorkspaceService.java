@@ -6,6 +6,11 @@ import com.mir.homesync.utils.exceptions.NotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 @Service
 public class WorkspaceService {
     private final WorkspaceRepository repository;
@@ -26,5 +31,13 @@ public class WorkspaceService {
         workspace.setColor(workspaceRequest.getColor());
 
         return repository.save(workspace);
+    }
+
+    public Optional<Workspace> getById(UUID id){
+        return repository.findById(id);
+    }
+
+    public void deleteWorkspace(UUID id) {
+        repository.deleteById(id);
     }
 }

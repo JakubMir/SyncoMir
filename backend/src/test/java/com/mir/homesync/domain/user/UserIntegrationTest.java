@@ -8,6 +8,7 @@ import io.restassured.http.ContentType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.jdbc.Sql;
 
 import java.util.UUID;
 
@@ -16,6 +17,8 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 
 
+@Sql("/test-data/cleanup.sql")
+@Sql("/test-data/base-data.sql")
 public class UserIntegrationTest extends BaseIntegrationTest {
 
     private final static String BASE_URI = "http://localhost";

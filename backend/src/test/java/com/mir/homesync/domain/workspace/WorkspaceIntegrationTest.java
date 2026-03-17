@@ -6,13 +6,16 @@ import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.jdbc.Sql;
 
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.*;
 
+
+@Sql("/test-data/cleanup.sql")
+@Sql("/test-data/base-data.sql")
 public class WorkspaceIntegrationTest extends BaseIntegrationTest {
     private final static String BASE_URI = "http://localhost";
 
@@ -39,5 +42,76 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
                 .statusCode(201)
                 .body("data.name", is("WS1"))
                 .body("data.id", notNullValue());
+    }
+
+    @Test
+    void shouldGetWorkspace(){
+        String existingWsId = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
+        String existingUserId = "fffd85db-55c5-4620-b7eb-73191a43533e";
+
+        given()
+                .when()
+                .get("/workspaces/"+existingWsId)
+                .then()
+                .statusCode(200)
+                .body("data.id", is(existingWsId))
+                .body("data.name", is("Workspace1"))
+                .body("data.userIds", hasItem(existingUserId));
+    }
+
+    @Test
+    void shouldDeleteWorkspace() {
+        String idToDelete = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
+
+        given()
+                .when()
+                .delete("/workspaces/" + idToDelete)
+                .then()
+                .statusCode(204);
+
+        given()
+                .when()
+                .get("/workspaces/" + idToDelete)
+                .then()
+                .statusCode(404);
+    }
+
+    @Test
+    void shouldReturn404WhenUserNotFound(){
+        UUID invalidUserId = UUID.fromString("fffd85db-55c5-4620-b7eb-73191a435eee");
+        WorkspaceRequest request = new WorkspaceRequest("WS1", invalidUserId, null, null);
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(request)
+                .when()
+                .post("/workspaces/create")
+                .then()
+                .statusCode(404);
+    }
+
+    @Test
+    void shouldReturn400WhenNameIsBlank(){
+        UUID existingUserId = UUID.fromString("fffd85db-55c5-4620-b7eb-73191a43533e");
+        WorkspaceRequest request = new WorkspaceRequest(" ", existingUserId, null, null);
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(request)
+                .when()
+                .post("/workspaces/create")
+                .then()
+                .statusCode(400);
+    }
+
+    @Test
+    void shouldReturn404WhenWorkspaceNotFound(){
+        String invalidWsId = "d5e4b42d-3065-4b4e-9a8f-76db205daccc";
+
+        given()
+                .when()
+                .get("/workspaces/"+invalidWsId)
+                .then()
+                .statusCode(404);
     }
 }
