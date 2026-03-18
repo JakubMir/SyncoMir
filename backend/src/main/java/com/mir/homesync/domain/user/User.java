@@ -2,7 +2,9 @@ package com.mir.homesync.domain.user;
 
 import com.mir.homesync.domain.workspace.Workspace;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 import lombok.*;
+import org.hibernate.validator.constraints.Length;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -25,19 +27,17 @@ public class User {
     @Column(nullable = false)
     private String passwordHash;
 
-    private String name = "";
+    @NotBlank
+    @Length(min = 2, max = 50)
+    private String name;
 
     @ManyToMany(mappedBy = "members")
     private Set<Workspace> workspaces = new HashSet<>();
 
-    public User(String email, String passwordHash){
+    public User(String email, String passwordHash, String name){
         this.email = email;
         this.passwordHash = passwordHash;
-        this.workspaces = new HashSet<>();
-    }
-
-    public User(String email, String passwordHash, String name){
-        this(email, passwordHash);
         this.name = name;
+        this.workspaces = new HashSet<>();
     }
 }

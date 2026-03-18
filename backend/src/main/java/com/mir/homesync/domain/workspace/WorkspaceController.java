@@ -74,4 +74,7 @@ public class WorkspaceController {
         Set<User> members = workspaceService.getWorkspaceMembers(id);
         return ArrayResponse.of(members, WorkspaceMemberResponse::new);
     }
+
+    // TODO update workspace - only owner can update ws
+    // TODO change workspace owner - only owner can update ws
 }

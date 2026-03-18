@@ -2,6 +2,7 @@ package com.mir.homesync.domain.workspace;
 
 import com.mir.homesync.domain.user.User;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 
 import java.util.HashSet;
@@ -20,6 +21,7 @@ public class Workspace {
     private UUID id;
 
     @Column(nullable = false)
+    @Size(max = 50)
     private String name;
 
     @ManyToOne(fetch = FetchType.LAZY)
