@@ -40,6 +40,11 @@ public class Workspace {
         user.getWorkspaces().add(this);
     }
 
+    public void removeMember(User user) {
+        this.members.remove(user);
+        user.getWorkspaces().remove(this);
+    }
+
     public Workspace(String name, User owner){
         this.name = name;
         this.owner = owner;

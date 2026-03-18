@@ -12,7 +12,7 @@ import java.util.UUID;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class WorkspaceAddMembersRequest {
+public class WorkspaceUpdateMembersRequest {
     @NotEmpty
     @Size(max = 50)
     private List<UUID> userIds;

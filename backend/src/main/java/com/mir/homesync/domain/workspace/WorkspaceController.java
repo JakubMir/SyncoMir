@@ -1,6 +1,6 @@
 package com.mir.homesync.domain.workspace;
 
-import com.mir.homesync.domain.workspace.dto.WorkspaceAddMembersRequest;
+import com.mir.homesync.domain.workspace.dto.WorkspaceUpdateMembersRequest;
 import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
 import com.mir.homesync.domain.workspace.dto.WorkspaceResponse;
 import com.mir.homesync.domain.workspace.dto.WorkspaceSummaryResponse;
@@ -8,6 +8,7 @@ import com.mir.homesync.utils.exceptions.NotFoundException;
 import com.mir.homesync.utils.response.ArrayResponse;
 import com.mir.homesync.utils.response.ObjectResponse;
 import jakarta.validation.Valid;
+import org.apache.coyote.BadRequestException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -52,8 +53,14 @@ public class WorkspaceController {
 
     @PostMapping(value = "/{id}/members", consumes = "application/json")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void addMembers(@PathVariable UUID id, @RequestBody @Valid WorkspaceAddMembersRequest request){
+    public void addMembers(@PathVariable UUID id, @RequestBody @Valid WorkspaceUpdateMembersRequest request){
         workspaceService.addMembers(id, request.getUserIds());
+    }
+
+    @PatchMapping(value = "/{id}/members", consumes = "application/json")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeMembers(@PathVariable UUID id, @RequestBody @Valid WorkspaceUpdateMembersRequest request) {
+        workspaceService.removeMembers(id, request.getUserIds());
     }
 
     @DeleteMapping(value = "/{id}")

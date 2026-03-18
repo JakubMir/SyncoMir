@@ -3,11 +3,12 @@ package com.mir.homesync.domain.workspace;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserService;
 import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
+import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.NotFoundException;
+import com.mir.homesync.utils.helpers.ValidationUtils;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -51,16 +52,44 @@ public class WorkspaceService {
         List<User> newMembers = userService.getUsersByIds(userIds);
 
         // Check for invalid user ids -> transactions must be atomic
-        if (newMembers.size() != userIds.size()) {
-            throw new NotFoundException();
-        }
+        ValidationUtils.requireSameSize(newMembers, userIds, NotFoundException::new);
 
         newMembers.forEach(workspace::addMember);
 
         repository.save(workspace);
     }
 
+    @Transactional
+    public void removeMembers(UUID workspaceId, List<UUID> userIds){
+        Workspace workspace = repository.findById(workspaceId)
+                .orElseThrow(NotFoundException::new);
+
+        List<User> usersToRemove = userService.getUsersByIds(userIds);
+
+        // Check for invalid user ids -> transactions must be atomic
+        ValidationUtils.requireSameSize(usersToRemove, userIds, NotFoundException::new);
+
+        // Cant remove owner
+        if (userIds.contains(workspace.getOwner().getId())) {
+            throw new BadRequestException();
+        }
+
+        usersToRemove.forEach(workspace::removeMember);
+
+        repository.save(workspace);
+    }
+
+    @Transactional
     public void deleteWorkspace(UUID id) {
-        repository.deleteById(id);
+        Workspace workspace = repository.findById(id)
+                .orElseThrow(NotFoundException::new);
+
+        for (User member : workspace.getMembers()) {
+            member.getWorkspaces().remove(workspace);
+        }
+
+        workspace.getMembers().clear();
+
+        repository.delete(workspace);
     }
 }

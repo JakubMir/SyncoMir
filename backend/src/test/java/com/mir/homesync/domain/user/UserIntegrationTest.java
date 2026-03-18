@@ -13,8 +13,7 @@ import org.springframework.test.context.jdbc.Sql;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.*;
 
 
 @Sql("/test-data/cleanup.sql")
@@ -35,6 +34,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
     @Test
     void shouldGetStaticUser() {
         String existingUserId = "fffd85db-55c5-4620-b7eb-73191a43533e";
+        String existingWsId = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
 
         given()
                 .when()
@@ -42,7 +42,9 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(200)
                 .body("data.email", is("user1@mail.com"))
-                .body("data.name", is("User1"));
+                .body("data.name", is("User1"))
+                .body("data.workspaceIds", hasSize(1))
+                .body("data.workspaceIds[0]", is(existingWsId));
     }
 
     @Test
@@ -78,6 +80,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
     @Test
     void shouldDeleteUser() {
         String idToDelete = "5fdba127-ab33-4881-bcf8-096e210fe7c9"; // user2
+        String existingWsId = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
 
         given()
                 .when()
@@ -90,6 +93,16 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .get("/users/" + idToDelete)
                 .then()
                 .statusCode(404);
+
+
+        given()
+                .when()
+                .get("/workspaces/"+existingWsId)
+                .then()
+                .statusCode(200)
+                .body("data.id", is(existingWsId))
+                .body("data.name", is("Workspace1"))
+                .body("data.userIds", not(hasItem(idToDelete)));
     }
 
     @Test
@@ -141,5 +154,16 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .post("/users/search")
                 .then()
                 .statusCode(404);
+    }
+
+    @Test
+    void shouldReturn400WhenDeletingOwnerOfWorkspace() {
+        String idToDelete = "fffd85db-55c5-4620-b7eb-73191a43533e"; // user1
+
+        given()
+                .when()
+                .delete("/users/" + idToDelete)
+                .then()
+                .statusCode(400);
     }
 }
