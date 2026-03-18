@@ -1,9 +1,7 @@
 package com.mir.homesync.domain.workspace;
 
-import com.mir.homesync.domain.workspace.dto.WorkspaceUpdateMembersRequest;
-import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
-import com.mir.homesync.domain.workspace.dto.WorkspaceResponse;
-import com.mir.homesync.domain.workspace.dto.WorkspaceSummaryResponse;
+import com.mir.homesync.domain.user.User;
+import com.mir.homesync.domain.workspace.dto.*;
 import com.mir.homesync.utils.exceptions.NotFoundException;
 import com.mir.homesync.utils.response.ArrayResponse;
 import com.mir.homesync.utils.response.ObjectResponse;
@@ -15,6 +13,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -69,5 +68,10 @@ public class WorkspaceController {
         workspaceService.deleteWorkspace(id);
     }
 
-    //todo get all ws members ?
+    @GetMapping(value = "/{id}/members", produces = "application/json")
+    @Valid
+    public ArrayResponse<WorkspaceMemberResponse> getWorkspaceMembers(@PathVariable UUID id){
+        Set<User> members = workspaceService.getWorkspaceMembers(id);
+        return ArrayResponse.of(members, WorkspaceMemberResponse::new);
+    }
 }

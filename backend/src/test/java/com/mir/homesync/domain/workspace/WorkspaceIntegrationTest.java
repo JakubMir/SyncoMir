@@ -164,6 +164,22 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void shouldGetAllWorkspaceMembers() {
+        String existingWsId = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
+        String user1Id = "fffd85db-55c5-4620-b7eb-73191a43533e";
+        String user2Id = "5fdba127-ab33-4881-bcf8-096e210fe7c9";
+
+        given()
+                .when()
+                .get("/workspaces/" + existingWsId + "/members")
+                .then()
+                .statusCode(200)
+                .body("data", hasSize(2))
+                .body("data.id", hasItems(user1Id, user2Id))
+                .body("data.name", hasItems("User1", "User2"));
+    }
+
+    @Test
     void shouldReturn404WhenUserNotFound(){
         UUID invalidUserId = UUID.fromString("fffd85db-55c5-4620-b7eb-73191a435eee");
         WorkspaceRequest request = new WorkspaceRequest("WS1", invalidUserId, null, null);
@@ -279,5 +295,16 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
                 .patch("/workspaces/"+existingWsId+"/members")
                 .then()
                 .statusCode(400);
+    }
+
+    @Test
+    void shouldReturn404WhenGettingMembersOfNonExistingWorkspace() {
+        String invalidWsId = "d5e4b42d-3065-4b4e-9a8f-76db205daccc";
+
+        given()
+                .when()
+                .get("/workspaces/" + invalidWsId + "/members")
+                .then()
+                .statusCode(404);
     }
 }

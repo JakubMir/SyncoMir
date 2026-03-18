@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -91,5 +92,13 @@ public class WorkspaceService {
         workspace.getMembers().clear();
 
         repository.delete(workspace);
+    }
+
+    @Transactional
+    public Set<User> getWorkspaceMembers(UUID workspaceId) {
+        Workspace workspace = repository.findById(workspaceId)
+                .orElseThrow(NotFoundException::new);
+
+        return workspace.getMembers();
     }
 }
