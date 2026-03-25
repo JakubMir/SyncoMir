@@ -5,9 +5,19 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* disable bounce effect on btn click */
-button:active{
-    translate: none;
+/* force light text color on indigo btn */
+.primary-btn-text{
+    color: oklch(0.985 0 0);
+}
+
+/* override input colors for Chrome autocomplete */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active  {
+    -webkit-box-shadow: 0 0 0 1000px var(--card) inset !important;
+    -webkit-text-fill-color: var(--foreground) !important;
+    caret-color: var(--foreground);
 }
 
 :root {

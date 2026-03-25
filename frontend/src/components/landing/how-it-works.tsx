@@ -37,7 +37,7 @@ function HowItWorks(){
             icon: SyncIcon
         }
     ];
-    return <section id="how-it-works" className="pb-24">
+    return <section className="pb-12">
         <div className="max-w-5xl mx-auto px-8">
             <h2 className="text-3xl font-bold text-center text-foreground mb-16">How it works</h2>
 

@@ -11,7 +11,7 @@ function Navbar(){
         <div className="flex items-center gap-4">
             <ModeToggle />
             <Button variant="ghost" asChild className="font-medium text-muted-foreground hover:text-foreground">
-                <Link to="/auth">Sign In</Link>
+                <Link to="/login">Sign In</Link>
             </Button>
         </div>
     </header>
