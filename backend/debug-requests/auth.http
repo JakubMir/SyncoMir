@@ -1,0 +1,47 @@
+### POST register user
+POST localhost:8090/auth/register
+Content-Type: application/json
+
+{
+  "email": "test1@mail.cz",
+  "name": "Dexter",
+  "password": "harry123"
+}
+
+### POST login user
+POST localhost:8090/auth/login
+Content-Type: application/json
+
+{
+  "email": "test1@mail.cz",
+  "password": "harry123"
+}
+
+> {%
+    // Define auth token for other debug requests
+    client.global.set("auth_token", response.body.data.accessToken);
+    client.log("Token was saved to global variable 'auth_token'");
+
+    // Define user id for other debug requests
+    client.global.set("user_id", response.body.data.userId);
+    client.log("User id was saved to global variable 'user_id'");
+%}
+
+### POST login UPDATED user
+POST localhost:8090/auth/login
+Content-Type: application/json
+
+{
+  "email": "test1_updated@mail.cz",
+  "password": "harry123"
+}
+
+> {%
+    // Define auth token for other debug requests
+    client.global.set("auth_token", response.body.data.accessToken);
+    client.log("Token was saved to global variable 'auth_token'");
+
+    // Define user id for other debug requests
+    client.global.set("user_id", response.body.data.userId);
+    client.log("User id was saved to global variable 'user_id'");
+%}

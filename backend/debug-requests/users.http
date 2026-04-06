@@ -1,41 +1,38 @@
-### Create new user
-POST localhost:8090/users/register
-Content-Type: application/json
-
-{
-  "email": "test1@mail.cz",
-  "password": "123456",
-  "name": "John"
-}
+### DO NOT FORGET TO RUN (REGISTER) LOGIN IN AUTH DEBUG REQUEST FOR VALID TOKEN
 
 ### POST search user by email
 POST localhost:8090/users/search
 Content-Type: application/json
+Authorization: Bearer {{auth_token}}
 
 {
   "email": "test1@mail.cz"
 }
 
-### GET search user by id
-GET localhost:8090/users/f5d1b836-d09e-4210-a7c4-1f35787e009e
+### GET current user
+GET localhost:8090/users/me
+Authorization: Bearer {{auth_token}}
 
-### PUT update user
-PUT localhost:8090/users/f5d1b836-d09e-4210-a7c4-1f35787e009e
+### PUT update current user - LOGIN AGAIN FOR VALID TOKEN AFTER UPDATE
+PUT localhost:8090/users/me
 Content-Type: application/json
+Authorization: Bearer {{auth_token}}
 
 {
   "email": "test1_updated@mail.cz",
-  "name": "John_updated"
+  "name": "Dexter_updated"
 }
 
-### PATCH change password
-PATCH localhost:8090/users/f5d1b836-d09e-4210-a7c4-1f35787e009e/password
+### PATCH change current password
+PATCH localhost:8090/users/me/password
 Content-Type: application/json
+Authorization: Bearer {{auth_token}}
 
 {
-  "oldPassword": "123456",
-  "newPassword": "123456_updated"
+  "oldPassword": "harry123",
+  "newPassword": "harry123_updated"
 }
 
-### DELETE user
-DELETE localhost:8090/users/f5d1b836-d09e-4210-a7c4-1f35787e009e
+### DELETE current user
+DELETE localhost:8090/users/me
+Authorization: Bearer {{auth_token}}

@@ -2,13 +2,12 @@ package com.mir.homesync.domain.workspace;
 
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.workspace.dto.*;
-import com.mir.homesync.utils.exceptions.NotFoundException;
 import com.mir.homesync.utils.response.ArrayResponse;
 import com.mir.homesync.utils.response.ObjectResponse;
 import jakarta.validation.Valid;
-import org.apache.coyote.BadRequestException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,51 +29,72 @@ public class WorkspaceController {
     @PostMapping(value = "/create", produces = "application/json")
     @ResponseStatus(HttpStatus.CREATED)
     @Valid
-    public ObjectResponse<WorkspaceResponse> createWorkspace(@RequestBody @Valid WorkspaceRequest workspaceRequest){
-        Workspace savedWorkspace = workspaceService.createWorkspace(workspaceRequest);
+    public ObjectResponse<WorkspaceResponse> createWorkspace(
+            @RequestBody @Valid WorkspaceRequest workspaceRequest,
+            @AuthenticationPrincipal User currentUser){
+        Workspace savedWorkspace = workspaceService.createWorkspace(workspaceRequest, currentUser.getId());
         return ObjectResponse.of(savedWorkspace, WorkspaceResponse::new);
     }
 
     @GetMapping(value = "/{id}", produces = "application/json")
-    @Valid
-    public ObjectResponse<WorkspaceResponse> getWorkspace(@PathVariable UUID id){
-        Workspace workspace = workspaceService.getById(id)
-                .orElseThrow(NotFoundException::new);
+    public ObjectResponse<WorkspaceResponse> getWorkspace(@PathVariable UUID id, @AuthenticationPrincipal User currentUser){
+        Workspace workspace = workspaceService.getWorkspaceForMember(id, currentUser.getId());
         return ObjectResponse.of(workspace, WorkspaceResponse::new);
     }
 
-    @GetMapping(value = "/member/{userId}", produces = "application/json")
-    @Valid
-    public ArrayResponse<WorkspaceSummaryResponse> getWorkspacesByMember(@PathVariable UUID userId){
-        List<Workspace> workspaces = workspaceService.getWorkspacesByMember(userId);
+    @GetMapping(value = "/mine", produces = "application/json")
+    public ArrayResponse<WorkspaceSummaryResponse> getMyWorkspaces(@AuthenticationPrincipal User currentUser){
+        List<Workspace> workspaces = workspaceService.getWorkspacesByMember(currentUser.getId());
         return ArrayResponse.of(workspaces, WorkspaceSummaryResponse::new);
+    }
+
+    @GetMapping(value = "/{id}/members", produces = "application/json")
+    public ArrayResponse<WorkspaceMemberResponse> getWorkspaceMembers(@PathVariable UUID id, @AuthenticationPrincipal User currentUser){
+        Set<User> members = workspaceService.getWorkspaceMembers(id, currentUser.getId());
+        return ArrayResponse.of(members, WorkspaceMemberResponse::new);
     }
 
     @PostMapping(value = "/{id}/members", consumes = "application/json")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void addMembers(@PathVariable UUID id, @RequestBody @Valid WorkspaceUpdateMembersRequest request){
-        workspaceService.addMembers(id, request.getUserIds());
+    public void addMembers(
+            @PathVariable UUID id,
+            @RequestBody @Valid WorkspaceUpdateMembersRequest request,
+            @AuthenticationPrincipal User currentUser){
+        workspaceService.addMembers(id, request.getUserIds(), currentUser.getId());
     }
 
     @PatchMapping(value = "/{id}/members", consumes = "application/json")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void removeMembers(@PathVariable UUID id, @RequestBody @Valid WorkspaceUpdateMembersRequest request) {
-        workspaceService.removeMembers(id, request.getUserIds());
+    public void removeMembers(
+            @PathVariable UUID id,
+            @RequestBody @Valid WorkspaceUpdateMembersRequest request,
+            @AuthenticationPrincipal User currentUser) {
+        workspaceService.removeMembers(id, request.getUserIds(), currentUser.getId());
     }
 
     @DeleteMapping(value = "/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteWorkspace(@PathVariable UUID id){
-        workspaceService.deleteWorkspace(id);
+    public void deleteWorkspace(@PathVariable UUID id, @AuthenticationPrincipal User currentUser){
+        workspaceService.deleteWorkspace(id, currentUser.getId());
     }
 
-    @GetMapping(value = "/{id}/members", produces = "application/json")
-    @Valid
-    public ArrayResponse<WorkspaceMemberResponse> getWorkspaceMembers(@PathVariable UUID id){
-        Set<User> members = workspaceService.getWorkspaceMembers(id);
-        return ArrayResponse.of(members, WorkspaceMemberResponse::new);
+    // --- VYŘEŠENÁ TODOs ---
+
+    @PatchMapping(value = "/{id}", consumes = "application/json", produces = "application/json")
+    public ObjectResponse<WorkspaceResponse> updateWorkspace(
+            @PathVariable UUID id,
+            @RequestBody @Valid WorkspaceUpdateRequest request,
+            @AuthenticationPrincipal User currentUser) {
+        Workspace updated = workspaceService.updateWorkspace(id, request, currentUser.getId());
+        return ObjectResponse.of(updated, WorkspaceResponse::new);
     }
 
-    // TODO update workspace - only owner can update ws
-    // TODO change workspace owner - only owner can update ws
+    @PatchMapping(value = "/{id}/owner", consumes = "application/json")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changeOwner(
+            @PathVariable UUID id,
+            @RequestBody @Valid ChangeOwnerRequest request,
+            @AuthenticationPrincipal User currentUser) {
+        workspaceService.changeOwner(id, request.getNewOwnerId(), currentUser.getId());
+    }
 }

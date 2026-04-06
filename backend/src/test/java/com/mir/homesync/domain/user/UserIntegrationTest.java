@@ -3,11 +3,8 @@ package com.mir.homesync.domain.user;
 import com.mir.homesync.BaseIntegrationTest;
 import com.mir.homesync.domain.user.dto.UserRequest;
 import com.mir.homesync.domain.user.dto.UserSearchRequest;
-import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.util.UUID;
@@ -15,30 +12,17 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 
-
 @Sql("/test-data/cleanup.sql")
 @Sql("/test-data/base-data.sql")
 public class UserIntegrationTest extends BaseIntegrationTest {
 
-    private final static String BASE_URI = "http://localhost";
-
-    @LocalServerPort
-    private int port;
-
-    @BeforeEach
-    public void configureRestAssured() {
-        RestAssured.baseURI = BASE_URI;
-        RestAssured.port = port;
-    }
-
     @Test
-    void shouldGetStaticUser() {
-        String existingUserId = "fffd85db-55c5-4620-b7eb-73191a43533e";
+    void shouldGetMyProfile() {
         String existingWsId = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
 
-        given()
+        givenAuth("user1@mail.com")
                 .when()
-                .get("/users/" + existingUserId)
+                .get("/users/me")
                 .then()
                 .statusCode(200)
                 .body("data.email", is("user1@mail.com"))
@@ -55,7 +39,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .contentType(ContentType.JSON)
                 .body(request)
                 .when()
-                .post("/users/register")
+                .post("/auth/register")
                 .then()
                 .statusCode(201)
                 .body("data.email", is("dexter.morgan@miami.com"))
@@ -64,10 +48,10 @@ public class UserIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldSearchUser() {
+    void anyoneShouldSearchUser() {
         UserSearchRequest search = new UserSearchRequest("user2@mail.com");
 
-        given()
+        givenAuth("user2@mail.com")
                 .contentType(ContentType.JSON)
                 .body(search)
                 .when()
@@ -78,24 +62,25 @@ public class UserIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldDeleteUser() {
+    void shouldDeleteMyAccount() {
+        String user2 = "user2@mail.com";
+        String user1 = "user1@mail.com";
         String idToDelete = "5fdba127-ab33-4881-bcf8-096e210fe7c9"; // user2
         String existingWsId = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
 
-        given()
+        givenAuth(user2)
                 .when()
                 .delete("/users/" + idToDelete)
                 .then()
                 .statusCode(204);
 
-        given()
+        givenAuth(user2)
                 .when()
                 .get("/users/" + idToDelete)
                 .then()
-                .statusCode(404);
+                .statusCode(403);
 
-
-        given()
+        givenAuth(user1)
                 .when()
                 .get("/workspaces/"+existingWsId)
                 .then()
@@ -109,7 +94,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
     void shouldReturn404WhenUserNotFound() {
         UUID randomId = UUID.randomUUID();
 
-        given()
+        givenAuth("user1@mail.com")
                 .when()
                 .get("/users/" + randomId)
                 .then()
@@ -125,7 +110,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .contentType(ContentType.JSON)
                 .body(duplicateRequest)
                 .when()
-                .post("/users/register")
+                .post("/auth/register")
                 .then()
                 .statusCode(409);
     }
@@ -138,7 +123,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .contentType(ContentType.JSON)
                 .body(invalidRequest)
                 .when()
-                .post("/users/register")
+                .post("/auth/register")
                 .then()
                 .statusCode(400);
     }
@@ -147,7 +132,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
     void shouldReturn404WhenSearchingNonExistingEmail() {
         UserSearchRequest searchRequest = new UserSearchRequest("nobody@exists.com");
 
-        given()
+        givenAuth("user1@mail.com")
                 .contentType(ContentType.JSON)
                 .body(searchRequest)
                 .when()
@@ -158,11 +143,9 @@ public class UserIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldReturn400WhenDeletingOwnerOfWorkspace() {
-        String idToDelete = "fffd85db-55c5-4620-b7eb-73191a43533e"; // user1
-
-        given()
+        givenAuth("user1@mail.com")
                 .when()
-                .delete("/users/" + idToDelete)
+                .delete("/users/me")
                 .then()
                 .statusCode(400);
     }

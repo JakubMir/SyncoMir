@@ -6,10 +6,9 @@ import com.mir.homesync.utils.response.ObjectResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.UUID;
 
 @RestController
 @RequestMapping("users")
@@ -22,20 +21,34 @@ public class UserController {
         this.userService = userService;
     }
 
-    @PostMapping(value = "/register", produces = "application/json")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Valid
-    public ObjectResponse<UserResponse> registerUser(@RequestBody @Valid UserRequest userRequest){
-        User user = userService.registerUser(userRequest);
+    @GetMapping(value = "/me", produces = "application/json")
+    public ObjectResponse<UserResponse> getMyProfile(@AuthenticationPrincipal User currentUser){
+        User user = userService.getById(currentUser.getId()).orElseThrow(NotFoundException::new);
         return ObjectResponse.of(user, UserResponse::new);
     }
 
-    @GetMapping(value = "/{id}", produces = "application/json")
+    @PutMapping(value = "/me", produces = "application/json")
+    @ResponseStatus(HttpStatus.OK)
     @Valid
-    public ObjectResponse<UserResponse> getUser(@PathVariable UUID id){
-        User user = userService.getById(id)
-                .orElseThrow(NotFoundException::new);
+    public ObjectResponse<UserResponse> updateMyProfile(
+            @AuthenticationPrincipal User currentUser,
+            @RequestBody @Valid UserUpdateRequest userUpdateRequest){
+        User user = userService.updateUser(currentUser.getId(), userUpdateRequest);
         return ObjectResponse.of(user, UserResponse::new);
+    }
+
+    @PatchMapping(value = "/me/password", produces = "application/json")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changeMyPassword(
+            @AuthenticationPrincipal User currentUser,
+            @RequestBody @Valid PasswordChangeRequest passwordChangeRequest){
+        userService.changePassword(currentUser.getId(), passwordChangeRequest);
+    }
+
+    @DeleteMapping(value = "/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMyAccount(@AuthenticationPrincipal User currentUser){
+        userService.deleteUser(currentUser.getId());
     }
 
     @PostMapping(value = "/search", produces = "application/json")
@@ -45,25 +58,5 @@ public class UserController {
         User user = userService.getByEmail(userRequest.getEmail())
                 .orElseThrow(NotFoundException::new);
         return ObjectResponse.of(user, UserResponse::new);
-    }
-
-    @PutMapping(value = "/{id}", produces = "application/json")
-    @ResponseStatus(HttpStatus.OK)
-    @Valid
-    public ObjectResponse<UserResponse> updateUser(@PathVariable UUID id, @RequestBody @Valid UserUpdateRequest userUpdateRequest){
-        User user = userService.updateUser(id, userUpdateRequest);
-        return ObjectResponse.of(user, UserResponse::new);
-    }
-
-    @PatchMapping(value = "/{id}/password", produces = "application/json")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void changePassword(@PathVariable UUID id, @RequestBody @Valid PasswordChangeRequest passwordChangeRequest){
-        userService.changePassword(id, passwordChangeRequest);
-    }
-
-    @DeleteMapping(value = "/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteUser(@PathVariable UUID id){
-        userService.deleteUser(id);
     }
 }

@@ -18,9 +18,6 @@ public class WorkspaceRequest {
     @Length(max = 50)
     private String name;
 
-    @NotNull
-    private UUID ownerId;
-
     private String icon;
 
     private String color;

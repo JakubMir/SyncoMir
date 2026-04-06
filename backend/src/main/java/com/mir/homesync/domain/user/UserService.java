@@ -1,7 +1,6 @@
 package com.mir.homesync.domain.user;
 
 import com.mir.homesync.domain.user.dto.PasswordChangeRequest;
-import com.mir.homesync.domain.user.dto.UserRequest;
 import com.mir.homesync.domain.user.dto.UserUpdateRequest;
 import com.mir.homesync.domain.workspace.Workspace;
 import com.mir.homesync.domain.workspace.WorkspaceRepository;
@@ -9,8 +8,10 @@ import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ConflictException;
 import com.mir.homesync.utils.exceptions.NotFoundException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
+
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,29 +32,22 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    public User registerUser(UserRequest userRequest){
-        if (userRepository.findByEmail(userRequest.getEmail()).isPresent()) {
-            throw new ConflictException();
-        }
-
-        String hash = passwordEncoder.encode(userRequest.getPassword());
-        User user = new User(userRequest.getEmail(), hash, userRequest.getName());
-
-        return userRepository.save(user);
-    }
-
+    @Transactional(readOnly = true)
     public Optional<User> getById(UUID id){
         return userRepository.findById(id);
     }
 
+    @Transactional(readOnly = true)
     public List<User> getUsersByIds(List<UUID> userIds) {
         return userRepository.findAllById(userIds);
     }
 
+    @Transactional(readOnly = true)
     public Optional<User> getByEmail(String email){
         return userRepository.findByEmail(email);
     }
 
+    @Transactional
     public User updateUser(UUID id, UserUpdateRequest request){
         User user = userRepository.findById(id).orElseThrow(NotFoundException::new);
 
@@ -68,6 +62,7 @@ public class UserService {
         return userRepository.save(user);
     }
 
+    @Transactional
     public void changePassword(UUID id, PasswordChangeRequest request) {
         User user = userRepository.findById(id).orElseThrow(NotFoundException::new);
 
@@ -80,6 +75,7 @@ public class UserService {
         userRepository.save(user);
     }
 
+    @Transactional
     public void deleteUser(UUID id) {
         User user = userRepository.findById(id).orElseThrow(NotFoundException::new);
 

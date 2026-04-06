@@ -1,5 +1,6 @@
 package com.mir.homesync.domain.user;
 
+import com.mir.homesync.auth.RefreshToken;
 import com.mir.homesync.domain.workspace.Workspace;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -27,6 +28,9 @@ public class User {
     @Column(nullable = false)
     private String passwordHash;
 
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<RefreshToken> refreshTokens = new HashSet<>();
+
     @NotBlank
     @Length(min = 2, max = 50)
     private String name;
@@ -39,5 +43,6 @@ public class User {
         this.passwordHash = passwordHash;
         this.name = name;
         this.workspaces = new HashSet<>();
+        this.refreshTokens = new HashSet<>();
     }
 }
