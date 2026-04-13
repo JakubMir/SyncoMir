@@ -1,9 +1,6 @@
 package com.mir.homesync.auth;
 
-import com.mir.homesync.auth.dto.AuthResponse;
-import com.mir.homesync.auth.dto.LoginRequest;
-import com.mir.homesync.auth.dto.LogoutRequest;
-import com.mir.homesync.auth.dto.RegisterRequest;
+import com.mir.homesync.auth.dto.*;
 import com.mir.homesync.utils.response.ObjectResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,13 +21,19 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public ObjectResponse<AuthResponse> register(@RequestBody @Valid RegisterRequest request) {
         AuthResponse response = authService.register(request);
-        return ObjectResponse.of(response, r->r);
+        return ObjectResponse.of(response);
     }
 
     @PostMapping("/login")
     public ObjectResponse<AuthResponse> login(@RequestBody @Valid LoginRequest request) {
         AuthResponse response = authService.login(request);
-        return ObjectResponse.of(response, r->r);
+        return ObjectResponse.of(response);
+    }
+
+    @PostMapping("/google")
+    public ObjectResponse<AuthResponse> googleLogin(@RequestBody @Valid GoogleLoginRequest request) {
+        AuthResponse response = authService.loginWithGoogle(request);
+        return ObjectResponse.of(response);
     }
 
     @PostMapping("/logout")

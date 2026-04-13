@@ -1,6 +1,7 @@
 package com.mir.homesync.domain.workspace.dto;
 
 import com.mir.homesync.domain.workspace.Workspace;
+import com.mir.homesync.utils.response.ResponseDto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -12,7 +13,7 @@ import java.util.UUID;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class WorkspaceSummaryResponse {
+public class WorkspaceSummaryResponse implements ResponseDto {
     @NotNull
     private UUID id;
 

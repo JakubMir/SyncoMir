@@ -78,8 +78,6 @@ public class WorkspaceController {
         workspaceService.deleteWorkspace(id, currentUser.getId());
     }
 
-    // --- VYŘEŠENÁ TODOs ---
-
     @PatchMapping(value = "/{id}", consumes = "application/json", produces = "application/json")
     public ObjectResponse<WorkspaceResponse> updateWorkspace(
             @PathVariable UUID id,

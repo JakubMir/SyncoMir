@@ -1,6 +1,9 @@
 package com.mir.homesync.auth;
 
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.mir.homesync.auth.dto.AuthResponse;
+import com.mir.homesync.auth.dto.GoogleLoginRequest;
 import com.mir.homesync.auth.dto.LoginRequest;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
@@ -8,11 +11,17 @@ import com.mir.homesync.auth.dto.RegisterRequest;
 import com.mir.homesync.utils.exceptions.ConflictException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -25,11 +34,14 @@ public class AuthService {
     @Value("${homesync.jwt.refresh-expiration}")
     private long refreshExpiration;
 
-    public AuthService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository, BCryptPasswordEncoder passwordEncoder, JwtService jwtService) {
+    private final RestTemplate restTemplate;
+
+    public AuthService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository, BCryptPasswordEncoder passwordEncoder, JwtService jwtService, RestTemplate restTemplate) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.restTemplate = restTemplate;
     }
 
     @Transactional
@@ -78,6 +90,59 @@ public class AuthService {
                 refreshTokenStr,
                 user.getName()
         );
+    }
+
+    @Transactional
+    public AuthResponse loginWithGoogle(GoogleLoginRequest request) {
+        try {
+            // Set up HTTP headers
+            HttpHeaders headers = new HttpHeaders();
+            headers.setBearerAuth(request.getIdToken());
+            HttpEntity<String> entity = new HttpEntity<>("", headers);
+
+            // Call Google auth
+            ResponseEntity<Map> response = restTemplate.exchange(
+                    "https://www.googleapis.com/oauth2/v3/userinfo",
+                    HttpMethod.GET,
+                    entity,
+                    Map.class
+            );
+
+            // Check response and token validity
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                Map<String, Object> payload = response.getBody();
+
+                String email = (String) payload.get("email");
+                String name = (String) payload.get("name");
+
+                // Find user, otherwise register him
+                User user = userRepository.findByEmail(email).orElseGet(() -> {
+                    // Random password since user will always log in via Google
+                    String randomPassword = UUID.randomUUID().toString();
+                    String hash = passwordEncoder.encode(randomPassword);
+                    User newUser = new User(email, hash, name);
+                    return userRepository.save(newUser);
+                });
+
+                // Generate tokens as for standard user
+                String accessToken = jwtService.generateToken(user.getEmail());
+                String refreshTokenStr = UUID.randomUUID().toString();
+
+                saveRefreshToken(user, refreshTokenStr);
+
+                return new AuthResponse(
+                        user.getId(),
+                        user.getEmail(),
+                        accessToken,
+                        refreshTokenStr,
+                        user.getName()
+                );
+            } else {
+                throw new UnauthorizedException(); // Token is invalid
+            }
+        } catch (Exception e) {
+            throw new UnauthorizedException(); // Verification failed
+        }
     }
 
     @Transactional

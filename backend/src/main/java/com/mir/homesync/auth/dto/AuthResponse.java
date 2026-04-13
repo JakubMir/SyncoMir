@@ -1,5 +1,6 @@
 package com.mir.homesync.auth.dto;
 
+import com.mir.homesync.utils.response.ResponseDto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -12,7 +13,7 @@ import java.util.UUID;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class AuthResponse {
+public class AuthResponse implements ResponseDto {
     @NotNull
     UUID userId;
 
