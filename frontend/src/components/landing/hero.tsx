@@ -1,5 +1,7 @@
 import GroupsIcon from "@mui/icons-material/Groups";
 import {Button} from "@/components/ui/button.tsx";
+import {Link} from "react-router-dom";
+import {ROUTES} from "@/config/routes.ts";
 
 function Hero(){
     return <section className="flex flex-col flex-1 items-center justify-center px-4 py-24 text-center">
@@ -17,8 +19,10 @@ function Hero(){
         </p>
 
         <div className="flex flex-col gap-3 w-full max-w-xs">
-            <Button size="lg" className="px-8 font-semibold dark:text-foreground hover:bg-primary/80">
-                Create Workspace
+            <Button size="lg" asChild className="px-8 font-semibold dark:text-foreground hover:bg-primary/80">
+                <Link to={ROUTES.LOGIN}>
+                    Create Workspace
+                </Link>
             </Button>
         </div>
     </section>

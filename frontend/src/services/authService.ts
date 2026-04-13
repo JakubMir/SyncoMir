@@ -1,0 +1,36 @@
+import api from '@/api/axios';
+import { useAuthStore } from '@/store/authStore';
+import type { LoginValues } from '@/lib/validations/auth/login-schema';
+import type {RegisterValues} from "@/lib/validations/auth/register-schema.ts";
+import type {AuthResponseDTO} from "@/types";
+
+const handleAuthSuccess = (authData: AuthResponseDTO) => {
+    const { userId, email, name, accessToken, refreshToken } = authData;
+
+    const user = { id: userId, email, name, workspaceIds: [] };
+
+    useAuthStore.getState().setAuth(user, accessToken, refreshToken);
+
+    return authData;
+};
+
+export const authService = {
+    login: async (data: LoginValues) => {
+        const response = await api.post('/auth/login', {
+            email: data.email,
+            password: data.password
+        });
+
+        return handleAuthSuccess(response.data.data);
+    },
+
+    register: async (data: RegisterValues) => {
+        const response = await api.post('/auth/register', {
+            email: data.email,
+            name: data.name,
+            password: data.password
+        });
+
+        return handleAuthSuccess(response.data.data);
+    },
+};
