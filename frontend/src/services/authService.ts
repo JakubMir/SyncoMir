@@ -33,4 +33,18 @@ export const authService = {
 
         return handleAuthSuccess(response.data.data);
     },
+
+    logout: async () => {
+        const { refreshToken } = useAuthStore.getState();
+
+        if (refreshToken) {
+            try {
+                await api.post('/auth/logout', { refreshToken });
+            } catch (error) {
+                console.error("Failed to logout on backend", error);
+            }
+        }
+
+        useAuthStore.getState().logout();
+    }
 };

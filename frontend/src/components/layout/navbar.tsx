@@ -12,13 +12,15 @@ import {
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import LogoutIcon from '@mui/icons-material/Logout';
 import DashboardIcon from '@mui/icons-material/Dashboard';
+import {authService} from "@/services/authService.ts";
 
 function Navbar(){
-    const { isAuthenticated, user, logout } = useAuthStore();
+    const { isAuthenticated, user } = useAuthStore();
+
     const navigate = useNavigate();
 
-    const handleLogout = () => {
-        logout();
+    const handleLogout = async () => {
+        await authService.logout();
         navigate(ROUTES.HOME);
     };
     return <header className="flex items-center justify-between px-8 py-2  backdrop-blur-md sticky top-0 z-50">
