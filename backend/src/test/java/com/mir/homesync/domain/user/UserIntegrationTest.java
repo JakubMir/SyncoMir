@@ -44,7 +44,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .statusCode(201)
                 .body("data.email", is("dexter.morgan@miami.com"))
                 .body("data.name", is("Dexter"))
-                .body("data.id", notNullValue());
+                .body("data.userId", notNullValue());
     }
 
     @Test

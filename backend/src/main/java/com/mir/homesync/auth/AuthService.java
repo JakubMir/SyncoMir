@@ -80,6 +80,12 @@ public class AuthService {
         );
     }
 
+    @Transactional
+    public void logout(String refreshToken) {
+        refreshTokenRepository.findByToken(refreshToken)
+                .ifPresent(refreshTokenRepository::delete);
+    }
+
     private void saveRefreshToken(User user, String token) {
         RefreshToken refreshToken = RefreshToken.builder()
                 .user(user)

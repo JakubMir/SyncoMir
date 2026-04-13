@@ -2,6 +2,7 @@ package com.mir.homesync.auth;
 
 import com.mir.homesync.auth.dto.AuthResponse;
 import com.mir.homesync.auth.dto.LoginRequest;
+import com.mir.homesync.auth.dto.LogoutRequest;
 import com.mir.homesync.auth.dto.RegisterRequest;
 import com.mir.homesync.utils.response.ObjectResponse;
 import jakarta.validation.Valid;
@@ -30,5 +31,11 @@ public class AuthController {
     public ObjectResponse<AuthResponse> login(@RequestBody @Valid LoginRequest request) {
         AuthResponse response = authService.login(request);
         return ObjectResponse.of(response, r->r);
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@RequestBody @Valid LogoutRequest request){
+        authService.logout(request.getRefreshToken());
     }
 }
