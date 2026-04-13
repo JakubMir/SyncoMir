@@ -12,6 +12,7 @@ import axios from "axios";
 import {Alert, AlertTitle} from "@/components/ui/alert.tsx";
 import {AlertCircleIcon} from "lucide-react";
 import {ROUTES} from "@/config/routes.ts";
+import {GoogleAuthButton} from "@/components/auth/google-auth-button.tsx";
 
 function LoginPage(){
     const navigate = useNavigate();
@@ -125,8 +126,23 @@ function LoginPage(){
                         </FieldGroup>
                     </FieldSet>
                 </form>
+                <div className="mt-6 flex flex-col gap-4">
+                    <div className="relative">
+                        <div className="absolute inset-0 flex items-center">
+                            <span className="w-full border-t" />
+                        </div>
+                        <div className="relative flex justify-center text-xs font-medium">
+                            <span className="bg-card px-2 text-muted-foreground">
+                                Or continue with
+                            </span>
+                        </div>
+                    </div>
+
+                    <GoogleAuthButton
+                        onError={(msg) => setError("root", { type: "server", message: msg })}
+                    />
+                </div>
             </CardContent>
-            {/* TODO sign up page */}
             <CardFooter className="flex items-center justify-center">
                 <p>Don't have an account ? <Link to={ROUTES.REGISTER} className="text-foreground underline font-semibold">Sign up</Link></p>
             </CardFooter>

@@ -6,8 +6,8 @@ services:
     container_name: homesync-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: 123
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: postgres
     ports:
       - "5433:5432"
@@ -23,8 +23,11 @@ services:
       - homesync-db
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://homesync-db:5432/postgres
-      SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: 123
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      JWT_SECRET: ${JWT_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
 
   homesync-frontend:
     build: ./frontend
@@ -36,6 +39,7 @@ services:
       - /app/node_modules
     depends_on:
       - homesync-backend
+    command: sh -c "npm install && npm run dev -- --host"
 
 volumes:
   homesync_pg_data:

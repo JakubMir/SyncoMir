@@ -34,6 +34,14 @@ export const authService = {
         return handleAuthSuccess(response.data.data);
     },
 
+    loginWithGoogle: async (googleToken: string) => {
+        const response = await api.post('/auth/google', {
+            idToken: googleToken
+        });
+
+        return handleAuthSuccess(response.data.data);
+    },
+
     logout: async () => {
         const { refreshToken } = useAuthStore.getState();
 

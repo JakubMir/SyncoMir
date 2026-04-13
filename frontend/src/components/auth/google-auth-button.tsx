@@ -1,0 +1,47 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useGoogleLogin } from "@react-oauth/google";
+import { authService } from "@/services/authService";
+import { useNavigate } from "react-router-dom";
+import { ROUTES } from "@/config/routes";
+
+interface GoogleAuthButtonProps {
+    onError: (message: string) => void;
+}
+
+export function GoogleAuthButton({ onError }: GoogleAuthButtonProps) {
+    const navigate = useNavigate();
+    const [isLoading, setIsLoading] = useState(false);
+
+    const googleLogin = useGoogleLogin({
+        onSuccess: async (tokenResponse) => {
+            try {
+                setIsLoading(true);
+                await authService.loginWithGoogle(tokenResponse.access_token);
+                navigate(ROUTES.HOME);
+            } catch (error) {
+                console.error("Google login failed on backend", error);
+                onError("Google authorization failed. Please try again.");
+                setIsLoading(false);
+            }
+        },
+        onError: () => {
+            console.error("Google login popup failed/closed");
+            onError("Google login interrupted or failed.");
+            setIsLoading(false);
+        }
+    });
+
+    return (
+        <Button
+            variant="outline"
+            type="button"
+            onClick={() => googleLogin()}
+            disabled={isLoading}
+            className="w-full flex items-center justify-center gap-1"
+        >
+            <img src="/google.svg" alt="Google" className="h-5 w-5" />
+            {isLoading ? "Signing in..." : "Google"}
+        </Button>
+    );
+}
