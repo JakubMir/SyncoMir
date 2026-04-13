@@ -4,7 +4,7 @@ import com.mir.homesync.auth.dto.AuthResponse;
 import com.mir.homesync.auth.dto.LoginRequest;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
-import com.mir.homesync.domain.user.dto.UserRequest;
+import com.mir.homesync.auth.dto.RegisterRequest;
 import com.mir.homesync.utils.exceptions.ConflictException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
 import org.springframework.beans.factory.annotation.Value;
@@ -33,7 +33,7 @@ public class AuthService {
     }
 
     @Transactional
-    public User register(UserRequest request) {
+    public AuthResponse register(RegisterRequest request) {
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
             throw new ConflictException();
         }
@@ -41,7 +41,20 @@ public class AuthService {
         String hash = passwordEncoder.encode(request.getPassword());
         User user = new User(request.getEmail(), hash, request.getName());
 
-        return userRepository.save(user);
+        userRepository.save(user);
+
+        String accessToken = jwtService.generateToken(user.getEmail());
+        String refreshTokenStr = UUID.randomUUID().toString();
+
+        saveRefreshToken(user, refreshTokenStr);
+
+        return new AuthResponse(
+                user.getId(),
+                user.getEmail(),
+                accessToken,
+                refreshTokenStr,
+                user.getName()
+        );
     }
 
     @Transactional

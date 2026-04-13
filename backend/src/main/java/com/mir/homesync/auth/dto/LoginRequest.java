@@ -13,11 +13,11 @@ import org.hibernate.validator.constraints.Length;
 public class LoginRequest {
     @NotBlank
     @Email
-    String email;
+    private String email;
 
     @NotBlank
     @Length(min = 6, max = 20)
-    String password;
+    private String password;
 
-    boolean rememberMe;
+    private boolean rememberMe;
 }

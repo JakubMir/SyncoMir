@@ -1,7 +1,7 @@
 package com.mir.homesync.domain.user;
 
 import com.mir.homesync.BaseIntegrationTest;
-import com.mir.homesync.domain.user.dto.UserRequest;
+import com.mir.homesync.auth.dto.RegisterRequest;
 import com.mir.homesync.domain.user.dto.UserSearchRequest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldRegisterNewUser() {
-        UserRequest request = new UserRequest("dexter.morgan@miami.com", "Dexter", "harry123");
+        RegisterRequest request = new RegisterRequest("dexter.morgan@miami.com", "Dexter", "harry123");
 
         given()
                 .contentType(ContentType.JSON)
@@ -70,13 +70,13 @@ public class UserIntegrationTest extends BaseIntegrationTest {
 
         givenAuth(user2)
                 .when()
-                .delete("/users/" + idToDelete)
+                .delete("/users/me")
                 .then()
                 .statusCode(204);
 
         givenAuth(user2)
                 .when()
-                .get("/users/" + idToDelete)
+                .delete("/users/me")
                 .then()
                 .statusCode(403);
 
@@ -104,7 +104,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
     @Test
     void shouldReturn409WhenEmailAlreadyExists() {
         // Email "user1@mail.com" already exists in DB from seed
-        UserRequest duplicateRequest = new UserRequest("user1@mail.com", "Double", "pass123");
+        RegisterRequest duplicateRequest = new RegisterRequest("user1@mail.com", "Double", "pass123");
 
         given()
                 .contentType(ContentType.JSON)
@@ -117,7 +117,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldReturn400WhenNameIsBlank() {
-        UserRequest invalidRequest = new UserRequest("new@mail.com", "", "pass123");
+        RegisterRequest invalidRequest = new RegisterRequest("new@mail.com", "", "pass123");
 
         given()
                 .contentType(ContentType.JSON)

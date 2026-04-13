@@ -2,7 +2,7 @@ package com.mir.homesync.auth;
 
 import com.mir.homesync.BaseIntegrationTest;
 import com.mir.homesync.auth.dto.LoginRequest;
-import com.mir.homesync.domain.user.dto.UserRequest;
+import com.mir.homesync.auth.dto.RegisterRequest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.jdbc.Sql;
@@ -17,7 +17,7 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldRegisterAndThenLogin() {
-        UserRequest regRequest = new UserRequest("test@mail.com", "Test User", TEST_PASSWORD);
+        RegisterRequest regRequest = new RegisterRequest("test@mail.com", "Test User", TEST_PASSWORD);
 
         // Register
         given()

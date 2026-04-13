@@ -1,4 +1,4 @@
-package com.mir.homesync.domain.user.dto;
+package com.mir.homesync.auth.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -10,7 +10,7 @@ import org.hibernate.validator.constraints.Length;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class UserRequest {
+public class RegisterRequest {
     @NotBlank
     @Email
     private String email;

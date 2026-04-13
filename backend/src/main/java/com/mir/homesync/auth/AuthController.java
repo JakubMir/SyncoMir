@@ -2,9 +2,7 @@ package com.mir.homesync.auth;
 
 import com.mir.homesync.auth.dto.AuthResponse;
 import com.mir.homesync.auth.dto.LoginRequest;
-import com.mir.homesync.domain.user.User;
-import com.mir.homesync.domain.user.dto.UserRequest;
-import com.mir.homesync.domain.user.dto.UserResponse;
+import com.mir.homesync.auth.dto.RegisterRequest;
 import com.mir.homesync.utils.response.ObjectResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,9 +21,9 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public ObjectResponse<UserResponse> register(@RequestBody @Valid UserRequest request) {
-        User user = authService.register(request);
-        return ObjectResponse.of(user, UserResponse::new);
+    public ObjectResponse<AuthResponse> register(@RequestBody @Valid RegisterRequest request) {
+        AuthResponse response = authService.register(request);
+        return ObjectResponse.of(response, r->r);
     }
 
     @PostMapping("/login")
