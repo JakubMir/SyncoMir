@@ -20,7 +20,7 @@ function Hero(){
 
         <div className="flex flex-col gap-3 w-full max-w-xs">
             <Button size="lg" asChild className="px-8 font-semibold dark:text-foreground hover:bg-primary/80">
-                <Link to={ROUTES.LOGIN}>
+                <Link to={ROUTES.DASHBOARD}>
                     Create Workspace
                 </Link>
             </Button>
