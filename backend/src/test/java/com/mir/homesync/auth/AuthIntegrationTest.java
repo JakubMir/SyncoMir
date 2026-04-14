@@ -6,6 +6,7 @@ import com.mir.homesync.auth.dto.LoginRequest;
 import com.mir.homesync.auth.dto.LogoutRequest;
 import com.mir.homesync.auth.dto.RegisterRequest;
 import com.mir.homesync.domain.user.UserRepository;
+import com.mir.homesync.utils.helpers.AuthUtils;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -88,7 +89,9 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
                 .extract()
                 .path("data.refreshToken");
 
-        assertThat(refreshTokenRepository.findByToken(refreshToken)).isPresent();
+        String hashedTokenForDb = AuthUtils.hashToken(refreshToken);
+
+        assertThat(refreshTokenRepository.findByToken(hashedTokenForDb)).isPresent();
 
         LogoutRequest logoutRequest = new LogoutRequest(refreshToken);
         given()
@@ -99,7 +102,7 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(204);
 
-        assertThat(refreshTokenRepository.findByToken(refreshToken)).isEmpty();
+        assertThat(refreshTokenRepository.findByToken(hashedTokenForDb)).isEmpty();
     }
 
     @Test

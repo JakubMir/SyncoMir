@@ -1,7 +1,5 @@
 package com.mir.homesync.auth;
 
-import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
-import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.mir.homesync.auth.dto.AuthResponse;
 import com.mir.homesync.auth.dto.GoogleLoginRequest;
 import com.mir.homesync.auth.dto.LoginRequest;
@@ -10,6 +8,7 @@ import com.mir.homesync.domain.user.UserRepository;
 import com.mir.homesync.auth.dto.RegisterRequest;
 import com.mir.homesync.utils.exceptions.ConflictException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
+import com.mir.homesync.utils.helpers.AuthUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -19,6 +18,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
 import java.time.Instant;
 import java.util.Map;
@@ -33,6 +36,9 @@ public class AuthService {
 
     @Value("${homesync.jwt.refresh-expiration}")
     private long refreshExpiration;
+
+    @Value("${homesync.jwt.refresh-remember-expiration}")
+    private long refreshRememberExpiration;
 
     private final RestTemplate restTemplate;
 
@@ -58,7 +64,7 @@ public class AuthService {
         String accessToken = jwtService.generateToken(user.getEmail());
         String refreshTokenStr = UUID.randomUUID().toString();
 
-        saveRefreshToken(user, refreshTokenStr);
+        saveRefreshToken(user, refreshTokenStr, refreshExpiration);
 
         return new AuthResponse(
                 user.getId(),
@@ -81,7 +87,11 @@ public class AuthService {
         String accessToken = jwtService.generateToken(user.getEmail());
         String refreshTokenStr = UUID.randomUUID().toString();
 
-        saveRefreshToken(user, refreshTokenStr);
+        long chosenExpiration = request.isRememberMe()
+                ? refreshRememberExpiration
+                : refreshExpiration;
+
+        saveRefreshToken(user, refreshTokenStr, chosenExpiration);
 
         return new AuthResponse(
                 user.getId(),
@@ -128,7 +138,7 @@ public class AuthService {
                 String accessToken = jwtService.generateToken(user.getEmail());
                 String refreshTokenStr = UUID.randomUUID().toString();
 
-                saveRefreshToken(user, refreshTokenStr);
+                saveRefreshToken(user, refreshTokenStr, refreshExpiration);
 
                 return new AuthResponse(
                         user.getId(),
@@ -147,15 +157,17 @@ public class AuthService {
 
     @Transactional
     public void logout(String refreshToken) {
-        refreshTokenRepository.findByToken(refreshToken)
+        String hashedToken = AuthUtils.hashToken(refreshToken);
+
+        refreshTokenRepository.findByToken(hashedToken)
                 .ifPresent(refreshTokenRepository::delete);
     }
 
-    private void saveRefreshToken(User user, String token) {
+    private void saveRefreshToken(User user, String token, long expirationMs) {
         RefreshToken refreshToken = RefreshToken.builder()
                 .user(user)
-                .token(token)
-                .expiryDate(Instant.now().plusMillis(refreshExpiration))
+                .token(AuthUtils.hashToken(token))
+                .expiryDate(Instant.now().plusMillis(expirationMs))
                 .build();
         refreshTokenRepository.save(refreshToken);
     }
