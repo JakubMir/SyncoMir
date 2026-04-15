@@ -1,5 +1,7 @@
 package com.mir.homesync.domain.user;
 
+import com.mir.homesync.auth.PasswordResetTokenRepository;
+import com.mir.homesync.auth.RefreshTokenRepository;
 import com.mir.homesync.domain.user.dto.PasswordChangeRequest;
 import com.mir.homesync.domain.user.dto.UserUpdateRequest;
 import com.mir.homesync.domain.workspace.Workspace;
@@ -26,10 +28,15 @@ public class UserService {
 
     private final BCryptPasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository, WorkspaceRepository workspaceRepository, BCryptPasswordEncoder passwordEncoder) {
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
+
+    public UserService(UserRepository userRepository, WorkspaceRepository workspaceRepository, BCryptPasswordEncoder passwordEncoder, RefreshTokenRepository refreshTokenRepository, PasswordResetTokenRepository passwordResetTokenRepository) {
         this.userRepository = userRepository;
         this.workspaceRepository = workspaceRepository;
         this.passwordEncoder = passwordEncoder;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.passwordResetTokenRepository = passwordResetTokenRepository;
     }
 
     @Transactional(readOnly = true)
@@ -82,6 +89,9 @@ public class UserService {
         if (workspaceRepository.existsByOwnerId(id)) {
             throw new BadRequestException();
         }
+
+        refreshTokenRepository.deleteByUser_Id(user.getId());
+        passwordResetTokenRepository.deleteByUserId(user.getId());
 
         for (Workspace workspace : new ArrayList<>(user.getWorkspaces())) {
             workspace.getMembers().remove(user);

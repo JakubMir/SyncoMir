@@ -8,6 +8,16 @@ Content-Type: application/json
   "password": "harry123"
 }
 
+> {%
+    // Define auth token for other debug requests
+    client.global.set("auth_token", response.body.data.accessToken);
+    client.log("Token was saved to global variable 'auth_token'");
+
+    // Define user id for other debug requests
+    client.global.set("user_id", response.body.data.userId);
+    client.log("User id was saved to global variable 'user_id'");
+%}
+
 ### POST login user
 POST localhost:8090/auth/login
 Content-Type: application/json
@@ -45,3 +55,11 @@ Content-Type: application/json
     client.global.set("user_id", response.body.data.userId);
     client.log("User id was saved to global variable 'user_id'");
 %}
+
+### POST forgot password - should append mail in Mailtrap
+POST localhost:8090/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "test1@mail.cz"
+}

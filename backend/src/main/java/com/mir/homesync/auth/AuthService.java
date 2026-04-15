@@ -1,11 +1,8 @@
 package com.mir.homesync.auth;
 
-import com.mir.homesync.auth.dto.AuthResponse;
-import com.mir.homesync.auth.dto.GoogleLoginRequest;
-import com.mir.homesync.auth.dto.LoginRequest;
+import com.mir.homesync.auth.dto.*;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
-import com.mir.homesync.auth.dto.RegisterRequest;
 import com.mir.homesync.utils.exceptions.ConflictException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
 import com.mir.homesync.utils.helpers.AuthUtils;
@@ -18,10 +15,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 
 import java.time.Instant;
 import java.util.Map;
@@ -31,8 +24,14 @@ import java.util.UUID;
 public class AuthService {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordResetTokenRepository resetTokenRepository;
+
     private final BCryptPasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+
+    private final RestTemplate restTemplate;
+
+    private final EmailService emailService;
 
     @Value("${homesync.jwt.refresh-expiration}")
     private long refreshExpiration;
@@ -40,14 +39,17 @@ public class AuthService {
     @Value("${homesync.jwt.refresh-remember-expiration}")
     private long refreshRememberExpiration;
 
-    private final RestTemplate restTemplate;
+    @Value("${homesync.jwt.reset-password-expiration}")
+    private long resetPasswordExpiration;
 
-    public AuthService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository, BCryptPasswordEncoder passwordEncoder, JwtService jwtService, RestTemplate restTemplate) {
+    public AuthService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository, BCryptPasswordEncoder passwordEncoder, JwtService jwtService, RestTemplate restTemplate, PasswordResetTokenRepository resetTokenRepository, EmailService emailService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.restTemplate = restTemplate;
+        this.resetTokenRepository = resetTokenRepository;
+        this.emailService = emailService;
     }
 
     @Transactional
@@ -161,6 +163,48 @@ public class AuthService {
 
         refreshTokenRepository.findByToken(hashedToken)
                 .ifPresent(refreshTokenRepository::delete);
+    }
+
+    @Transactional
+    public void forgotPassword(ForgotPasswordRequest request) {
+        userRepository.findByEmail(request.getEmail()).ifPresent(user -> {
+            // Delete old unused reset tokens
+            resetTokenRepository.deleteByUserId(user.getId());
+
+            // Generate new token
+            String tokenStr = UUID.randomUUID().toString();
+            String hashedToken = AuthUtils.hashToken(tokenStr);
+
+            PasswordResetToken resetToken = PasswordResetToken.builder()
+                    .user(user)
+                    .token(hashedToken)
+                    .expiryDate(Instant.now().plusMillis(resetPasswordExpiration))
+                    .build();
+            resetTokenRepository.save(resetToken);
+
+            // TODO move frontend url to application.properties for production
+            String resetLink = "http://localhost:5173/reset-password?token=" + tokenStr;
+            emailService.sendPasswordResetEmail(user.getEmail(), resetLink);
+        });
+    }
+
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        String hashedToken = AuthUtils.hashToken(request.getToken());
+
+        PasswordResetToken resetToken = resetTokenRepository.findByToken(hashedToken)
+                .orElseThrow(UnauthorizedException::new);
+
+        if (resetToken.getExpiryDate().isBefore(Instant.now())) {
+            resetTokenRepository.delete(resetToken);
+            throw new UnauthorizedException();
+        }
+
+        User user = resetToken.getUser();
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+
+        resetTokenRepository.deleteByUserId(user.getId());
     }
 
     private void saveRefreshToken(User user, String token, long expirationMs) {

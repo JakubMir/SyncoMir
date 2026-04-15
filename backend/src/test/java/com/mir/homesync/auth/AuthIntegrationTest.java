@@ -1,16 +1,17 @@
 package com.mir.homesync.auth;
 
 import com.mir.homesync.BaseIntegrationTest;
-import com.mir.homesync.auth.dto.GoogleLoginRequest;
-import com.mir.homesync.auth.dto.LoginRequest;
-import com.mir.homesync.auth.dto.LogoutRequest;
-import com.mir.homesync.auth.dto.RegisterRequest;
+import com.mir.homesync.auth.dto.*;
 import com.mir.homesync.domain.user.UserRepository;
 import com.mir.homesync.utils.helpers.AuthUtils;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.web.client.RestTemplate;
@@ -22,6 +23,7 @@ import static com.mir.homesync.utils.TestConstants.*;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import org.springframework.http.HttpEntity;
@@ -37,6 +39,12 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
 
     @MockitoBean
     private RestTemplate restTemplate;
+
+    @MockitoBean
+    private JavaMailSender mailSender;
+
+    @Captor
+    private ArgumentCaptor<SimpleMailMessage> messageCaptor;
 
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
@@ -141,5 +149,59 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
 
         // User must exist in DB
         assertThat(userRepository.findByEmail(TEST_GOOGLE_ACC_EMAIL)).isPresent();
+    }
+
+    @Test
+    void shouldCompleteFullPasswordResetFlow() {
+        // 1. Registrace uživatele
+        RegisterRequest regRequest = new RegisterRequest("reset.test@mail.com", "Reset Tester", TEST_PASSWORD);
+        given()
+                .contentType(ContentType.JSON)
+                .body(regRequest)
+                .post("/auth/register");
+
+        // 2. Požádáme o reset hesla (odeslání mailu)
+        ForgotPasswordRequest forgotRequest = new ForgotPasswordRequest();
+        forgotRequest.setEmail("reset.test@mail.com");
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(forgotRequest)
+                .when()
+                .post("/auth/forgot-password")
+                .then()
+                .statusCode(204);
+
+        // 3. Zachytíme odeslaný e-mail dřív, než opustí aplikaci
+        verify(mailSender).send(messageCaptor.capture());
+        SimpleMailMessage sentEmail = messageCaptor.getValue();
+
+        // 4. Přečteme si e-mail a "vyřízneme" z něj ten čistý token
+        String emailText = sentEmail.getText();
+        // Rozdělí text podle "token=" a vezme tu část za tím, čímž získáme přesné UUID
+        String plainToken = emailText.split("token=")[1].split("\n")[0].trim();
+
+        // 5. Pošleme na API nové heslo spolu s tímto chyceným tokenem
+        ResetPasswordRequest resetRequest = new ResetPasswordRequest();
+        resetRequest.setToken(plainToken);
+        resetRequest.setNewPassword("NoveHeslo123");
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(resetRequest)
+                .when()
+                .post("/auth/reset-password")
+                .then()
+                .statusCode(204);
+
+        // 6. Finální zkouška - Zkusíme se přihlásit novým heslem (musí to projít na 200 OK!)
+        LoginRequest loginRequest = new LoginRequest("reset.test@mail.com", "NoveHeslo123", false);
+        given()
+                .contentType(ContentType.JSON)
+                .body(loginRequest)
+                .when()
+                .post("/auth/login")
+                .then()
+                .statusCode(200);
     }
 }
