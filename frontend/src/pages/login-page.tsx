@@ -106,7 +106,6 @@ function LoginPage(){
                             </Field>
                             <div className="flex items-center justify-between">
                                 <Field orientation="horizontal" id="test">
-                                    {/* TODO implement remember me feature */}
                                     <Checkbox
                                         id="remember"
                                         checked={rememberValue}

@@ -18,7 +18,8 @@ export const authService = {
     login: async (data: LoginValues) => {
         const response = await api.post('/auth/login', {
             email: data.email,
-            password: data.password
+            password: data.password,
+            rememberMe: data.remember
         });
 
         return handleAuthSuccess(response.data.data);
