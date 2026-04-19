@@ -65,7 +65,6 @@ function LoginPage() {
                             />
                             <FieldLabel htmlFor="remember">Remember me</FieldLabel>
                         </Field>
-                        {/* TODO recover password page */}
                         <Button variant="link" asChild className="text-muted-foreground hover:text-foreground">
                             <Link to={ROUTES.FORGOT_PASSWORD}>Forgot password ?</Link>
                         </Button>

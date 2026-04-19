@@ -6,6 +6,8 @@ import {ROUTES} from "@/config/routes.ts";
 import RegisterPage from "@/pages/register-page.tsx";
 import {ProtectedRoute} from "@/components/auth/protected-route.tsx";
 import {PublicRoute} from "@/components/auth/public-route.tsx";
+import ForgotPasswordPage from "@/pages/forgot-password-page.tsx";
+import ResetPasswordPage from "@/pages/reset-password-page.tsx";
 
 function App() {
     return (
@@ -21,6 +23,8 @@ function App() {
                             <Route path={ROUTES.HOME} element={<LandingPage/>}/>
                             <Route path={ROUTES.LOGIN} element={<LoginPage/>}/>
                             <Route path={ROUTES.REGISTER} element={<RegisterPage/>}/>
+                            <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage/>}/>
+                            <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage/>}/>
                         </Route>
 
                         {/*PROTECTED ROUTES*/}

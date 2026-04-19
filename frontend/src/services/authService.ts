@@ -55,5 +55,20 @@ export const authService = {
         }
 
         useAuthStore.getState().logout();
+    },
+
+    forgotPassword: async (email: string) => {
+        await api.post("/auth/forgot-password", {email});
+    },
+
+    validateResetToken: async (token: string) => {
+        await api.get(`/auth/reset-password?token=${token}`);
+    },
+
+    resetPassword: async (token: string, newPassword: string) => {
+        await api.post("/auth/reset-password", {
+            token: token,
+            newPassword: newPassword
+        })
     }
 };
