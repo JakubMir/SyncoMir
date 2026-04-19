@@ -3,6 +3,7 @@ package com.mir.homesync.auth;
 import com.mir.homesync.auth.dto.*;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
+import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ConflictException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
 import com.mir.homesync.utils.helpers.AuthUtils;
@@ -163,6 +164,18 @@ public class AuthService {
 
         refreshTokenRepository.findByToken(hashedToken)
                 .ifPresent(refreshTokenRepository::delete);
+    }
+
+    @Transactional(readOnly = true)
+    public void validateResetToken(String token) {
+        String hashedIncomingToken = AuthUtils.hashToken(token);
+
+        PasswordResetToken resetToken = resetTokenRepository.findByToken(hashedIncomingToken)
+                .orElseThrow(BadRequestException::new);
+
+        if (resetToken.getExpiryDate().isBefore(Instant.now())) {
+            throw new BadRequestException();
+        }
     }
 
     @Transactional

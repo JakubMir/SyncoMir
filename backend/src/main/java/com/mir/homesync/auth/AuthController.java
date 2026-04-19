@@ -42,6 +42,12 @@ public class AuthController {
         authService.logout(request.getRefreshToken());
     }
 
+    @GetMapping("/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void validateResetToken(@RequestParam String token) {
+        authService.validateResetToken(token);
+    }
+
     @PostMapping("/forgot-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void forgotPassword(@RequestBody @Valid ForgotPasswordRequest request) {
