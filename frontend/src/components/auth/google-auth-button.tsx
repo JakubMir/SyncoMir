@@ -38,7 +38,7 @@ export function GoogleAuthButton({ onError }: GoogleAuthButtonProps) {
             type="button"
             onClick={() => googleLogin()}
             disabled={isLoading}
-            className="w-full flex items-center justify-center gap-1"
+            className="w-full flex items-center justify-center gap-1 cursor-pointer"
         >
             <img src="/google.svg" alt="Google" className="h-5 w-5" />
             {isLoading ? "Signing in..." : "Google"}
