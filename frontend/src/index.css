@@ -20,6 +20,22 @@ input:-webkit-autofill:active  {
     caret-color: var(--foreground);
 }
 
+[data-sidebar="menu-button"] svg {
+    @apply shrink-0 transition-all;
+    /* force MUI icons size to be centered */
+    font-size: 21px !important;
+}
+
+/* trigger transform in Rail mode */
+[data-sidebar="header"] button[data-sidebar="trigger"] {
+    @apply transition-all duration-300;
+}
+
+/* when sidebar opened, disable trigger margins*/
+[data-collapsible="icon"] [data-sidebar="header"] button {
+    margin: 0 !important;
+}
+
 :root {
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
@@ -53,6 +69,7 @@ input:-webkit-autofill:active  {
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.708 0 0);
+    --sidebar-selected: oklch(0.513 0.147 273.679);
 }
 
 .dark {
@@ -87,6 +104,7 @@ input:-webkit-autofill:active  {
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+    --sidebar-selected: oklch(0.7853 0.1041 274.71);
 }
 
 @theme inline {
