@@ -10,6 +10,7 @@ import ForgotPasswordPage from "@/pages/forgot-password-page.tsx";
 import ResetPasswordPage from "@/pages/reset-password-page.tsx";
 import OverviewPage from "@/pages/dashboard/overview-page.tsx";
 import DashboardLayout from "@/components/layout/dashboard-layout.tsx";
+import ComingSoonPage from "@/pages/coming-soon-page.tsx";
 
 const PublicLayout = () => (<>
         <Navbar/>
@@ -22,6 +23,7 @@ function App() {
             <main className="flex-1 flex flex-col">
                 <Routes>
                     <Route path='*' element={<Navigate to={ROUTES.HOME} replace/>}/>
+                    <Route path={ROUTES.COMING_SOON} element={<ComingSoonPage />}/>
 
                     {/*PUBLIC ROUTES*/}
                     <Route element={<PublicRoute/>}>

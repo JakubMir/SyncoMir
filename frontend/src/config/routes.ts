@@ -1,4 +1,5 @@
 export const ROUTES = {
+    COMING_SOON: '/coming',
     HOME: '/',
     LOGIN: '/login',
     REGISTER: '/register',

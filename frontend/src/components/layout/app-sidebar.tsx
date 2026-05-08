@@ -10,20 +10,28 @@ import {
     SidebarMenuItem,
     SidebarTrigger,
 } from "@/components/ui/sidebar"
-import {GridView, RestaurantMenu, ShoppingCart, TaskAlt} from "@mui/icons-material";
 import {Link, useLocation} from "react-router-dom";
 import {ROUTES} from "@/config/routes.ts";
 import {Logo} from "@/components/layout/logo.tsx";
+import {DRAWER_ICONS} from "@/config/icons/drawer-icons.ts";
+import {AppIcon} from "@/components/app-icon.tsx";
+import type {AppIconType} from "@/types";
+
+interface SidebarItems {
+    title: string,
+    icon: AppIconType,
+    to: string
+}
 
 export function AppSidebar() {
     const location = useLocation();
 
     // TODO add other routes
-    const sidebarItems = [
-        { title: "All", icon: <GridView />, to: ROUTES.DASHBOARD },
-        { title: "Shopping", icon: <ShoppingCart />, to: "#" },
-        { title: "Meal plan", icon: <RestaurantMenu />, to: "#" },
-        { title: "Tasks", icon: <TaskAlt />, to: "#" },
+    const sidebarItems: SidebarItems[] = [
+        { title: "All", icon: DRAWER_ICONS.OVERVIEW, to: ROUTES.DASHBOARD },
+        { title: "Shopping", icon: DRAWER_ICONS.SHOPPING, to: ROUTES.COMING_SOON },
+        { title: "Meal plan", icon: DRAWER_ICONS.FOOD, to: ROUTES.COMING_SOON },
+        { title: "Tasks", icon: DRAWER_ICONS.TASKS, to: ROUTES.COMING_SOON },
     ];
 
     return (
@@ -63,9 +71,10 @@ export function AppSidebar() {
                                             className="h-10 group-data-[collapsible=icon]:justify-center"
                                         >
                                             <Link to={item.to} className="group-data-[collapsible=icon]:px-0">
-                                                <span className={isActive ? "text-(--sidebar-selected)" : "text-foreground"}>
-                                                    {item.icon}
-                                                </span>
+                                                <AppIcon
+                                                    icon={item.icon}
+                                                    className={isActive ? "text-[var(--sidebar-selected)]" : "text-foreground"}
+                                                />
                                                 <span className="group-data-[collapsible=icon]:hidden">
                                                     {item.title}
                                                 </span>

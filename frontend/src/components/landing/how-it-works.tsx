@@ -1,18 +1,16 @@
-import AssignmentIcon from "@mui/icons-material/Assignment";
-import PeopleIcon from "@mui/icons-material/People";
-import SyncIcon from "@mui/icons-material/Sync";
-import type {SvgIconProps} from "@mui/material";
+import type {AppIconType} from "@/types";
+import {AppIcon} from "@/components/app-icon.tsx";
 
 interface StepData {
     title: string;
     description: string;
-    icon: React.ElementType<SvgIconProps>;
+    icon: AppIconType;
 }
 
-function Step({title, description, icon: Icon}: StepData){
+function Step({title, description, icon}: StepData){
     return <div className="flex flex-col items-center text-center">
         <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-4">
-            <Icon className="text-primary" />
+            <AppIcon icon={icon} className="text-primary w-5 h-5" />
         </div>
         <h3 className="text-xl font-bold mb-2">{title}</h3>
         <p className="text-muted-foreground">{description}</p>
@@ -24,17 +22,26 @@ function HowItWorks(){
         {
             title: "Create",
             description: "Set up your workspace in seconds. It's your digital home base.",
-            icon: AssignmentIcon
+            icon: {
+                type: "iconify",
+                icon: "mdi:assignment",
+            }
         },
         {
             title: "Invite",
             description: "Add family members or roommates with a simple link.",
-            icon: PeopleIcon
+            icon: {
+                type: "iconify",
+                icon: "mdi:people",
+            }
         },
         {
             title: "Sync",
             description: "Everything stays updated in real-time for everyone.",
-            icon: SyncIcon
+            icon: {
+                type: "iconify",
+                icon: "mdi:sync",
+            }
         }
     ];
     return <section className="pb-12">
