@@ -228,4 +228,35 @@ public class AuthService {
                 .build();
         refreshTokenRepository.save(refreshToken);
     }
+
+    // Avoid rollback on UnauthorizedException -> expired token must be deleted
+    @Transactional(noRollbackFor = UnauthorizedException.class)
+    public AuthResponse refreshToken(RefreshTokenRequest request) {
+        String hashedToken = AuthUtils.hashToken(request.getRefreshToken());
+
+        RefreshToken refreshTokenEntity = refreshTokenRepository.findByToken(hashedToken)
+                .orElseThrow(UnauthorizedException::new);
+
+        if (refreshTokenEntity.getExpiryDate().isBefore(Instant.now())) {
+            refreshTokenRepository.delete(refreshTokenEntity);
+            throw new UnauthorizedException();
+        }
+
+        User user = refreshTokenEntity.getUser();
+
+        refreshTokenRepository.delete(refreshTokenEntity);
+
+        String newAccessToken = jwtService.generateToken(user.getEmail());
+        String newRefreshTokenStr = UUID.randomUUID().toString();
+
+        saveRefreshToken(user, newRefreshTokenStr, refreshExpiration);
+
+        return new AuthResponse(
+                user.getId(),
+                user.getEmail(),
+                newAccessToken,
+                newRefreshTokenStr,
+                user.getName()
+        );
+    }
 }

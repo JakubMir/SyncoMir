@@ -2,6 +2,7 @@ package com.mir.homesync.auth;
 
 import com.mir.homesync.BaseIntegrationTest;
 import com.mir.homesync.auth.dto.*;
+import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
 import com.mir.homesync.utils.helpers.AuthUtils;
 import io.restassured.http.ContentType;
@@ -16,8 +17,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.web.client.RestTemplate;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 import static com.mir.homesync.utils.TestConstants.*;
 import static io.restassured.RestAssured.given;
@@ -153,14 +157,14 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldCompleteFullPasswordResetFlow() {
-        // 1. Registrace uživatele
+        // Register user
         RegisterRequest regRequest = new RegisterRequest("reset.test@mail.com", "Reset Tester", TEST_PASSWORD);
         given()
                 .contentType(ContentType.JSON)
                 .body(regRequest)
                 .post("/auth/register");
 
-        // 2. Požádáme o reset hesla (odeslání mailu)
+        // Reset password to email
         ForgotPasswordRequest forgotRequest = new ForgotPasswordRequest();
         forgotRequest.setEmail("reset.test@mail.com");
 
@@ -172,16 +176,15 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(204);
 
-        // 3. Zachytíme odeslaný e-mail dřív, než opustí aplikaci
+        // Catch email before leaving app
         verify(mailSender).send(messageCaptor.capture());
         SimpleMailMessage sentEmail = messageCaptor.getValue();
 
-        // 4. Přečteme si e-mail a "vyřízneme" z něj ten čistý token
+        // Get token from mail
         String emailText = sentEmail.getText();
-        // Rozdělí text podle "token=" a vezme tu část za tím, čímž získáme přesné UUID
         String plainToken = emailText.split("token=")[1].split("\n")[0].trim();
 
-        // 5. Pošleme na API nové heslo spolu s tímto chyceným tokenem
+        // Send new password with our token
         ResetPasswordRequest resetRequest = new ResetPasswordRequest();
         resetRequest.setToken(plainToken);
         resetRequest.setNewPassword("NoveHeslo123");
@@ -194,7 +197,7 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(204);
 
-        // 6. Finální zkouška - Zkusíme se přihlásit novým heslem (musí to projít na 200 OK!)
+        // Try login with new password
         LoginRequest loginRequest = new LoginRequest("reset.test@mail.com", "NoveHeslo123", false);
         given()
                 .contentType(ContentType.JSON)
@@ -203,5 +206,99 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
                 .post("/auth/login")
                 .then()
                 .statusCode(200);
+    }
+
+    @Test
+    void shouldRefreshTokenAndRotateIt() {
+        LoginRequest loginRequest = new LoginRequest("user1@mail.com", "password123", false);
+
+        String originalRefreshToken = given()
+                .contentType(ContentType.JSON)
+                .body(loginRequest)
+                .when()
+                .post("/auth/login")
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("data.refreshToken");
+
+        // Check if original token is in db
+        String hashedOldToken = AuthUtils.hashToken(originalRefreshToken);
+        assertThat(refreshTokenRepository.findByToken(hashedOldToken)).isPresent();
+
+        // Ask for new token via original token
+        RefreshTokenRequest refreshReq = new RefreshTokenRequest();
+        refreshReq.setRefreshToken(originalRefreshToken);
+
+        String newRefreshToken = given()
+                .contentType(ContentType.JSON)
+                .body(refreshReq)
+                .when()
+                .post("/auth/refresh")
+                .then()
+                .statusCode(200)
+                // Check we have new access and refresh token
+                .body("data.accessToken", notNullValue())
+                .body("data.refreshToken", notNullValue())
+                // New token cannot be same as old token
+                .body("data.refreshToken", not(equalTo(originalRefreshToken)))
+                .extract()
+                .path("data.refreshToken");
+
+        // Verify token rotation in db
+        // Old token must be deleted
+        assertThat(refreshTokenRepository.findByToken(hashedOldToken)).isEmpty();
+
+        // New token must be saved
+        String hashedNewToken = AuthUtils.hashToken(newRefreshToken);
+        assertThat(refreshTokenRepository.findByToken(hashedNewToken)).isPresent();
+    }
+
+    @Test
+    void shouldFailRefreshWithInvalidToken() {
+        // Create request with invalid token
+        RefreshTokenRequest refreshReq = new RefreshTokenRequest();
+        refreshReq.setRefreshToken("fake-or-manipulated-token-12345");
+
+        // Backend must throw 401 Unauthorized exception
+        given()
+                .contentType(ContentType.JSON)
+                .body(refreshReq)
+                .when()
+                .post("/auth/refresh")
+                .then()
+                .statusCode(401);
+    }
+
+    @Test
+    void shouldFailRefreshAndCleanupExpiredToken() {
+        // Get existing user
+        User user = userRepository.findByEmail("user2@mail.com").orElseThrow();
+
+        // Create expired token (expired 1 day ago)
+        String rawToken = UUID.randomUUID().toString();
+        String hashedToken = AuthUtils.hashToken(rawToken);
+
+        RefreshToken expiredToken = RefreshToken.builder()
+                .user(user)
+                .token(hashedToken)
+                .expiryDate(Instant.now().minus(1, ChronoUnit.DAYS))
+                .build();
+        refreshTokenRepository.save(expiredToken);
+
+        // Use expired token
+        RefreshTokenRequest refreshReq = new RefreshTokenRequest();
+        refreshReq.setRefreshToken(rawToken);
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(refreshReq)
+                .when()
+                .post("/auth/refresh")
+                .then()
+                .statusCode(401);
+
+        // Check that expired token is deleted from db
+        assertThat(refreshTokenRepository.findByToken(hashedToken)).isEmpty();
     }
 }

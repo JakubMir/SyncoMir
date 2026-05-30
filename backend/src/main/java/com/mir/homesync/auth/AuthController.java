@@ -59,4 +59,10 @@ public class AuthController {
     public void resetPassword(@RequestBody @Valid ResetPasswordRequest request) {
         authService.resetPassword(request);
     }
+
+    @PostMapping("/refresh")
+    public ObjectResponse<AuthResponse> refresh(@RequestBody @Valid RefreshTokenRequest request) {
+        AuthResponse response = authService.refreshToken(request);
+        return ObjectResponse.of(response);
+    }
 }
