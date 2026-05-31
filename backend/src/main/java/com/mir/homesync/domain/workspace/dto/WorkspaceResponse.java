@@ -4,7 +4,6 @@ import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.workspace.Workspace;
 import com.mir.homesync.utils.response.ResponseDto;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -30,7 +29,6 @@ public class WorkspaceResponse implements ResponseDto {
 
     private String color;
 
-    @NotEmpty
     private List<UUID> userIds;
 
     public WorkspaceResponse(Workspace workspace){

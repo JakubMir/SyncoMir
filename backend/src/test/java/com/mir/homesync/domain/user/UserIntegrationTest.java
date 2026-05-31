@@ -78,7 +78,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .when()
                 .delete("/users/me")
                 .then()
-                .statusCode(403);
+                .statusCode(401);
 
         givenAuth(user1)
                 .when()
