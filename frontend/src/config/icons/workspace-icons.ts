@@ -75,3 +75,5 @@ export const WORKSPACE_ICONS = {
 } satisfies Record<string, AppIconType>;
 
 export type WorkspaceIconKey = keyof typeof WORKSPACE_ICONS;
+
+export type WorkspaceColorKey = keyof typeof WORKSPACE_COLORS;

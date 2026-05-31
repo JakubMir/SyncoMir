@@ -81,8 +81,10 @@ api.interceptors.response.use(
                     refreshToken: refreshToken
                 });
 
-                const newAccessToken = response.data.accessToken;
-                const newRefreshToken = response.data.refreshToken;
+                console.log("Auth refresh resp: ", response)
+
+                const newAccessToken = response.data.data.accessToken;
+                const newRefreshToken = response.data.data.refreshToken;
 
                 const currentUser = useAuthStore.getState().user;
                 if (currentUser) {

@@ -11,41 +11,54 @@ import ResetPasswordPage from "@/pages/reset-password-page.tsx";
 import OverviewPage from "@/pages/dashboard/overview-page.tsx";
 import DashboardLayout from "@/components/layout/dashboard-layout.tsx";
 import ComingSoonPage from "@/pages/coming-soon-page.tsx";
+import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 
 const PublicLayout = () => (<>
-        <Navbar/>
-        <Outlet/>
-    </>);
+    <Navbar/>
+    <Outlet/>
+</>);
+
+// Init Query client with caching rules
+const queryClient = new QueryClient({
+    defaultOptions: {
+        queries: {
+            refetchOnWindowFocus: false, // Disable refetch on changing browser tabs - note for me bcs I'm stupid lol
+            staleTime: 1000 * 60 * 5, // Refetch after 5 mins
+        },
+    },
+});
 
 function App() {
-    return (<BrowserRouter>
-        <div className="flex flex-col min-h-screen bg-background text-foreground antialiased">
-            <main className="flex-1 flex flex-col">
-                <Routes>
-                    <Route path='*' element={<Navigate to={ROUTES.HOME} replace/>}/>
-                    <Route path={ROUTES.COMING_SOON} element={<ComingSoonPage />}/>
+    return (<QueryClientProvider client={queryClient}>
+            <BrowserRouter>
+                <div className="flex flex-col min-h-screen bg-background text-foreground antialiased">
+                    <main className="flex-1 flex flex-col">
+                        <Routes>
+                            <Route path='*' element={<Navigate to={ROUTES.HOME} replace/>}/>
+                            <Route path={ROUTES.COMING_SOON} element={<ComingSoonPage/>}/>
 
-                    {/*PUBLIC ROUTES*/}
-                    <Route element={<PublicRoute/>}>
-                        <Route element={<PublicLayout/>}>
-                            <Route path={ROUTES.HOME} element={<LandingPage/>}/>
-                            <Route path={ROUTES.LOGIN} element={<LoginPage/>}/>
-                            <Route path={ROUTES.REGISTER} element={<RegisterPage/>}/>
-                            <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage/>}/>
-                            <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage/>}/>
-                        </Route>
-                    </Route>
+                            {/*PUBLIC ROUTES*/}
+                            <Route element={<PublicRoute/>}>
+                                <Route element={<PublicLayout/>}>
+                                    <Route path={ROUTES.HOME} element={<LandingPage/>}/>
+                                    <Route path={ROUTES.LOGIN} element={<LoginPage/>}/>
+                                    <Route path={ROUTES.REGISTER} element={<RegisterPage/>}/>
+                                    <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage/>}/>
+                                    <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage/>}/>
+                                </Route>
+                            </Route>
 
-                    {/*PROTECTED ROUTES*/}
-                    <Route element={<ProtectedRoute/>}>
-                        <Route path={ROUTES.DASHBOARD} element={<DashboardLayout>
-                            <OverviewPage/>
-                        </DashboardLayout>}/>
-                    </Route>
-                </Routes>
-            </main>
-        </div>
-    </BrowserRouter>)
+                            {/*PROTECTED ROUTES*/}
+                            <Route element={<ProtectedRoute/>}>
+                                <Route path={ROUTES.DASHBOARD} element={<DashboardLayout>
+                                    <OverviewPage/>
+                                </DashboardLayout>}/>
+                            </Route>
+                        </Routes>
+                    </main>
+                </div>
+            </BrowserRouter>
+        </QueryClientProvider>)
 }
 
 export default App

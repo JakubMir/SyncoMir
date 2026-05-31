@@ -16,6 +16,13 @@ import {Logo} from "@/components/layout/logo.tsx";
 import {DRAWER_ICONS} from "@/config/icons/drawer-icons.ts";
 import {AppIcon} from "@/components/app-icon.tsx";
 import type {AppIconType} from "@/types";
+import {useWorkspaces} from "@/hooks/use-workspaces.ts";
+import {
+    WORKSPACE_COLORS, WORKSPACE_ICONS, type WorkspaceColorKey, type WorkspaceIconKey
+} from "@/config/icons/workspace-icons.ts";
+import {Search} from "lucide-react";
+import {cn, hexWithOpacity} from "@/lib/utils.ts";
+import {Input} from "@/components/ui/input.tsx";
 
 interface SidebarItems {
     title: string,
@@ -26,44 +33,131 @@ interface SidebarItems {
 export function AppSidebar() {
     const location = useLocation();
 
-    // TODO add other routes
-    const sidebarItems: SidebarItems[] = [
-        { title: "All", icon: DRAWER_ICONS.OVERVIEW, to: ROUTES.DASHBOARD },
-        { title: "Shopping", icon: DRAWER_ICONS.SHOPPING, to: ROUTES.COMING_SOON },
-        { title: "Meal plan", icon: DRAWER_ICONS.FOOD, to: ROUTES.COMING_SOON },
-        { title: "Tasks", icon: DRAWER_ICONS.TASKS, to: ROUTES.COMING_SOON },
-    ];
+    const {data: workspaces = []} = useWorkspaces();
 
-    return (
-        <Sidebar collapsible="icon">
+    // TODO add other routes
+    const sidebarItems: SidebarItems[] = [{
+        title: "All",
+        icon: DRAWER_ICONS.OVERVIEW,
+        to: ROUTES.DASHBOARD
+    }, {title: "Shopping", icon: DRAWER_ICONS.SHOPPING, to: ROUTES.COMING_SOON}, {
+        title: "Meal plan",
+        icon: DRAWER_ICONS.FOOD,
+        to: ROUTES.COMING_SOON
+    }, {title: "Tasks", icon: DRAWER_ICONS.TASKS, to: ROUTES.COMING_SOON},];
+
+    // TODO mobile version
+    return (<Sidebar collapsible="icon">
             <SidebarHeader className="h-16 border-b justify-center">
                 {/* OPENED */}
                 <div className="flex items-center gap-2 w-full pl-1 group-data-[collapsible=icon]:hidden">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center">
-                        <Logo />
+                        <Logo/>
                     </div>
                     <span className="text-base font-bold truncate">SyncoMir</span>
                     <div className="ml-auto">
-                        <SidebarTrigger className="cursor-pointer h-10 w-10" />
+                        <SidebarTrigger className="cursor-pointer h-10 w-10"/>
                     </div>
                 </div>
 
                 {/* CLOSED (Rail) */}
                 <div className="hidden group-data-[collapsible=icon]:flex w-full items-center justify-center">
-                    <SidebarTrigger className="cursor-pointer h-10 w-10" />
+                    <SidebarTrigger className="cursor-pointer h-10 w-10"/>
                 </div>
             </SidebarHeader>
 
+            {/* WORKSPACES */}
+            {workspaces.length > 0 && (<SidebarGroup>
+                    <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden uppercase tracking-wider">
+                        Workspace
+                    </SidebarGroupLabel>
+
+                    <SidebarGroupContent>
+                        {/* INPUT FOR SEARCH */}
+                        <div className="mb-3 mt-1 group-data-[collapsible=icon]:hidden">
+                            <div className="relative">
+                                <Search className="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground/70"/>
+                                <Input
+                                    type="search"
+                                    placeholder="Search workspace..."
+                                    className="h-8 rounded-md bg-muted/40 pl-8 text-sm shadow-none focus-visible:ring-1 border-transparent hover:bg-muted/60 transition-colors"
+                                />
+                            </div>
+                        </div>
+
+                        <SidebarMenu>
+                            {workspaces.map((ws) => {
+                                const wsUrl = `/workspace/${ws.id}`;
+                                const isActive = location.pathname.startsWith(wsUrl);
+                                const iconData = WORKSPACE_ICONS[ws.icon as WorkspaceIconKey] || WORKSPACE_ICONS.HOUSE;
+                                const colorData = WORKSPACE_COLORS[ws.color as WorkspaceColorKey];
+
+                                const customStyle = {
+                                    backgroundColor: hexWithOpacity(colorData, 0.12),
+                                    borderColor: hexWithOpacity(colorData, 0.3)
+                                }
+
+                                return (<SidebarMenuItem key={ws.id}>
+                                        <SidebarMenuButton
+                                            asChild
+                                            tooltip={ws.name}
+                                            isActive={isActive}
+                                            className="h-10 w-full group/ws-btn group-data-[collapsible=icon]:justify-center transition-all"
+                                        >
+                                            <Link to={wsUrl} className="group-data-[collapsible=icon]:px-0">
+
+                                                {/* ICON WRAPPER */}
+                                                <div
+                                                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md shadow-sm border group-data-[collapsible=icon]:mr-0"
+                                                    style={customStyle}>
+                                                    <AppIcon
+                                                        icon={iconData}
+                                                        className={cn(isActive ? "text-[var(--sidebar-selected)]" : "text-foreground", "p-0.5")}
+                                                    />
+                                                </div>
+
+                                                <span
+                                                    className="flex-1 truncate font-medium text-muted-foreground transition-colors group-hover/ws-btn:text-foreground group-data-[collapsible=icon]:hidden">
+                                        {ws.name}
+                                    </span>
+
+                                                {/* SETTINGS (on hover) */}
+                                                <div
+                                                    className={cn("ml-auto hidden h-6 w-6 items-center justify-center rounded-md border border-border bg-background/50 group-data-[collapsible=icon]:hidden", "hover:bg-accent hover:text-accent-foreground", // Efekt při najetí na samotné kolečko
+                                                        "group-hover/ws-btn:flex",
+                                                        isActive && "flex"
+                                                    )}
+                                                    onClick={(e) => {
+                                                        e.preventDefault(); // Disable Link activation on settings click
+                                                        console.log("Open settings for:", ws.name);
+                                                        // TODO: Settings modal
+                                                    }}>
+                                                    <AppIcon
+                                                        icon={{type: "iconify", icon: "mdi:settings"}}
+                                                        className="h-2 w-2 text-muted-foreground p-0.5"
+                                                    />
+                                                    {/*<Settings className="h-3.5 w-3.5 text-muted-foreground"/>*/}
+                                                </div>
+
+                                            </Link>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>);
+                            })}
+                        </SidebarMenu>
+                    </SidebarGroupContent>
+                </SidebarGroup>)}
+
+            {/* SIDEBAR ITEMS */}
             <SidebarContent>
                 <SidebarGroup>
-                    <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">Overview</SidebarGroupLabel>
+                    <SidebarGroupLabel
+                        className="group-data-[collapsible=icon]:hidden uppercase tracking-wider">Overview</SidebarGroupLabel>
                     <SidebarGroupContent>
                         <SidebarMenu>
                             {sidebarItems.map((item) => {
                                 const isActive = location.pathname === item.to;
 
-                                return (
-                                    <SidebarMenuItem key={item.title}>
+                                return (<SidebarMenuItem key={item.title}>
                                         <SidebarMenuButton
                                             asChild
                                             tooltip={item.title}
@@ -80,13 +174,11 @@ export function AppSidebar() {
                                                 </span>
                                             </Link>
                                         </SidebarMenuButton>
-                                    </SidebarMenuItem>
-                                );
+                                    </SidebarMenuItem>);
                             })}
                         </SidebarMenu>
                     </SidebarGroupContent>
                 </SidebarGroup>
             </SidebarContent>
-        </Sidebar>
-    )
+        </Sidebar>)
 }
