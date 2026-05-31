@@ -1,4 +1,4 @@
-import api from '@/api/axios';
+import api from '@/api/api.ts';
 import { useAuthStore } from '@/store/authStore';
 import type { LoginValues } from '@/lib/validations/auth/login-schema';
 import type {RegisterValues} from "@/lib/validations/auth/register-schema.ts";
