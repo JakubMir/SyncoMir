@@ -12,11 +12,18 @@ import OverviewPage from "@/pages/dashboard/overview-page.tsx";
 import DashboardLayout from "@/components/layout/dashboard-layout.tsx";
 import ComingSoonPage from "@/pages/coming-soon-page.tsx";
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
+import WorkspaceSettingsPage from "@/pages/dashboard/workspace-settings-page.tsx";
 
 const PublicLayout = () => (<>
     <Navbar/>
     <Outlet/>
 </>);
+
+const ProtectedDashboardLayout = () => (
+    <DashboardLayout>
+        <Outlet />
+    </DashboardLayout>
+);
 
 // Init Query client with caching rules
 const queryClient = new QueryClient({
@@ -50,9 +57,10 @@ function App() {
 
                             {/*PROTECTED ROUTES*/}
                             <Route element={<ProtectedRoute/>}>
-                                <Route path={ROUTES.DASHBOARD} element={<DashboardLayout>
-                                    <OverviewPage/>
-                                </DashboardLayout>}/>
+                                <Route element={<ProtectedDashboardLayout/>}>
+                                    <Route path={ROUTES.DASHBOARD} element={<OverviewPage/>} />
+                                    <Route path={ROUTES.WORKSPACE_SETTINGS} element={<WorkspaceSettingsPage/>} />
+                                </Route>
                             </Route>
                         </Routes>
                     </main>
