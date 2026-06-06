@@ -1,0 +1,49 @@
+### DO NOT FORGET TO RUN (REGISTER) LOGIN IN AUTH DEBUG REQUEST FOR VALID TOKEN
+
+### POST create workspace
+POST localhost:8090/workspaces/create
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+  "name": "randomTestWorkspaceName",
+  "icon": "HOUSE",
+  "color": "BLUE"
+}
+
+> {%
+    // Define workspace id for other debug requests
+    client.global.set("workspace_id", response.body.data.id);
+    client.log("Workspace id was saved to global variable 'workspace_id'");
+%}
+
+### GET workspace by id
+GET localhost:8090/workspaces/{{workspace_id}}
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+### GET 'my' workspaces
+GET localhost:8090/workspaces/mine
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+### GET workspace members
+GET localhost:8090/workspaces/{{workspace_id}}/members
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+### PATCH edit workspace
+PATCH localhost:8090/workspaces/{{workspace_id}}
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+  "name": "editedTestWorkspaceName",
+  "icon": "EDITED_ICON",
+  "color": "EDITED_COLOR"
+}
+
+### DELETE workspace
+DELETE localhost:8090/workspaces/{{workspace_id}}
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
