@@ -78,7 +78,7 @@ function WorkspaceSettingsPage() {
     };
 
     return (
-        <div className="max-w-4xl mx-auto space-y-6 w-full p-0">
+        <div className="max-w-3xl mx-auto space-y-6 w-full">
             <div>
                 <h2 className="text-3xl font-bold tracking-tight">{workspace.name}</h2>
                 <p className="text-muted-foreground">Manage your workspace settings and team members.</p>
@@ -97,7 +97,7 @@ function WorkspaceSettingsPage() {
                             <CardDescription>Update your workspace name, icon, and color here.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <form onSubmit={form.handleSubmit(handleUpdate)} className="space-y-6 max-w-xl">
+                            <form onSubmit={form.handleSubmit(handleUpdate)} className="space-y-6">
                                 <div className="space-y-2">
                                     <Label htmlFor="name">Name</Label>
                                     <Input id="name" disabled={!isOwner || updateMutation.isPending} {...form.register("name")} />
