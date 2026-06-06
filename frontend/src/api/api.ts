@@ -57,6 +57,9 @@ api.interceptors.response.use(
                     failedQueue.push({ resolve, reject });
                 })
                     .then((token) => {
+                        // Remove zombie signal from queue
+                        if (originalRequest.signal) delete originalRequest.signal;
+
                         originalRequest.headers.Authorization = `Bearer ${token}`;
                         return api(originalRequest);
                     })
@@ -91,11 +94,21 @@ api.interceptors.response.use(
                     useAuthStore.getState().setAuth(currentUser, newAccessToken, newRefreshToken);
                 }
 
-                originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
                 processQueue(null, newAccessToken);
 
-                return api(originalRequest);
+                // Delete AbortSignal - TanStack could have invalidated it
+                if (originalRequest.signal) {
+                    delete originalRequest.signal;
+                }
+
+                // Set headers for new axios
+                if (originalRequest.headers && typeof originalRequest.headers.set === 'function') {
+                    originalRequest.headers.set('Authorization', `Bearer ${newAccessToken}`);
+                } else {
+                    originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+                }
+
+                return await api(originalRequest);
             } catch (refreshError) {
                 // Logout user if refresh fails
                 processQueue(refreshError, null);
