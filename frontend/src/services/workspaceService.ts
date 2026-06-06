@@ -4,6 +4,9 @@ import type {Workspace} from "@/types";
 import type {CreateWorkspaceRequest} from "@/types/api/workspace/CreateWorkspaceRequest.ts";
 import api from "@/api/api.ts";
 import type {ArrayResponse} from "@/types/api/ArrayResponse.ts";
+import type {ObjectResponse} from "@/types/api/ObjectResponse.ts";
+import type {WorkspaceValues} from "@/lib/validations/workspace-schema.ts";
+import type {WorkspaceMemberResponse} from "@/types/api/workspace/WorkspaceMemberResponse.ts";
 
 export const workspaceService = {
     createWorkspace: async(workspace: CreateWorkspaceRequest): Promise<Workspace> => {
@@ -14,5 +17,24 @@ export const workspaceService = {
     getWorkspaces: async (): Promise<Workspace[]> => {
         const response = await api.get<ArrayResponse<Workspace>>('/workspaces/mine');
         return response.data.data;
+    },
+
+    getWorkspace: async(id: string): Promise<Workspace> => {
+        const response = await api.get<ObjectResponse<Workspace>>(`workspaces/${id}`);
+        return response.data.data;
+    },
+
+    updateWorkspace: async (id: string, data: WorkspaceValues): Promise<Workspace> => {
+        const response = await api.patch<ObjectResponse<Workspace>>(`/workspaces/${id}`, data);
+        return response.data.data;
+    },
+
+    getWorkspaceMembers: async (id: string): Promise<WorkspaceMemberResponse[]> => {
+        const response = await api.get<ArrayResponse<WorkspaceMemberResponse>>(`/workspaces/${id}/members`);
+        return response.data.data;
+    },
+
+    deleteWorkspace: async(id: string) => {
+        await api.delete(`workspaces/${id}`)
     }
 }
