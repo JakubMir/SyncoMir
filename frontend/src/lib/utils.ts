@@ -15,3 +15,7 @@ export function hexWithOpacity(hex: string, opacity: number): string {
 
   return `#${cleanHex}${alphaHex}`;
 }
+
+export const getInitials = (name: string) => {
+  return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2)
+};

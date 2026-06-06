@@ -10,13 +10,14 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu.tsx";
-import {ROUTES} from "@/config/routes.ts";
+import {getPageTitle, ROUTES} from "@/config/routes.ts";
 import {useNavigate} from "react-router-dom";
 import {authService} from "@/services/authService.ts";
 import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar.tsx";
 import {ChevronDown, LogOut, Moon, Settings, Sun, UserIcon} from "lucide-react";
 import {useTheme} from "@/components/theme-provider.tsx";
 import {TooltipProvider} from "@/components/ui/tooltip.tsx";
+import {getInitials} from "@/lib/utils.ts";
 
 function DashboardLayout({children}: { children: React.ReactNode }) {
     const {user} = useAuthStore();
@@ -34,10 +35,6 @@ function DashboardLayout({children}: { children: React.ReactNode }) {
         navigate(ROUTES.HOME);
     };
 
-    const getInitials = (name: string) => {
-        return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2)
-    };
-
     return (<TooltipProvider delayDuration={0}>
             <SidebarProvider>
                 <AppSidebar/>
@@ -46,7 +43,7 @@ function DashboardLayout({children}: { children: React.ReactNode }) {
                     <header
                         className="flex h-16 shrink-0 items-center gap-2 border-b px-4 justify-between bg-background">
                         <div className="flex items-center gap-2">
-                            <h1 className="text-lg font-semibold tracking-tight">Overview - All</h1>
+                            <h1 className="text-lg font-semibold tracking-tight">{getPageTitle()}</h1>
                         </div>
 
                         <DropdownMenu>

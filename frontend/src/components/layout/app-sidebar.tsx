@@ -10,8 +10,8 @@ import {
     SidebarMenuItem,
     SidebarTrigger,
 } from "@/components/ui/sidebar"
-import {Link, useLocation} from "react-router-dom";
-import {ROUTES} from "@/config/routes.ts";
+import {Link, useLocation, useNavigate} from "react-router-dom";
+import {buildRoute, ROUTES} from "@/config/routes.ts";
 import {Logo} from "@/components/layout/logo.tsx";
 import {DRAWER_ICONS} from "@/config/icons/drawer-icons.ts";
 import {AppIcon} from "@/components/app-icon.tsx";
@@ -33,6 +33,9 @@ interface SidebarItems {
 export function AppSidebar() {
     const location = useLocation();
 
+    const navigate = useNavigate();
+
+    // TODO add createdAt on BE and sort by createdAt datetime
     const {data: workspaces = []} = useWorkspaces();
 
     // TODO add other routes
@@ -88,6 +91,7 @@ export function AppSidebar() {
                         <SidebarMenu>
                             {workspaces.map((ws) => {
                                 const wsUrl = `/workspace/${ws.id}`;
+                                const settingsUrl = buildRoute.workspaceSettings(ws.id);
                                 const isActive = location.pathname.startsWith(wsUrl);
                                 const iconData = WORKSPACE_ICONS[ws.icon as WorkspaceIconKey] || WORKSPACE_ICONS.HOUSE;
                                 const colorData = WORKSPACE_COLORS[ws.color as WorkspaceColorKey];
@@ -112,7 +116,7 @@ export function AppSidebar() {
                                                     style={customStyle}>
                                                     <AppIcon
                                                         icon={iconData}
-                                                        className={cn(isActive ? "text-[var(--sidebar-selected)]" : "text-foreground", "p-0.5")}
+                                                        className={cn(isActive ? "text-(--sidebar-selected)" : "text-foreground", "p-0.5")}
                                                     />
                                                 </div>
 
@@ -123,20 +127,20 @@ export function AppSidebar() {
 
                                                 {/* SETTINGS (on hover) */}
                                                 <div
-                                                    className={cn("ml-auto hidden h-6 w-6 items-center justify-center rounded-md border border-border bg-background/50 group-data-[collapsible=icon]:hidden", "hover:bg-accent hover:text-accent-foreground", // Efekt při najetí na samotné kolečko
-                                                        "group-hover/ws-btn:flex",
-                                                        isActive && "flex"
+                                                    className={cn(
+                                                        "ml-auto hidden h-6 w-6 items-center justify-center rounded-md border border-border bg-background/50 group-data-[collapsible=icon]:hidden",
+                                                        "hover:bg-accent hover:text-accent-foreground group-hover/ws-btn:flex",
+                                                        location.pathname === settingsUrl && "flex"
                                                     )}
                                                     onClick={(e) => {
                                                         e.preventDefault(); // Disable Link activation on settings click
                                                         console.log("Open settings for:", ws.name);
-                                                        // TODO: Settings modal
+                                                        navigate(settingsUrl);
                                                     }}>
                                                     <AppIcon
                                                         icon={{type: "iconify", icon: "mdi:settings"}}
                                                         className="h-2 w-2 text-muted-foreground p-0.5"
                                                     />
-                                                    {/*<Settings className="h-3.5 w-3.5 text-muted-foreground"/>*/}
                                                 </div>
 
                                             </Link>
