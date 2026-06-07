@@ -7,7 +7,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
-import java.util.UUID;
 
 @Data
 @NoArgsConstructor
@@ -15,5 +14,5 @@ import java.util.UUID;
 public class WorkspaceUpdateMembersRequest {
     @NotEmpty
     @Size(max = 50)
-    private List<UUID> userIds;
+    private List<String> emails;
 }

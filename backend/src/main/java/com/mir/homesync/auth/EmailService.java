@@ -27,4 +27,18 @@ public class EmailService {
 
         mailSender.send(message);
     }
+
+    public void sendWorkspaceInvite(String to, String workspaceName, String inviteUrl) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        // Mailtrap template TODO change for production
+        message.setFrom("noreply@syncomir.local");
+        message.setTo(to);
+        message.setSubject("SyncoMir - Invitation");
+        message.setText("Hello,\n\n" +
+                "You have been invited to workspace " + workspaceName + ". Click the link below to register:\n" +
+                inviteUrl + "\n\n" +
+                "This link will expire in 7 days.");
+
+        mailSender.send(message);
+    }
 }

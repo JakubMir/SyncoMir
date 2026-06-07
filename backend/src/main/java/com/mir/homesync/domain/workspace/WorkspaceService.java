@@ -4,14 +4,18 @@ import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserService;
 import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
 import com.mir.homesync.domain.workspace.dto.WorkspaceUpdateRequest;
+import com.mir.homesync.events.UserInvitedEvent;
 import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ForbiddenException;
 import com.mir.homesync.utils.exceptions.NotFoundException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
 import com.mir.homesync.utils.helpers.ValidationUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -20,10 +24,14 @@ import java.util.UUID;
 public class WorkspaceService {
     private final WorkspaceRepository repository;
     private final UserService userService;
+    private final WorkspaceInviteRepository inviteRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public WorkspaceService(WorkspaceRepository workspaceRepository, UserService userService){
+    public WorkspaceService(WorkspaceRepository workspaceRepository, UserService userService, WorkspaceInviteRepository inviteRepository, ApplicationEventPublisher eventPublisher){
         this.repository = workspaceRepository;
         this.userService = userService;
+        this.inviteRepository = inviteRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -63,38 +71,63 @@ public class WorkspaceService {
     }
 
     @Transactional
-    public void addMembers(UUID workspaceId, List<UUID> userIds, UUID currentUserId) {
+    public void addMembers(UUID workspaceId, List<String> emails, UUID currentUserId) {
         Workspace workspace = repository.findById(workspaceId).orElseThrow(NotFoundException::new);
 
         if (!workspace.getOwner().getId().equals(currentUserId)) {
             throw new ForbiddenException();
         }
 
-        List<User> newMembers = userService.getUsersByIds(userIds);
-        ValidationUtils.requireSameSize(newMembers, userIds, NotFoundException::new);
+        List<User> existingUsers = userService.getUsersByEmails(emails);
 
-        newMembers.forEach(workspace::addMember);
+        existingUsers.forEach(user -> {
+            workspace.addMember(user);
+            // Create event (token is null, isNewUser is false)
+            eventPublisher.publishEvent(new UserInvitedEvent(user.getEmail(), workspace.getName(), null, false));
+        });
+
+        List<String> existingEmails = existingUsers.stream().map(User::getEmail).toList();
+        List<String> newEmailsToInvite = emails.stream()
+                .filter(email -> !existingEmails.contains(email))
+                .toList();
+
+        newEmailsToInvite.forEach(email -> {
+            String token = UUID.randomUUID().toString();
+
+            WorkspaceInvite invite = WorkspaceInvite.builder()
+                    .workspace(workspace)
+                    .email(email)
+                    .token(token)
+                    .expiresAt(Instant.now().plus(7, ChronoUnit.DAYS))
+                    .build();
+
+            inviteRepository.save(invite);
+
+            // Create event (send token, isNewUser is true)
+            eventPublisher.publishEvent(new UserInvitedEvent(email, workspace.getName(), token, true));
+        });
+
         repository.save(workspace);
     }
 
     @Transactional
-    public void removeMembers(UUID workspaceId, List<UUID> userIds, UUID currentUserId){
+    public void removeMembers(UUID workspaceId, List<String> emails, User currentUser){
         Workspace workspace = repository.findById(workspaceId).orElseThrow(NotFoundException::new);
 
-        boolean isOwner = workspace.getOwner().getId().equals(currentUserId);
-        boolean isLeaving = userIds.size() == 1 && userIds.contains(currentUserId);
+        boolean isOwner = workspace.getOwner().getId().equals(currentUser.getId());
+        boolean isLeaving = emails.size() == 1 && emails.contains(currentUser.getEmail());
 
         // Only owner can remove members OR member can remove himself
         if (!isOwner && !isLeaving) {
             throw new ForbiddenException();
         }
 
-        if (userIds.contains(workspace.getOwner().getId())) {
+        if (emails.contains(workspace.getOwner().getEmail())) {
             throw new BadRequestException(); // Cant remove owner
         }
 
-        List<User> usersToRemove = userService.getUsersByIds(userIds);
-        ValidationUtils.requireSameSize(usersToRemove, userIds, NotFoundException::new);
+        List<User> usersToRemove = userService.getUsersByEmails(emails);
+        ValidationUtils.requireSameSize(usersToRemove, emails, NotFoundException::new);
 
         usersToRemove.forEach(workspace::removeMember);
         repository.save(workspace);

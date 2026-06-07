@@ -45,8 +45,8 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public List<User> getUsersByIds(List<UUID> userIds) {
-        return userRepository.findAllById(userIds);
+    public List<User> getUsersByEmails(List<String> emails) {
+        return userRepository.findAllByEmailIn(emails);
     }
 
     @Transactional(readOnly = true)

@@ -60,7 +60,7 @@ public class WorkspaceController {
             @PathVariable UUID id,
             @RequestBody @Valid WorkspaceUpdateMembersRequest request,
             @AuthenticationPrincipal User currentUser){
-        workspaceService.addMembers(id, request.getUserIds(), currentUser.getId());
+        workspaceService.addMembers(id, request.getEmails(), currentUser.getId());
     }
 
     @PatchMapping(value = "/{id}/members", consumes = "application/json")
@@ -69,7 +69,7 @@ public class WorkspaceController {
             @PathVariable UUID id,
             @RequestBody @Valid WorkspaceUpdateMembersRequest request,
             @AuthenticationPrincipal User currentUser) {
-        workspaceService.removeMembers(id, request.getUserIds(), currentUser.getId());
+        workspaceService.removeMembers(id, request.getEmails(), currentUser);
     }
 
     @DeleteMapping(value = "/{id}")
