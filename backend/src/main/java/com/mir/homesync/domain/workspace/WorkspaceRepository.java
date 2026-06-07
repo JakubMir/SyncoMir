@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface WorkspaceRepository extends JpaRepository<Workspace, UUID> {
-    List<Workspace> findAllByMembers_Id(UUID userId);
+    List<Workspace> findAllByMembers_IdOrderByCreatedAtDesc(UUID userId);
 
     boolean existsByOwnerId(UUID ownerId);
 }

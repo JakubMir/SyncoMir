@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Data
@@ -24,10 +25,14 @@ public class WorkspaceSummaryResponse implements ResponseDto {
 
     private String color;
 
+    @NotNull
+    private Instant createdAt;
+
     public WorkspaceSummaryResponse(Workspace workspace) {
         this.id = workspace.getId();
         this.name = workspace.getName();
         this.icon = workspace.getIcon();
         this.color = workspace.getColor();
+        this.createdAt = workspace.getCreatedAt();
     }
 }

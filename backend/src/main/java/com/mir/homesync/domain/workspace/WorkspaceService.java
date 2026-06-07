@@ -53,7 +53,7 @@ public class WorkspaceService {
 
     @Transactional(readOnly = true)
     public List<Workspace> getWorkspacesByMember(UUID currentUserId){
-        return repository.findAllByMembers_Id(currentUserId);
+        return repository.findAllByMembers_IdOrderByCreatedAtDesc(currentUserId);
     }
 
     @Transactional(readOnly = true)

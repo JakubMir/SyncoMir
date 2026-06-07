@@ -34,8 +34,7 @@ export function AppSidebar() {
     const location = useLocation();
 
     const navigate = useNavigate();
-
-    // TODO add createdAt on BE and sort by createdAt datetime
+    
     const {data: workspaces = []} = useWorkspaces();
 
     // TODO add other routes

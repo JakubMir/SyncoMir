@@ -4,7 +4,9 @@ import com.mir.homesync.domain.user.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Size;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -31,6 +33,10 @@ public class Workspace {
     private String icon;
 
     private String color;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    @CreationTimestamp
+    private Instant createdAt;
 
     // Joining table between User and Workspace
     @ManyToMany

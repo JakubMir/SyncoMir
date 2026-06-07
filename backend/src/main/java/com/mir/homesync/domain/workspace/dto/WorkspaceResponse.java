@@ -9,6 +9,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,6 +30,9 @@ public class WorkspaceResponse implements ResponseDto {
 
     private String color;
 
+    @NotNull
+    private Instant createdAt;
+
     private List<UUID> userIds;
 
     public WorkspaceResponse(Workspace workspace){
@@ -36,6 +40,7 @@ public class WorkspaceResponse implements ResponseDto {
         this.name = workspace.getName();
         this.icon = workspace.getIcon();
         this.color = workspace.getColor();
+        this.createdAt = workspace.getCreatedAt();
         this.ownerId = workspace.getOwner().getId();
         this.userIds = workspace.getMembers().stream().map(User::getId).toList();
     }
