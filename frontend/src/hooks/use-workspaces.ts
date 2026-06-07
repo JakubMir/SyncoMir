@@ -43,7 +43,8 @@ export function useDeleteWorkspace() {
     return useMutation({
         mutationFn: (id: string) => workspaceService.deleteWorkspace(id),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
+            // GC will auto remove deleted workspace from memory
+            queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY, exact: true });
         }
     });
 }

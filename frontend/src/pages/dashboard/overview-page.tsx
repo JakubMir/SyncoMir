@@ -1,30 +1,12 @@
 import { useAuthStore } from "@/store/authStore"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import {Loader2, PlusCircle} from "lucide-react"
-import {useState} from "react";
-import type {WorkspaceValues} from "@/lib/validations/workspace-schema.ts";
-import {workspaceService} from "@/services/workspaceService.ts";
-import WorkspaceDialog from "@/components/workspace/workspace-dialog.tsx";
-import {useMutation, useQueryClient} from "@tanstack/react-query";
-import {useWorkspaces, WORKSPACES_QUERY_KEY} from "@/hooks/use-workspaces.ts";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import {Loader2} from "lucide-react"
+import {useWorkspaces} from "@/hooks/use-workspaces.ts";
 
 function OverviewPage() {
     const { user } = useAuthStore()
 
-    const [workspaceDialogOpen, setWorkspaceDialogOpen] = useState(false);
-
-    const queryClient = useQueryClient();
-
     const { data: workspaces = [], isLoading } = useWorkspaces();
-
-    const createWorkspaceMutation = useMutation({
-        mutationFn: (values: WorkspaceValues) => workspaceService.createWorkspace(values),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
-            setWorkspaceDialogOpen(false);
-        },
-    });
 
     if (isLoading) {
         return (
@@ -35,10 +17,6 @@ function OverviewPage() {
     }
 
     const hasWorkspaces = workspaces.length > 0;
-
-    async function handleCreateWorkspace(values: WorkspaceValues) {
-        await createWorkspaceMutation.mutateAsync(values)
-    }
 
     if (!hasWorkspaces) {
         return (<>
@@ -51,21 +29,8 @@ function OverviewPage() {
                                 You have no workspaces to show. Start with creating one.
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className="flex justify-center pb-0">
-                            <Button size="lg" className="gap-2 primary-btn-text cursor-pointer" onClick={() => setWorkspaceDialogOpen(true)}>
-                                <PlusCircle className="w-5 h-5"/>
-                                Create new workspace
-                            </Button>
-                        </CardContent>
                     </Card>
                 </div>
-
-                <WorkspaceDialog
-                    mode="create"
-                    open={workspaceDialogOpen}
-                    onOpenChange={setWorkspaceDialogOpen}
-                    onSubmit={handleCreateWorkspace}
-                />
             </>
         )
     }
@@ -86,17 +51,6 @@ function OverviewPage() {
 
             <p className="text-muted-foreground">You will see your overview here soon.</p>
             {/* TODO show data from workspace like shopping, meals etc */}
-
-            <Button onClick={() => setWorkspaceDialogOpen(true)} className="mt-4 primary-btn-text cursor-pointer">
-                Create another workspace
-            </Button>
-
-            <WorkspaceDialog
-                mode="create"
-                open={workspaceDialogOpen}
-                onOpenChange={setWorkspaceDialogOpen}
-                onSubmit={handleCreateWorkspace}
-            />
         </div>
     );
 }

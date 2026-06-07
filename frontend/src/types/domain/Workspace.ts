@@ -4,5 +4,6 @@ export interface Workspace {
     ownerId: string;
     icon: string;
     color: string;
+    createdAt: string;
     userIds: string[];
 }

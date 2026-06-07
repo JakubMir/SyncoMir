@@ -1,15 +1,12 @@
 import {workspaceSchema, type WorkspaceValues} from "@/lib/validations/workspace-schema.ts";
-import { zodResolver } from "@hookform/resolvers/zod";
+import {zodResolver} from "@hookform/resolvers/zod";
 import {useForm} from "react-hook-form";
 import {useState} from "react";
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from "../ui/dialog";
 import {Label} from "@/components/ui/label.tsx";
 import {Input} from "@/components/ui/input.tsx";
 import {
-    WORKSPACE_COLORS,
-    WORKSPACE_ICONS,
-    type WorkspaceColorKey,
-    type WorkspaceIconKey
+    WORKSPACE_COLORS, WORKSPACE_ICONS, type WorkspaceColorKey, type WorkspaceIconKey
 } from "@/config/icons/workspace-icons.ts";
 import {cn} from "@/lib/utils.ts";
 import {AppIcon} from "@/components/app-icon.tsx";
@@ -24,21 +21,15 @@ type Props = {
 };
 
 function WorkspaceDialog({
-                                    open,
-                                    onOpenChange,
-                                    mode = "create",
-                                    initialValues,
-                                    onSubmit,
-                                }: Props) {
+                             open, onOpenChange, mode = "create", initialValues, onSubmit,
+                         }: Props) {
     const [loading, setLoading] = useState(false);
 
     const form = useForm<WorkspaceValues>({
         resolver: zodResolver(workspaceSchema),
 
         defaultValues: initialValues ?? {
-            name: "",
-            icon: "HOUSE",
-            color: "BLUE",
+            name: "", icon: "HOUSE", color: "BLUE",
         },
     });
 
@@ -58,8 +49,7 @@ function WorkspaceDialog({
         }
     }
 
-    return (
-        <Dialog open={open} onOpenChange={onOpenChange} modal={!loading}>
+    return (<Dialog open={open} onOpenChange={onOpenChange} modal={!loading}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>
@@ -84,43 +74,29 @@ function WorkspaceDialog({
                             {...form.register("name")}
                         />
 
-                        {form.formState.errors.name && (
-                            <p className="text-sm text-destructive">
+                        {form.formState.errors.name && (<p className="text-sm text-destructive">
                                 {form.formState.errors.name.message}
-                            </p>
-                        )}
+                            </p>)}
                     </div>
 
                     <div className="space-y-2">
                         <Label>Icon</Label>
 
                         <div className="grid grid-cols-6 gap-2">
-                            {(
-                                Object.entries(WORKSPACE_ICONS) as [
-                                    WorkspaceIconKey,
-                                    (typeof WORKSPACE_ICONS)[WorkspaceIconKey]
-                                ][]
-                            ).map(([key, icon]) => {
+                            {(Object.entries(WORKSPACE_ICONS) as [WorkspaceIconKey, (typeof WORKSPACE_ICONS)[WorkspaceIconKey]][]).map(([key, icon]) => {
                                 const isSelected = selectedIcon === key;
 
-                                return (
-                                    <button
+                                return (<button
                                         key={key}
                                         type="button"
                                         onClick={() => form.setValue("icon", key)}
-                                        className={cn(
-                                            "flex items-center justify-center rounded-xl border p-2 transition cursor-pointer",
-                                            "hover:bg-accent",
-                                            isSelected &&
-                                            "border-primary bg-primary/10 ring-2 ring-primary"
-                                        )}
+                                        className={cn("flex items-center justify-center rounded-xl border p-2 transition cursor-pointer", "hover:bg-accent", isSelected && "border-primary bg-primary/10 ring-2 ring-primary")}
                                     >
                                         <AppIcon
                                             icon={icon}
                                             className="text-2xl"
                                         />
-                                    </button>
-                                );
+                                    </button>);
                             })}
                         </div>
                     </div>
@@ -129,30 +105,18 @@ function WorkspaceDialog({
                         <Label>Color</Label>
 
                         <div className="flex flex-wrap gap-3">
-                            {(
-                                Object.entries(WORKSPACE_COLORS) as [
-                                    WorkspaceColorKey,
-                                    string
-                                ][]
-                            ).map(([key, color]) => {
+                            {(Object.entries(WORKSPACE_COLORS) as [WorkspaceColorKey, string][]).map(([key, color]) => {
                                 const isSelected = selectedColor === key;
 
-                                return (
-                                    <button
+                                return (<button
                                         key={key}
                                         type="button"
                                         onClick={() => form.setValue("color", key)}
-                                        className={cn(
-                                            "h-8 w-8 rounded-full border-2 transition cursor-pointer",
-                                            isSelected
-                                                ? "ring-2 ring-offset-2 ring-primary"
-                                                : "border-transparent"
-                                        )}
+                                        className={cn("h-8 w-8 rounded-full border-2 transition cursor-pointer", isSelected ? "ring-2 ring-offset-2 ring-primary" : "border-transparent")}
                                         style={{
                                             backgroundColor: color,
                                         }}
-                                    />
-                                );
+                                    />);
                             })}
                         </div>
                     </div>
@@ -167,17 +131,12 @@ function WorkspaceDialog({
                         </Button>
 
                         <Button type="submit" disabled={loading} className="primary-btn-text">
-                            {loading
-                                ? "Saving..."
-                                : mode === "create"
-                                    ? "Create workspace"
-                                    : "Save changes"}
+                            {loading ? "Saving..." : mode === "create" ? "Create workspace" : "Save changes"}
                         </Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
-        </Dialog>
-    );
+        </Dialog>);
 }
 
 export default WorkspaceDialog;

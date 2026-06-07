@@ -19,6 +19,13 @@ import {Label} from "@/components/ui/label.tsx";
 import {Input} from "@/components/ui/input.tsx";
 import {cn} from "@/lib/utils.ts";
 import {AppIcon} from "@/components/app-icon.tsx";
+import {
+    AlertDialog, AlertDialogAction, AlertDialogCancel,
+    AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger
+} from "@/components/ui/alert-dialog.tsx";
 
 function WorkspaceSettingsPage() {
     const { workspaceId } = useParams<{ workspaceId: string }>();
@@ -66,11 +73,8 @@ function WorkspaceSettingsPage() {
     const isOwner = workspace.ownerId === currentUser?.id;
 
     const handleDelete = async () => {
-        // TODO confirm modal
-        if (confirm("Are you sure you want to delete this workspace? This action cannot be undone.")) {
-            await deleteMutation.mutateAsync(workspaceId!);
-            navigate(ROUTES.DASHBOARD);
-        }
+        await deleteMutation.mutateAsync(workspaceId!);
+        navigate(ROUTES.DASHBOARD);
     };
 
     const handleUpdate = async (values: WorkspaceValues) => {
@@ -162,10 +166,31 @@ function WorkspaceSettingsPage() {
                             </div>
 
                             {isOwner ? (
-                                <Button variant="destructive" disabled={deleteMutation.isPending} onClick={handleDelete}>
-                                    {deleteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Trash2 className="w-4 h-4 mr-2" />}
-                                    Delete Workspace
-                                </Button>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="destructive" disabled={deleteMutation.isPending}>
+                                            {deleteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Trash2 className="w-4 h-4 mr-2" />}
+                                            Delete Workspace
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Delete <strong>{workspace.name}</strong> ?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                This action cannot be undone. This will permanently delete the workspace and remove all its data.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction
+                                                onClick={handleDelete}
+                                                variant='destructive'
+                                            >
+                                                Delete
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                             ) : (
                                 <Button variant="destructive" onClick={() => {/* TODO: handleLeave() */}}>
                                     <LogOut className="w-4 h-4 mr-2" />
@@ -185,7 +210,7 @@ function WorkspaceSettingsPage() {
                         </CardHeader>
                         <CardContent>
                             {isLoadingMembers ? (
-                                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                                <Loader2 className="w-10 h-10 animate-spin text-muted-foreground" />
                             ) : (
                                 <div className="space-y-4">
                                     {members.map((member: any) => (

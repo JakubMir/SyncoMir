@@ -41,7 +41,7 @@ function DashboardLayout({children}: { children: React.ReactNode }) {
 
                 <main className="flex w-full flex-col bg-muted/20 min-h-screen">
                     <header
-                        className="flex h-16 shrink-0 items-center gap-2 border-b px-4 justify-between bg-background">
+                        className="flex select-none h-16 shrink-0 items-center gap-2 border-b px-4 justify-between bg-background">
                         <div className="flex items-center gap-2">
                             <h1 className="text-lg font-semibold tracking-tight">{getPageTitle()}</h1>
                         </div>

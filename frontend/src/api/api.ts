@@ -84,8 +84,6 @@ api.interceptors.response.use(
                     refreshToken: refreshToken
                 });
 
-                console.log("Auth refresh resp: ", response)
-
                 const newAccessToken = response.data.data.accessToken;
                 const newRefreshToken = response.data.data.refreshToken;
 
