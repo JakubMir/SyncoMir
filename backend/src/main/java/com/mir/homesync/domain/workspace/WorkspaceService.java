@@ -19,6 +19,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class WorkspaceService {
@@ -78,7 +79,18 @@ public class WorkspaceService {
             throw new ForbiddenException();
         }
 
-        List<User> existingUsers = userService.getUsersByEmails(emails);
+        Set<String> existingMembersEmails = workspace.getMembers().stream()
+                .map(User::getEmail)
+                .collect(Collectors.toSet());
+
+        // Can't add owner and existing members again
+        List<String> emailsToProcess = emails.stream()
+                .filter(email -> !email.equals(workspace.getOwner().getEmail()))
+                .filter(email -> !existingMembersEmails.contains(email))
+                .toList();
+
+
+        List<User> existingUsers = userService.getUsersByEmails(emailsToProcess);
 
         existingUsers.forEach(user -> {
             workspace.addMember(user);
@@ -87,7 +99,7 @@ public class WorkspaceService {
         });
 
         List<String> existingEmails = existingUsers.stream().map(User::getEmail).toList();
-        List<String> newEmailsToInvite = emails.stream()
+        List<String> newEmailsToInvite = emailsToProcess.stream()
                 .filter(email -> !existingEmails.contains(email))
                 .toList();
 
@@ -110,6 +122,7 @@ public class WorkspaceService {
         repository.save(workspace);
     }
 
+    // TODO event to send mail to removed members ?
     @Transactional
     public void removeMembers(UUID workspaceId, List<String> emails, User currentUser){
         Workspace workspace = repository.findById(workspaceId).orElseThrow(NotFoundException::new);
