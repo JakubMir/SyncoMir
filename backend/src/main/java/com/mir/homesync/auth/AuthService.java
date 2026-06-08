@@ -43,6 +43,9 @@ public class AuthService {
     @Value("${homesync.jwt.reset-password-expiration}")
     private long resetPasswordExpiration;
 
+    @Value("${homesync.cors.allowed-origins}")
+    String frontendUrl;
+
     public AuthService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository, BCryptPasswordEncoder passwordEncoder, JwtService jwtService, RestTemplate restTemplate, PasswordResetTokenRepository resetTokenRepository, EmailService emailService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
@@ -195,8 +198,7 @@ public class AuthService {
                     .build();
             resetTokenRepository.save(resetToken);
 
-            // TODO move frontend url to application.properties for production
-            String resetLink = "http://localhost:5173/reset-password?token=" + tokenStr;
+            String resetLink = frontendUrl + "/reset-password?token=" + tokenStr;
             emailService.sendPasswordResetEmail(user.getEmail(), resetLink);
         });
     }
