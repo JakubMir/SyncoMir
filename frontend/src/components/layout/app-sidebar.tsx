@@ -16,7 +16,7 @@ import {buildRoute, ROUTES} from "@/config/routes.ts";
 import {Logo} from "@/components/layout/logo.tsx";
 import {DRAWER_ICONS} from "@/config/icons/drawer-icons.ts";
 import {AppIcon} from "@/components/app-icon.tsx";
-import type {AppIconType} from "@/types";
+import type {AppIconType, Workspace} from "@/types";
 import {useWorkspaces, WORKSPACES_QUERY_KEY} from "@/hooks/use-workspaces.ts";
 import {
     WORKSPACE_COLORS, WORKSPACE_ICONS, type WorkspaceColorKey, type WorkspaceIconKey
@@ -45,6 +45,8 @@ export function AppSidebar() {
 
     const {data: workspaces = []} = useWorkspaces();
 
+    const [searchQuery, setSearchQuery] = useState("");
+
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
     const createWorkspaceMutation = useMutation({
@@ -60,12 +62,71 @@ export function AppSidebar() {
         await createWorkspaceMutation.mutateAsync(values)
     }
 
+    const filteredWorkspaces = workspaces.filter(item =>
+        item.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
     // TODO add other routes
     const sidebarItems: SidebarItems[] = [{
         title: "All", icon: DRAWER_ICONS.OVERVIEW, to: ROUTES.DASHBOARD
     }, {title: "Shopping", icon: DRAWER_ICONS.SHOPPING, to: ROUTES.COMING_SOON}, {
         title: "Meal plan", icon: DRAWER_ICONS.FOOD, to: ROUTES.COMING_SOON
     }, {title: "Tasks", icon: DRAWER_ICONS.TASKS, to: ROUTES.COMING_SOON},];
+
+    function WorkspaceMenuItem({ workspace }: { workspace: Workspace }) {
+        const wsUrl = `/workspace/${workspace.id}`;
+        const settingsUrl = buildRoute.workspaceSettings(workspace.id);
+        const isActive = location.pathname.startsWith(wsUrl);
+        const iconData = WORKSPACE_ICONS[workspace.icon as WorkspaceIconKey] || WORKSPACE_ICONS.HOUSE;
+        const colorData = WORKSPACE_COLORS[workspace.color as WorkspaceColorKey];
+
+        const customStyle = {
+            backgroundColor: hexWithOpacity(colorData, 0.12),
+            borderColor: hexWithOpacity(colorData, 0.3)
+        }
+
+        return (<SidebarMenuItem>
+                <SidebarMenuButton
+                    asChild
+                    tooltip={workspace.name}
+                    isActive={isActive}
+                    className="h-10 w-full group/ws-btn group-data-[collapsible=icon]:justify-center transition-all"
+                >
+                    <Link to={wsUrl} className="group-data-[collapsible=icon]:px-0">
+
+                        {/* ICON WRAPPER */}
+                        <div
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md shadow-sm border group-data-[collapsible=icon]:mr-0"
+                            style={customStyle}>
+                            <AppIcon
+                                icon={iconData}
+                                className={cn(isActive ? "text-(--sidebar-selected)" : "text-foreground", "p-0.5")}
+                            />
+                        </div>
+
+                        <span
+                            className="flex-1 truncate font-medium text-muted-foreground transition-colors group-hover/ws-btn:text-foreground group-data-[collapsible=icon]:hidden">
+                                        {workspace.name}
+                                    </span>
+
+                        {/* SETTINGS (on hover) */}
+                        <div
+                            className={cn("ml-auto hidden h-6 w-6 items-center justify-center rounded-md border border-border bg-background/50 group-data-[collapsible=icon]:hidden", "hover:bg-accent hover:text-accent-foreground group-hover/ws-btn:flex", location.pathname === settingsUrl && "flex")}
+                            onClick={(e) => {
+                                e.preventDefault(); // Disable Link activation on settings click
+                                navigate(settingsUrl);
+                            }}>
+                            <AppIcon
+                                icon={{type: "iconify", icon: "mdi:settings"}}
+                                className="h-2 w-2 text-muted-foreground p-0.5"
+                            />
+                        </div>
+
+                    </Link>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
+        )
+    }
 
     // TODO mobile version
     return (<Sidebar collapsible="icon" className='select-none'>
@@ -101,65 +162,24 @@ export function AppSidebar() {
                         <Input
                             type="search"
                             placeholder="Search workspace..."
+                            onInput={(e)=>setSearchQuery(e.currentTarget.value)}
                             className="h-8 rounded-md bg-muted/40 pl-8 text-sm shadow-none focus-visible:ring-1 border-input hover:bg-muted/60 transition-colors"
                         />
                     </div>
                 </div>
 
                 <SidebarMenu>
-                    {workspaces.map((ws) => {
-                        const wsUrl = `/workspace/${ws.id}`;
-                        const settingsUrl = buildRoute.workspaceSettings(ws.id);
-                        const isActive = location.pathname.startsWith(wsUrl);
-                        const iconData = WORKSPACE_ICONS[ws.icon as WorkspaceIconKey] || WORKSPACE_ICONS.HOUSE;
-                        const colorData = WORKSPACE_COLORS[ws.color as WorkspaceColorKey];
-
-                        const customStyle = {
-                            backgroundColor: hexWithOpacity(colorData, 0.12),
-                            borderColor: hexWithOpacity(colorData, 0.3)
-                        }
-
-                        return (<SidebarMenuItem key={ws.id}>
-                            <SidebarMenuButton
-                                asChild
-                                tooltip={ws.name}
-                                isActive={isActive}
-                                className="h-10 w-full group/ws-btn group-data-[collapsible=icon]:justify-center transition-all"
-                            >
-                                <Link to={wsUrl} className="group-data-[collapsible=icon]:px-0">
-
-                                    {/* ICON WRAPPER */}
-                                    <div
-                                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md shadow-sm border group-data-[collapsible=icon]:mr-0"
-                                        style={customStyle}>
-                                        <AppIcon
-                                            icon={iconData}
-                                            className={cn(isActive ? "text-(--sidebar-selected)" : "text-foreground", "p-0.5")}
-                                        />
-                                    </div>
-
-                                    <span
-                                        className="flex-1 truncate font-medium text-muted-foreground transition-colors group-hover/ws-btn:text-foreground group-data-[collapsible=icon]:hidden">
-                                        {ws.name}
-                                    </span>
-
-                                    {/* SETTINGS (on hover) */}
-                                    <div
-                                        className={cn("ml-auto hidden h-6 w-6 items-center justify-center rounded-md border border-border bg-background/50 group-data-[collapsible=icon]:hidden", "hover:bg-accent hover:text-accent-foreground group-hover/ws-btn:flex", location.pathname === settingsUrl && "flex")}
-                                        onClick={(e) => {
-                                            e.preventDefault(); // Disable Link activation on settings click
-                                            navigate(settingsUrl);
-                                        }}>
-                                        <AppIcon
-                                            icon={{type: "iconify", icon: "mdi:settings"}}
-                                            className="h-2 w-2 text-muted-foreground p-0.5"
-                                        />
-                                    </div>
-
-                                </Link>
-                            </SidebarMenuButton>
-                        </SidebarMenuItem>);
-                    })}
+                    {filteredWorkspaces.length === 0 ? (
+                        <SidebarMenuItem>
+                            <p className="text-sm font-medium pl-1 text-muted-foreground">
+                                No workspaces found
+                            </p>
+                        </SidebarMenuItem>
+                        ) : (
+                            filteredWorkspaces.map((ws) => {
+                                return <WorkspaceMenuItem key={ws.id} workspace={ws} />
+                            })
+                    )}
                 </SidebarMenu>
             </SidebarGroupContent>
         </SidebarGroup>)}
