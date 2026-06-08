@@ -34,6 +34,14 @@ export const workspaceService = {
         return response.data.data;
     },
 
+    addMembers: async (id: string, emails: string[]): Promise<void> => {
+        await api.post(`/workspaces/${id}/members`, { emails });
+    },
+
+    removeMembers: async (id: string, emails: string[]): Promise<void> => {
+        await api.patch(`/workspaces/${id}/members`, { emails });
+    },
+
     deleteWorkspace: async(id: string) => {
         await api.delete(`workspaces/${id}`)
     }

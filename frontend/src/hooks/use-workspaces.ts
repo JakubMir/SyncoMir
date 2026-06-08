@@ -37,6 +37,28 @@ export function useWorkspaceMembers(workspaceId: string | undefined) {
     });
 }
 
+export function useAddMembers(workspaceId: string) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (emails: string[]) => workspaceService.addMembers(workspaceId, emails),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'members'] });
+        }
+    });
+}
+
+export function useRemoveMembers(workspaceId: string) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (emails: string[]) => workspaceService.removeMembers(workspaceId, emails),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'members'] });
+            // Reload drawer items if user leaves workspace
+            queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY, exact: true });
+        }
+    });
+}
+
 export function useDeleteWorkspace() {
     const queryClient = useQueryClient();
 

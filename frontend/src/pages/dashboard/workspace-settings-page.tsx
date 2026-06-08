@@ -1,10 +1,16 @@
 import { useParams, useNavigate } from "react-router-dom";
-import {useWorkspace, useDeleteWorkspace, useWorkspaceMembers, useUpdateWorkspace} from "@/hooks/use-workspaces";
+import {
+    useWorkspace,
+    useDeleteWorkspace,
+    useWorkspaceMembers,
+    useUpdateWorkspace,
+    useAddMembers, useRemoveMembers
+} from "@/hooks/use-workspaces";
 import { useAuthStore } from "@/store/authStore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import {Loader2, LogOut, Trash2} from "lucide-react";
+import {Loader2, LogOut, Trash2, X} from "lucide-react";
 import { ROUTES } from "@/config/routes";
 import {useForm} from "react-hook-form";
 import {workspaceSchema, type WorkspaceValues} from "@/lib/validations/workspace-schema.ts";
@@ -26,6 +32,8 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger
 } from "@/components/ui/alert-dialog.tsx";
+import React, {useState} from "react";
+import {Badge} from "@/components/ui/badge.tsx";
 
 function WorkspaceSettingsPage() {
     const { workspaceId } = useParams<{ workspaceId: string }>();
@@ -34,6 +42,13 @@ function WorkspaceSettingsPage() {
 
     const { data: workspace, isLoading } = useWorkspace(workspaceId);
     const { data: members = [], isLoading: isLoadingMembers } = useWorkspaceMembers(workspaceId);
+    const [memberToRemove, setMemberToRemove] = useState<string | null>(null);
+
+    const [emailsToInvite, setEmailsToInvite] = useState<string[]>([]);
+    const [inputValue, setInputValue] = useState("");
+    const [emailError, setEmailError] = useState("");
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     // Add owner to top
     members.sort((a, b) =>{
@@ -45,6 +60,82 @@ function WorkspaceSettingsPage() {
 
     const deleteMutation = useDeleteWorkspace();
     const updateMutation = useUpdateWorkspace(workspaceId!);
+    const addMembersMutation = useAddMembers(workspaceId!);
+    const removeMembersMutation = useRemoveMembers(workspaceId!);
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+        }
+
+        if (['Enter', ',', ' '].includes(e.key)) {
+            e.preventDefault();
+            const newEmail = inputValue.trim();
+
+            if (newEmail) {
+                if (!emailRegex.test(newEmail)) {
+                    setEmailError("Please enter a valid email address.");
+                    return;
+                }
+
+                if (emailsToInvite.includes(newEmail)) {
+                    setEmailError("This email is already in the list.");
+                    return;
+                }
+
+
+                setEmailsToInvite([...emailsToInvite, newEmail]);
+                setInputValue("");
+                setEmailError("");
+            }
+        } else if (e.key === 'Backspace' && inputValue === '' && emailsToInvite.length > 0) {
+            setEmailsToInvite(emailsToInvite.slice(0, -1));
+            setEmailError("");
+        }
+    };
+
+    const removeEmailToInvite = (emailToRemove: string) => {
+        setEmailsToInvite(emailsToInvite.filter(email => email !== emailToRemove));
+    };
+
+    const handleInviteSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        const finalEmails = [...emailsToInvite];
+        const pendingEmail = inputValue.trim();
+
+        // If user forgot to press Enter and clicked Invite
+        if (pendingEmail && !finalEmails.includes(pendingEmail)) {
+            if (!emailRegex.test(pendingEmail)) {
+                setEmailError("Please fix the invalid email before inviting.");
+                return;
+            }
+            if (!finalEmails.includes(pendingEmail)) {
+                finalEmails.push(pendingEmail);
+            }
+        }
+
+        if (finalEmails.length === 0) return;
+
+        await addMembersMutation.mutateAsync(finalEmails);
+
+        setEmailsToInvite([]);
+        setInputValue("");
+        setEmailError("");
+    };
+
+    const handleRemoveMember = async () => {
+        if (!memberToRemove) return;
+        await removeMembersMutation.mutateAsync([memberToRemove]);
+        setMemberToRemove(null);
+    };
+
+    const handleLeaveWorkspace = async () => {
+        if (currentUser?.email) {
+            await removeMembersMutation.mutateAsync([currentUser.email]);
+            navigate(ROUTES.DASHBOARD);
+        }
+    };
 
     const form = useForm<WorkspaceValues>({
         resolver: zodResolver(workspaceSchema),
@@ -192,10 +283,31 @@ function WorkspaceSettingsPage() {
                                     </AlertDialogContent>
                                 </AlertDialog>
                             ) : (
-                                <Button variant="destructive" onClick={() => {/* TODO: handleLeave() */}}>
-                                    <LogOut className="w-4 h-4 mr-2" />
-                                    Leave Workspace
-                                </Button>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="destructive" disabled={removeMembersMutation.isPending}>
+                                            {removeMembersMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <LogOut className="w-4 h-4 mr-2" />}
+                                            Leave Workspace
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Leave Workspace?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                Are you sure you want to leave <strong>{workspace.name}</strong>? You will lose access to all its data immediately.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction
+                                                onClick={handleLeaveWorkspace}
+                                                variant='destructive'
+                                            >
+                                                Leave
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                             )}
                         </CardContent>
                     </Card>
@@ -212,19 +324,106 @@ function WorkspaceSettingsPage() {
                             {isLoadingMembers ? (
                                 <Loader2 className="w-10 h-10 animate-spin text-muted-foreground" />
                             ) : (
-                                <div className="space-y-4">
-                                    {members.map((member: any) => (
-                                        <div key={member.id} className="flex items-center justify-between p-3 border rounded-md">
-                                            <div>
-                                                <p className="font-medium text-sm">{member.name}</p>
-                                                <p className="text-xs text-muted-foreground">{member.email}</p>
+                                <>
+                                    {isOwner && (
+                                        <form onSubmit={handleInviteSubmit} className="flex flex-col gap-3 w-full pb-5">
+                                            <div className="flex gap-2 w-full">
+                                                <div className="flex-1 space-y-1">
+                                                    <Input
+                                                        type="text"
+                                                        placeholder="colleague@example.com (Press Enter or Space)"
+                                                        value={inputValue}
+                                                        onChange={(e) => {
+                                                            setInputValue(e.target.value);
+                                                            if (emailError) setEmailError("");
+                                                        }}
+                                                        onKeyDown={handleKeyDown}
+                                                        disabled={addMembersMutation.isPending}
+                                                        className={cn("w-full transition-colors", emailError && "border-destructive focus-visible:ring-destructive")}
+                                                    />
+                                                    {emailError && (
+                                                        <p className="text-sm text-destructive">{emailError}</p>
+                                                    )}
+                                                </div>
+                                                <Button
+                                                    type="submit"
+                                                    disabled={addMembersMutation.isPending || (emailsToInvite.length === 0 && !inputValue.trim())}
+                                                    className="primary-btn-text h-9 px-8"
+                                                >
+                                                    {addMembersMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                                                    Invite
+                                                </Button>
                                             </div>
-                                            <span className={cn("text-xs px-2 py-1 rounded-md font-medium uppercase tracking-wider", workspace.ownerId === member.id ? "primary-btn-text bg-primary": "bg-muted")}>
+
+                                            {emailsToInvite.length > 0 && (
+                                                <div className="flex flex-wrap gap-2 mt-1">
+                                                    {emailsToInvite.map(email => (
+                                                        <Badge key={email} variant="secondary" className="p-3 text-sm flex items-center gap-2 font-medium shadow-sm max-w-xs">
+                                                            <span className="truncate flex-1" title={email}>
+                                                                {email}
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => removeEmailToInvite(email)}
+                                                                className="text-muted-foreground hover:text-destructive rounded-full focus:outline-none transition-colors"
+                                                            >
+                                                                <X className="w-4 h-4 cursor-pointer" />
+                                                            </button>
+                                                        </Badge>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </form>
+                                    )}
+
+                                    <div className="space-y-2">
+                                        {members.map((member: any) => (
+                                            <div key={member.id} className="flex items-center justify-between p-3 border rounded-md">
+                                                <div>
+                                                    <p className="font-medium text-sm">{member.name}</p>
+                                                    <p className="text-xs text-muted-foreground">{member.email}</p>
+                                                </div>
+                                                <div className="flex items-center gap-3">
+                                                <span className={cn("text-xs px-2 py-1 rounded-md font-medium uppercase tracking-wider", workspace.ownerId === member.id ? "primary-btn-text bg-primary": "bg-muted")}>
                                                 {workspace.ownerId === member.id ? "Owner" : "Member"}
                                             </span>
-                                        </div>
-                                    ))}
-                                </div>
+                                                {isOwner && workspace.ownerId !== member.id && (
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8 cursor-pointer text-muted-foreground hover:text-destructive"
+                                                        disabled={removeMembersMutation.isPending}
+                                                        onClick={() => setMemberToRemove(member.email)}
+                                                        title="Remove member"
+                                                    >
+                                                        <X className="h-4 w-4" />
+                                                    </Button>
+                                                )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    <AlertDialog open={!!memberToRemove} onOpenChange={(isOpen) => !isOpen && setMemberToRemove(null)}>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Remove member?</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    Are you sure you want to remove <strong>{memberToRemove}</strong> from this workspace? They will immediately lose access.
+                                                </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                <AlertDialogAction
+                                                    onClick={handleRemoveMember}
+                                                    variant='destructive'
+                                                >
+                                                    Remove
+                                                </AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                </>
                             )}
                         </CardContent>
                     </Card>
