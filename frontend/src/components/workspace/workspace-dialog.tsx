@@ -4,13 +4,14 @@ import {useForm} from "react-hook-form";
 import {useState} from "react";
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from "../ui/dialog";
 import {Label} from "@/components/ui/label.tsx";
-import {Input} from "@/components/ui/input.tsx";
 import {
     WORKSPACE_COLORS, WORKSPACE_ICONS, type WorkspaceColorKey, type WorkspaceIconKey
 } from "@/config/icons/workspace-icons.ts";
-import {cn} from "@/lib/utils.ts";
-import {AppIcon} from "@/components/app-icon.tsx";
 import {Button} from "@/components/ui/button.tsx";
+import WorkspaceColorButton from "@/components/workspace/workspace-color-button.tsx";
+import InputField from "@/components/auth/input-field.tsx";
+import WorkspaceIconButton from "@/components/workspace/workspace-icon-button.tsx";
+import {preventSubmitOnEnterKey} from "@/lib/utils.ts";
 
 type Props = {
     mode: "create" | "edit";
@@ -25,31 +26,37 @@ function WorkspaceDialog({
                          }: Props) {
     const [loading, setLoading] = useState(false);
 
-    const form = useForm<WorkspaceValues>({
+    const {register, handleSubmit, setValue, watch, reset, formState: {errors}} = useForm<WorkspaceValues>({
         resolver: zodResolver(workspaceSchema),
 
         defaultValues: initialValues ?? {
             name: "", icon: "HOUSE", color: "BLUE",
-        },
+        }
     });
 
-    const selectedIcon = form.watch("icon");
-    const selectedColor = form.watch("color");
+    const selectedIcon = watch("icon");
+    const selectedColor = watch("color");
 
-    async function handleSubmit(values: WorkspaceValues) {
+    const handleOpenChange = (isOpen: boolean) => {
+        if (!isOpen) {
+            reset(initialValues ?? { name: "", icon: "HOUSE", color: "BLUE" });
+        }
+        onOpenChange(isOpen);
+    };
+
+    async function formSubmit(values: WorkspaceValues) {
         try {
             setLoading(true);
 
             await onSubmit(values);
 
-            onOpenChange(false);
-            form.reset();
+            handleOpenChange(false);
         } finally {
             setLoading(false);
         }
     }
 
-    return (<Dialog open={open} onOpenChange={onOpenChange} modal={!loading}>
+    return (<Dialog open={open} onOpenChange={handleOpenChange} modal={!loading}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>
@@ -62,62 +69,44 @@ function WorkspaceDialog({
                 </DialogHeader>
 
                 <form
-                    onSubmit={form.handleSubmit(handleSubmit)}
+                    onSubmit={handleSubmit(formSubmit)}
+                    onKeyDown={(e) => preventSubmitOnEnterKey(e)}
                     className="space-y-6"
                 >
                     <div className="space-y-2">
-                        <Label htmlFor="name">Name</Label>
-
-                        <Input
+                        <InputField
+                            label="Name"
                             id="name"
+                            type="text"
+                            registration={register("name")}
+                            error={errors.name}
                             placeholder="Birthday party..."
-                            {...form.register("name")}
                         />
-
-                        {form.formState.errors.name && (<p className="text-sm text-destructive">
-                                {form.formState.errors.name.message}
-                            </p>)}
                     </div>
 
                     <div className="space-y-2">
-                        <Label>Icon</Label>
+                        <Label className="text-sm">Icon</Label>
 
                         <div className="grid grid-cols-6 gap-2">
-                            {(Object.entries(WORKSPACE_ICONS) as [WorkspaceIconKey, (typeof WORKSPACE_ICONS)[WorkspaceIconKey]][]).map(([key, icon]) => {
-                                const isSelected = selectedIcon === key;
-
-                                return (<button
-                                        key={key}
-                                        type="button"
-                                        onClick={() => form.setValue("icon", key)}
-                                        className={cn("flex items-center justify-center rounded-xl border p-2 transition cursor-pointer", "hover:bg-accent", isSelected && "border-primary bg-primary/10 ring-2 ring-primary")}
-                                    >
-                                        <AppIcon
-                                            icon={icon}
-                                            className="text-2xl"
-                                        />
-                                    </button>);
-                            })}
+                            {(Object.entries(WORKSPACE_ICONS) as [WorkspaceIconKey, (typeof WORKSPACE_ICONS)[WorkspaceIconKey]][]).map(([key, icon]) => (
+                                <WorkspaceIconButton key={key} icon={icon}
+                                                     selected={selectedIcon === key}
+                                                     onClick={() => setValue("icon", key)}
+                                />
+                            ))}
                         </div>
                     </div>
 
                     <div className="space-y-2">
-                        <Label>Color</Label>
+                        <Label className="text-sm">Color</Label>
 
                         <div className="flex flex-wrap gap-3">
-                            {(Object.entries(WORKSPACE_COLORS) as [WorkspaceColorKey, string][]).map(([key, color]) => {
-                                const isSelected = selectedColor === key;
-
-                                return (<button
-                                        key={key}
-                                        type="button"
-                                        onClick={() => form.setValue("color", key)}
-                                        className={cn("h-8 w-8 rounded-full border-2 transition cursor-pointer", isSelected ? "ring-2 ring-offset-2 ring-primary" : "border-transparent")}
-                                        style={{
-                                            backgroundColor: color,
-                                        }}
-                                    />);
-                            })}
+                            {(Object.entries(WORKSPACE_COLORS) as [WorkspaceColorKey, string][]).map(([key, color]) => (
+                                <WorkspaceColorButton key={key} color={color}
+                                                      selected={selectedColor === key}
+                                                      onClick={() => setValue("color", key)}
+                                />
+                            ))}
                         </div>
                     </div>
 

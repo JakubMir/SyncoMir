@@ -2,6 +2,7 @@ import React from "react";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type {UseFormRegisterReturn, FieldError} from "react-hook-form";
+import {cn} from "@/lib/utils.ts";
 
 interface InputFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
     label: string;
@@ -9,7 +10,7 @@ interface InputFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
     registration: UseFormRegisterReturn;
 }
 
-function InputField({label, error, registration, id, ...props }: InputFieldProps){
+function InputField({label, error, registration, id, className, ...props }: InputFieldProps){
     return (
         <Field>
             <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -18,7 +19,13 @@ function InputField({label, error, registration, id, ...props }: InputFieldProps
                 {...props}
                 id={id}
                 aria-invalid={!!error}
-                className={error ? "border-destructive focus-visible:ring-destructive" : ""}
+                className={cn(
+                    error
+                        ? "border-destructive focus-visible:ring-destructive"
+                        : "focus-visible:ring-1 focus-visible:ring-foreground focus-visible:ring-offset-0",
+                    className
+                )}
+
             />
             {error && (
                 <FieldDescription role="alert" className="text-destructive text-left">

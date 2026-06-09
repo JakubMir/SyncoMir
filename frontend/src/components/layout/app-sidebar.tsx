@@ -158,7 +158,7 @@ export function AppSidebar() {
                 {/* INPUT FOR SEARCH */}
                 <div className="mb-3 mt-1 group-data-[collapsible=icon]:hidden">
                     <div className="relative">
-                        <Search className="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground/70"/>
+                        <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground/70"/>
                         <Input
                             type="search"
                             placeholder="Search workspace..."
