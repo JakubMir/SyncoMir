@@ -59,6 +59,17 @@ export function useRemoveMembers(workspaceId: string) {
     });
 }
 
+export function useChangeOwner(workspaceId: string) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (newOwnerId: string) => workspaceService.changeOwner(workspaceId, newOwnerId),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId] });
+            queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY, exact: true });
+        }
+    });
+}
+
 export function useDeleteWorkspace() {
     const queryClient = useQueryClient();
 

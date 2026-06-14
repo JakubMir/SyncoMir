@@ -42,6 +42,10 @@ export const workspaceService = {
         await api.patch(`/workspaces/${id}/members`, { emails });
     },
 
+    changeOwner: async (id: string, newOwnerId: string): Promise<void> => {
+        await api.patch(`/workspaces/${id}/owner`, { newOwnerId });
+    },
+
     deleteWorkspace: async(id: string) => {
         await api.delete(`workspaces/${id}`)
     }

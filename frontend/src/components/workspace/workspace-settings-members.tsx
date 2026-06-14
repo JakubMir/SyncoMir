@@ -1,5 +1,5 @@
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card.tsx";
-import {Loader2, Search, X} from "lucide-react";
+import {EllipsisVertical, Loader2, Search, X} from "lucide-react";
 import {Input} from "@/components/ui/input.tsx";
 import {cn} from "@/lib/utils.ts";
 import {Button} from "@/components/ui/button.tsx";
@@ -13,17 +13,21 @@ import {
 } from "@/components/ui/alert-dialog.tsx";
 import React, {useState} from "react";
 import type {Workspace} from "@/types";
-import {useAddMembers, useRemoveMembers, useWorkspaceMembers} from "@/hooks/use-workspaces.ts";
-import {useAuthStore} from "@/store/authStore.ts";
+import {useAddMembers, useChangeOwner, useRemoveMembers, useWorkspaceMembers} from "@/hooks/use-workspaces.ts";
 import type {WorkspaceMemberResponse} from "@/types/api/workspace/WorkspaceMemberResponse.ts";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger
+} from "../ui/dropdown-menu";
 
 function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, isOwner: boolean}){
-    const currentUser = useAuthStore((state) => state.user);
-
     const { data: members = [], isLoading: isLoadingMembers } = useWorkspaceMembers(workspace.id);
 
     const [emailsToInvite, setEmailsToInvite] = useState<string[]>([]);
-    const [memberToRemove, setMemberToRemove] = useState<string | null>(null);
+    const [memberToRemove, setMemberToRemove] = useState<WorkspaceMemberResponse | null>(null);
+    const [memberToMakeOwner, setMemberToMakeOwner] = useState<WorkspaceMemberResponse | null>(null);
     const [inputValue, setInputValue] = useState("");
     const [emailError, setEmailError] = useState("");
 
@@ -33,13 +37,14 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
 
     // Add owner to top
     members.sort((a, b) => {
-        if (a.id === currentUser?.id) return -1;
-        if (b.id === currentUser?.id) return 1;
+        if (a.id === workspace?.ownerId) return -1;
+        if (b.id === workspace?.ownerId) return 1;
         return 0;
     })
 
     const addMembersMutation = useAddMembers(workspace.id!);
     const removeMembersMutation = useRemoveMembers(workspace.id!);
+    const changeOwnerMutation = useChangeOwner(workspace.id!);
 
     const filteredMembers = members.filter(item =>
         item.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -108,8 +113,14 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
 
     const handleRemoveMember = async () => {
         if (!memberToRemove) return;
-        await removeMembersMutation.mutateAsync([memberToRemove]);
+        await removeMembersMutation.mutateAsync([memberToRemove.email]);
         setMemberToRemove(null);
+    };
+
+    const handleChangeOwner = async () => {
+        if (!memberToMakeOwner) return;
+        await changeOwnerMutation.mutateAsync(memberToMakeOwner.id);
+        setMemberToMakeOwner(null);
     };
 
     return (
@@ -198,34 +209,46 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                                             <p className="font-medium text-sm">{member.name}</p>
                                             <p className="text-xs text-muted-foreground">{member.email}</p>
                                         </div>
-                                        <div className="flex items-center gap-3">
-                                                <span className={cn("text-xs px-2 py-1 rounded-md font-medium uppercase tracking-wider", workspace.ownerId === member.id ? "primary-btn-text bg-primary": "bg-muted")}>
+                                        <div className="flex items-center gap-2">
+                                            <Badge
+                                                className={cn("text-xs p-3 rounded-md font-medium uppercase tracking-wider", workspace.ownerId === member.id ? "primary-btn-text bg-primary" : "text-foreground bg-muted")}
+                                            >
                                                 {workspace.ownerId === member.id ? "Owner" : "Member"}
-                                            </span>
-                                            {isOwner && workspace.ownerId !== member.id && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-8 w-8 cursor-pointer text-muted-foreground hover:text-destructive"
-                                                    disabled={removeMembersMutation.isPending}
-                                                    onClick={() => setMemberToRemove(member.email)}
-                                                    title="Remove member"
-                                                >
-                                                    <X className="h-4 w-4" />
-                                                </Button>
-                                            )}
+                                            </Badge>
+                                            {isOwner && workspace.ownerId !== member.id && (<DropdownMenu>
+                                                    <DropdownMenuTrigger
+                                                        className="flex items-center justify-center h-7 w-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg ">
+                                                        <EllipsisVertical className="h-5 w-5"/>
+                                                    </DropdownMenuTrigger>
+
+                                                    <DropdownMenuContent className="w-auto">
+                                                        <DropdownMenuItem
+                                                            onClick={() => setMemberToMakeOwner(member)}
+                                                        >
+                                                            Set as owner
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                                            disabled={removeMembersMutation.isPending}
+                                                            onClick={() => setMemberToRemove(member)}
+                                                        >
+                                                            Remove member
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>)}
                                         </div>
                                     </div>
                                 })
                             )}
                         </div>
 
+                        {/* REMOVE MEMBER DIALOG */}
                         <AlertDialog open={!!memberToRemove} onOpenChange={(isOpen) => !isOpen && setMemberToRemove(null)}>
                             <AlertDialogContent>
                                 <AlertDialogHeader>
                                     <AlertDialogTitle>Remove member?</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                        Are you sure you want to remove <strong>{memberToRemove}</strong> from this workspace? They will immediately lose access.
+                                        Are you sure you want to remove <strong>{memberToRemove?.email}</strong> from this workspace? They will immediately lose access.
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
@@ -235,6 +258,30 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                                         variant='destructive'
                                     >
                                         Remove
+                                    </AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+
+                        {/* SET NEW OWNER DIALOG */}
+                        <AlertDialog open={!!memberToMakeOwner} onOpenChange={(isOpen) => !isOpen && setMemberToMakeOwner(null)}>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>Transfer Ownership?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        Are you sure you want to make <strong>{memberToMakeOwner?.name}</strong> the new owner of this workspace?
+                                        <br/><br/>
+                                        <strong>Warning:</strong> You will immediately lose owner privileges and become a regular member. This action cannot be undone unless the new owner transfers it back to you.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel disabled={changeOwnerMutation.isPending}>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction
+                                        onClick={handleChangeOwner}
+                                        disabled={changeOwnerMutation.isPending}
+                                        className="bg-primary primary-btn-text text-primary-foreground hover:bg-primary/90"
+                                    >
+                                        {changeOwnerMutation.isPending ? "Transferring..." : "Transfer Ownership"}
                                     </AlertDialogAction>
                                 </AlertDialogFooter>
                             </AlertDialogContent>

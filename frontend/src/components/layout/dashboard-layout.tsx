@@ -61,7 +61,7 @@ function DashboardLayout({children}: { children: React.ReactNode }) {
                                 <ChevronDown className="h-4 w-4 text-muted-foreground hidden sm:inline-block"/>
                             </DropdownMenuTrigger>
 
-                            <DropdownMenuContent align="end" className="w-56">
+                            <DropdownMenuContent align="end" className="w-auto">
                                 <DropdownMenuLabel className="font-normal">
                                     <div className="flex flex-col space-y-1">
                                         <p className="text-sm font-medium leading-none">{user?.name}</p>
@@ -69,22 +69,22 @@ function DashboardLayout({children}: { children: React.ReactNode }) {
                                     </div>
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator/>
-                                <DropdownMenuItem className="cursor-pointer">
+                                <DropdownMenuItem>
                                     <UserIcon className="mr-2 h-4 w-4"/>
                                     <span>Profile (TODO)</span>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem className="cursor-pointer">
+                                <DropdownMenuItem>
                                     <Settings className="mr-2 h-4 w-4"/>
                                     <span>Preferences (TODO)</span>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem className="cursor-pointer" onClick={toggleTheme}>
+                                <DropdownMenuItem onClick={toggleTheme}>
                                     {theme === "dark" ? <Sun className="mr-2 h-4 w-4"/> :
                                         <Moon className="mr-2 h-4 w-4"/>}
                                     <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator/>
                                 <DropdownMenuItem
-                                    className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                    className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                                     onClick={handleLogout}>
                                     <LogOut className="mr-2 h-4 w-4"/>
                                     <span>Log out</span>
