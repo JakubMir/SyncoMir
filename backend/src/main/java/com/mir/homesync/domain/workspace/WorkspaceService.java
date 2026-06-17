@@ -49,15 +49,8 @@ public class WorkspaceService {
 
     @Transactional(readOnly = true)
     public Workspace getWorkspaceForMember(UUID workspaceId, UUID currentUserId) {
-        Workspace workspace = repository.findById(workspaceId).orElseThrow(NotFoundException::new);
-
-        boolean isMember = workspace.getMembers().stream()
-                .anyMatch(u -> u.getId().equals(currentUserId));
-
-        if (!isMember) {
-            throw new ForbiddenException();
-        }
-        return workspace;
+        return repository.findByIdAndMemberId(workspaceId, currentUserId)
+                .orElseThrow(ForbiddenException::new);
     }
 
     @Transactional(readOnly = true)
@@ -67,13 +60,13 @@ public class WorkspaceService {
 
     @Transactional(readOnly = true)
     public Set<User> getWorkspaceMembers(UUID workspaceId, UUID currentUserId) {
-        Workspace workspace = getWorkspaceForMember(workspaceId, currentUserId); // Recycle ownership
+        Workspace workspace = getWorkspaceForMember(workspaceId, currentUserId);
         return workspace.getMembers();
     }
 
     @Transactional
     public void addMembers(UUID workspaceId, List<String> emails, UUID currentUserId) {
-        Workspace workspace = repository.findById(workspaceId).orElseThrow(NotFoundException::new);
+        Workspace workspace = repository.findByIdWithMembers(workspaceId).orElseThrow(NotFoundException::new);
 
         if (!workspace.getOwner().getId().equals(currentUserId)) {
             throw new ForbiddenException();
@@ -122,10 +115,10 @@ public class WorkspaceService {
         repository.save(workspace);
     }
 
-    // TODO event to send mail to removed members ?
+    // TODO event to send mail to removed members + socket update to remove ws their ui ?
     @Transactional
     public void removeMembers(UUID workspaceId, List<String> emails, User currentUser){
-        Workspace workspace = repository.findById(workspaceId).orElseThrow(NotFoundException::new);
+        Workspace workspace = repository.findByIdWithMembers(workspaceId).orElseThrow(NotFoundException::new);
 
         boolean isOwner = workspace.getOwner().getId().equals(currentUser.getId());
         boolean isLeaving = emails.size() == 1 && emails.contains(currentUser.getEmail());
@@ -148,7 +141,7 @@ public class WorkspaceService {
 
     @Transactional
     public void deleteWorkspace(UUID workspaceId, UUID currentUserId) {
-        Workspace workspace = repository.findById(workspaceId).orElseThrow(NotFoundException::new);
+        Workspace workspace = repository.findByIdWithMembers(workspaceId).orElseThrow(NotFoundException::new);
 
         if (!workspace.getOwner().getId().equals(currentUserId)) {
             throw new ForbiddenException();
@@ -177,16 +170,44 @@ public class WorkspaceService {
 
     @Transactional
     public void changeOwner(UUID workspaceId, UUID newOwnerId, UUID currentUserId) {
-        Workspace workspace = repository.findById(workspaceId).orElseThrow(NotFoundException::new);
+        Workspace workspace = repository.findByIdWithMembers(workspaceId).orElseThrow(NotFoundException::new);
 
         if (!workspace.getOwner().getId().equals(currentUserId)) {
             throw new UnauthorizedException();
         }
 
+        // TODO email or app notification that user is the new owner ?
         User newOwner = userService.getById(newOwnerId).orElseThrow(NotFoundException::new);
 
         workspace.addMember(newOwner); // If new owner is not member
         workspace.setOwner(newOwner);
         repository.save(workspace);
+    }
+
+    @Transactional
+    public void processInviteToken(User user, String token) {
+        if (token == null || token.isBlank()) {
+            return;
+        }
+
+        WorkspaceInvite invite = inviteRepository.findByToken(token).orElseThrow(NotFoundException::new);
+
+        if (invite.getExpiresAt().isBefore(Instant.now())) {
+            inviteRepository.delete(invite);
+            throw new ForbiddenException();
+        }
+
+        // If someone tries to register via token with diff mail
+        if (!invite.getEmail().equalsIgnoreCase(user.getEmail())) {
+            throw new ForbiddenException();
+        }
+
+        Workspace workspace = invite.getWorkspace();
+        workspace.addMember(user);
+
+        repository.save(workspace);
+        inviteRepository.delete(invite);
+
+        // TODO notify owner about new user via event ?
     }
 }

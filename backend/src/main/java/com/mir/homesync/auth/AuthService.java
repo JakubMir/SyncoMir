@@ -3,6 +3,7 @@ package com.mir.homesync.auth;
 import com.mir.homesync.auth.dto.*;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
+import com.mir.homesync.domain.workspace.WorkspaceService;
 import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ConflictException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
@@ -30,6 +31,8 @@ public class AuthService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
+    private final WorkspaceService workspaceService;
+
     private final RestTemplate restTemplate;
 
     private final EmailService emailService;
@@ -46,13 +49,14 @@ public class AuthService {
     @Value("${homesync.cors.allowed-origins}")
     String frontendUrl;
 
-    public AuthService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository, BCryptPasswordEncoder passwordEncoder, JwtService jwtService, RestTemplate restTemplate, PasswordResetTokenRepository resetTokenRepository, EmailService emailService) {
+    public AuthService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository, BCryptPasswordEncoder passwordEncoder, JwtService jwtService, RestTemplate restTemplate, PasswordResetTokenRepository resetTokenRepository, WorkspaceService workspaceService, EmailService emailService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.restTemplate = restTemplate;
         this.resetTokenRepository = resetTokenRepository;
+        this.workspaceService = workspaceService;
         this.emailService = emailService;
     }
 
@@ -65,7 +69,11 @@ public class AuthService {
         String hash = passwordEncoder.encode(request.getPassword());
         User user = new User(request.getEmail(), hash, request.getName());
 
-        userRepository.save(user);
+        user = userRepository.save(user);
+
+        if (request.getToken() != null && !request.getToken().isBlank()) {
+            workspaceService.processInviteToken(user, request.getToken());
+        }
 
         String accessToken = jwtService.generateToken(user.getEmail());
         String refreshTokenStr = UUID.randomUUID().toString();

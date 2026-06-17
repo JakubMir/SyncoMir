@@ -195,7 +195,7 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
                 .when()
                 .get("/workspaces/" + idToDelete)
                 .then()
-                .statusCode(404);
+                .statusCode(403);
     }
 
     @Test
@@ -228,14 +228,14 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldReturn404WhenWorkspaceNotFound(){
+    void shouldReturn403WhenWorkspaceNotFound(){
         String invalidWsId = "d5e4b42d-3065-4b4e-9a8f-76db205daccc";
 
         givenAuth("user1@mail.com")
                 .when()
                 .get("/workspaces/"+invalidWsId)
                 .then()
-                .statusCode(404);
+                .statusCode(403);
     }
 
 
@@ -275,13 +275,13 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldReturn404WhenGettingMembersOfNonExistingWorkspace() {
+    void shouldReturn403WhenGettingMembersOfNonExistingWorkspace() {
         String invalidWsId = "d5e4b42d-3065-4b4e-9a8f-76db205daccc";
 
         givenAuth("user1@mail.com")
                 .when()
                 .get("/workspaces/" + invalidWsId + "/members")
                 .then()
-                .statusCode(404);
+                .statusCode(403);
     }
 }

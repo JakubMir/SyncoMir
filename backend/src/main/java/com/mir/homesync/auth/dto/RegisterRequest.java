@@ -22,4 +22,14 @@ public class RegisterRequest {
     @NotBlank
     @Length(min = 6, max = 20)
     private String password;
+
+    private String token;
+
+    // Could use Builder but I'm too lazy to rewrite all DTO usages lol
+    public RegisterRequest(String email, String name, String password) {
+        this.email = email;
+        this.name = name;
+        this.password = password;
+        this.token = null;
+    }
 }

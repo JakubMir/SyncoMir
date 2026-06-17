@@ -4,6 +4,10 @@ import com.mir.homesync.BaseIntegrationTest;
 import com.mir.homesync.auth.dto.*;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
+import com.mir.homesync.domain.workspace.Workspace;
+import com.mir.homesync.domain.workspace.WorkspaceInvite;
+import com.mir.homesync.domain.workspace.WorkspaceInviteRepository;
+import com.mir.homesync.domain.workspace.WorkspaceRepository;
 import com.mir.homesync.utils.helpers.AuthUtils;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
@@ -56,6 +60,12 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private WorkspaceRepository workspaceRepository;
+
+    @Autowired
+    private WorkspaceInviteRepository inviteRepository;
+
     @Test
     void shouldRegisterAndThenLogin() {
         RegisterRequest regRequest = new RegisterRequest("test@mail.com", "Test User", TEST_PASSWORD);
@@ -80,6 +90,51 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
                 .statusCode(200)
                 .body("data.accessToken", notNullValue())
                 .body("data.email", is("test@mail.com"));
+    }
+
+    @Test
+    void shouldRegisterUserAndProcessInviteToken() {
+        UUID workspaceId = UUID.fromString("d5e4b42d-3065-4b4e-9a8f-76db205da41c");
+        Workspace workspace = workspaceRepository.findById(workspaceId).orElseThrow();
+
+        // Create invite for new mail
+        String newEmail = "invited.member@test.com";
+        String rawToken = UUID.randomUUID().toString();
+
+        WorkspaceInvite invite = WorkspaceInvite.builder()
+                .workspace(workspace)
+                .email(newEmail)
+                .token(rawToken)
+                .expiresAt(Instant.now().plus(1, ChronoUnit.DAYS))
+                .build();
+        inviteRepository.save(invite);
+
+        RegisterRequest regRequest = new RegisterRequest(newEmail, "Invited Member", TEST_PASSWORD);
+        regRequest.setToken(rawToken);
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(regRequest)
+                .when()
+                .post("/auth/register")
+                .then()
+                .statusCode(201)
+                .body("data.accessToken", notNullValue());
+
+        // Verify that user was created
+        User savedUser = userRepository.findByEmail(newEmail).orElseThrow();
+        assertThat(savedUser).isNotNull();
+
+        // Verify token cleanup
+        assertThat(inviteRepository.findByToken(rawToken)).isEmpty();
+
+        // Verify that user was added to the Workspace1
+        // Use method with JOIN FETCH to avoid lazy init exception crash
+        Workspace updatedWorkspace = workspaceRepository.findByIdWithMembers(workspaceId).orElseThrow();
+
+        boolean isMember = updatedWorkspace.getMembers().stream()
+                .anyMatch(member -> member.getEmail().equals(newEmail));
+        assertThat(isMember).isTrue();
     }
 
     @Test
