@@ -1,8 +1,9 @@
 import api from '@/api/api.ts';
 import { useAuthStore } from '@/store/authStore';
 import type { LoginValues } from '@/lib/validations/auth/login-schema';
-import type {RegisterValues} from "@/lib/validations/auth/register-schema.ts";
 import type {AuthResponseDTO} from "@/types";
+import type {RegisterRequest} from "@/types/api/auth/RegisterRequest.ts";
+import {queryClient} from "@/lib/query-client.ts";
 
 const handleAuthSuccess = (authData: AuthResponseDTO) => {
     const { userId, email, name, accessToken, refreshToken } = authData;
@@ -13,6 +14,11 @@ const handleAuthSuccess = (authData: AuthResponseDTO) => {
 
     return authData;
 };
+
+interface VerifyInviteResponse {
+    email: string;
+    workspaceName: string;
+}
 
 export const authService = {
     login: async (data: LoginValues) => {
@@ -25,19 +31,16 @@ export const authService = {
         return handleAuthSuccess(response.data.data);
     },
 
-    register: async (data: RegisterValues) => {
-        const response = await api.post('/auth/register', {
-            email: data.email,
-            name: data.name,
-            password: data.password
-        });
+    register: async (data: RegisterRequest) => {
+        const response = await api.post('/auth/register', data);
 
         return handleAuthSuccess(response.data.data);
     },
 
-    loginWithGoogle: async (googleToken: string) => {
+    loginWithGoogle: async (googleToken: string, inviteToken?: string | null) => {
         const response = await api.post('/auth/google', {
-            idToken: googleToken
+            idToken: googleToken,
+            token: inviteToken
         });
 
         return handleAuthSuccess(response.data.data);
@@ -54,6 +57,7 @@ export const authService = {
             }
         }
 
+        queryClient.clear();
         useAuthStore.getState().logout();
     },
 
@@ -70,5 +74,10 @@ export const authService = {
             token: token,
             newPassword: newPassword
         })
-    }
+    },
+
+    verifyInvite: async (token: string): Promise<VerifyInviteResponse> => {
+        const response = await api.get(`/auth/verify-invite?token=${token}`);
+        return response.data.data;
+    },
 };

@@ -1,13 +1,16 @@
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import { workspaceService } from '@/services/workspaceService';
 import type {WorkspaceValues} from "@/lib/validations/workspace-schema.ts";
+import {useAuthStore} from "@/store/authStore.ts";
 
 export const WORKSPACES_QUERY_KEY = ['workspaces'];
 
 export function useWorkspaces() {
+    const { user } = useAuthStore();
     return useQuery({
-        queryKey: WORKSPACES_QUERY_KEY,
+        queryKey: [...WORKSPACES_QUERY_KEY, user?.id],
         queryFn: () => workspaceService.getWorkspaces(),
+        enabled: !!user?.id
     });
 }
 

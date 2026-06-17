@@ -11,8 +11,9 @@ import ResetPasswordPage from "@/pages/reset-password-page.tsx";
 import OverviewPage from "@/pages/dashboard/overview-page.tsx";
 import DashboardLayout from "@/components/layout/dashboard-layout.tsx";
 import ComingSoonPage from "@/pages/coming-soon-page.tsx";
-import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
+import {QueryClientProvider} from "@tanstack/react-query";
 import WorkspaceSettingsPage from "@/pages/dashboard/workspace-settings-page.tsx";
+import {queryClient} from "@/lib/query-client.ts";
 
 const PublicLayout = () => (<>
     <Navbar/>
@@ -24,16 +25,6 @@ const ProtectedDashboardLayout = () => (
         <Outlet />
     </DashboardLayout>
 );
-
-// Init Query client with caching rules
-const queryClient = new QueryClient({
-    defaultOptions: {
-        queries: {
-            refetchOnWindowFocus: false, // Disable refetch on changing browser tabs - note for me bcs I'm stupid lol
-            staleTime: 1000 * 60 * 5, // Refetch after 5 mins
-        },
-    },
-});
 
 function App() {
     return (<QueryClientProvider client={queryClient}>

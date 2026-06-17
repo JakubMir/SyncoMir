@@ -7,9 +7,10 @@ import { ROUTES } from "@/config/routes";
 
 interface GoogleAuthButtonProps {
     onError: (message: string) => void;
+    inviteToken?: string | null;
 }
 
-export function GoogleAuthButton({ onError }: GoogleAuthButtonProps) {
+export function GoogleAuthButton({ onError, inviteToken }: GoogleAuthButtonProps) {
     const navigate = useNavigate();
     const [isLoading, setIsLoading] = useState(false);
 
@@ -17,7 +18,7 @@ export function GoogleAuthButton({ onError }: GoogleAuthButtonProps) {
         onSuccess: async (tokenResponse) => {
             try {
                 setIsLoading(true);
-                await authService.loginWithGoogle(tokenResponse.access_token);
+                await authService.loginWithGoogle(tokenResponse.access_token, inviteToken ?? undefined);
                 navigate(ROUTES.HOME);
             } catch (error) {
                 console.error("Google login failed on backend", error);
