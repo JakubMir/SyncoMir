@@ -93,10 +93,7 @@ public class UserService {
         refreshTokenRepository.deleteByUser_Id(user.getId());
         passwordResetTokenRepository.deleteByUserId(user.getId());
 
-        for (Workspace workspace : new ArrayList<>(user.getWorkspaces())) {
-            workspace.getMembers().remove(user);
-        }
-        user.getWorkspaces().clear();
+        workspaceRepository.removeUserFromAllWorkspaces(user.getId());
 
         userRepository.delete(user);
     }
