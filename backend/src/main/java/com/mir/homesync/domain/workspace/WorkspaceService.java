@@ -1,5 +1,6 @@
 package com.mir.homesync.domain.workspace;
 
+import com.mir.homesync.auth.dto.InviteVerifyResponse;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserService;
 import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
@@ -62,6 +63,23 @@ public class WorkspaceService {
     public Set<User> getWorkspaceMembers(UUID workspaceId, UUID currentUserId) {
         Workspace workspace = getWorkspaceForMember(workspaceId, currentUserId);
         return workspace.getMembers();
+    }
+
+    @Transactional
+    public InviteVerifyResponse verifyInviteToken(String token) {
+        if (token == null || token.isBlank()) {
+            throw new BadRequestException();
+        }
+
+        WorkspaceInvite invite = inviteRepository.findByToken(token)
+                .orElseThrow(NotFoundException::new);
+
+        if (invite.getExpiresAt().isBefore(Instant.now())) {
+            inviteRepository.delete(invite);
+            throw new BadRequestException();
+        }
+
+        return new InviteVerifyResponse(invite.getEmail(), invite.getWorkspace().getName());
     }
 
     @Transactional
