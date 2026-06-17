@@ -154,6 +154,10 @@ public class AuthService {
 
                 saveRefreshToken(user, refreshTokenStr, refreshExpiration);
 
+                if (request.getToken() != null && !request.getToken().isBlank()) {
+                    workspaceService.processInviteToken(user, request.getToken());
+                }
+
                 return new AuthResponse(
                         user.getId(),
                         user.getEmail(),

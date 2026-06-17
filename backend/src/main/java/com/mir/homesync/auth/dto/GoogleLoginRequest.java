@@ -11,4 +11,11 @@ import lombok.NoArgsConstructor;
 public class GoogleLoginRequest {
     @NotBlank
     private String idToken;
+
+    private String token;
+
+    public GoogleLoginRequest(String idToken){
+        this.idToken = idToken;
+        this.token = null;
+    }
 }
