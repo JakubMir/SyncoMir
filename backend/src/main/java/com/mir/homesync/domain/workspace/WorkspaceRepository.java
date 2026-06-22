@@ -14,6 +14,9 @@ public interface WorkspaceRepository extends JpaRepository<Workspace, UUID> {
 
     boolean existsByOwnerId(UUID ownerId);
 
+    @Query("SELECT COUNT(w) > 0 FROM Workspace w JOIN w.members m WHERE w.id = :workspaceId AND m.id = :userId")
+    boolean existsByIdAndMemberId(UUID workspaceId, UUID userId);
+
     // Get Workspace with members - avoid N+1 problem
     @Query("SELECT w FROM Workspace w LEFT JOIN FETCH w.members WHERE w.id = :id")
     Optional<Workspace> findByIdWithMembers(UUID id);
