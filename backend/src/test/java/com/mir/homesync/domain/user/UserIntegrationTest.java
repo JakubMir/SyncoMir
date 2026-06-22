@@ -9,6 +9,7 @@ import org.springframework.test.context.jdbc.Sql;
 
 import java.util.UUID;
 
+import static com.mir.homesync.utils.TestConstants.*;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 
@@ -18,17 +19,15 @@ public class UserIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldGetMyProfile() {
-        String existingWsId = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
-
-        givenAuth("user1@mail.com")
+        givenAuth(SEED_USER1_EMAIL)
                 .when()
                 .get("/users/me")
                 .then()
                 .statusCode(200)
-                .body("data.email", is("user1@mail.com"))
+                .body("data.email", is(SEED_USER1_EMAIL))
                 .body("data.name", is("User1"))
                 .body("data.workspaceIds", hasSize(1))
-                .body("data.workspaceIds[0]", is(existingWsId));
+                .body("data.workspaceIds[0]", is(SEED_WS1_ID));
     }
 
     @Test
@@ -49,9 +48,9 @@ public class UserIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void anyoneShouldSearchUser() {
-        UserSearchRequest search = new UserSearchRequest("user2@mail.com");
+        UserSearchRequest search = new UserSearchRequest(SEED_USER2_EMAIL);
 
-        givenAuth("user2@mail.com")
+        givenAuth(SEED_USER2_EMAIL)
                 .contentType(ContentType.JSON)
                 .body(search)
                 .when()
@@ -63,38 +62,33 @@ public class UserIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldDeleteMyAccount() {
-        String user2 = "user2@mail.com";
-        String user1 = "user1@mail.com";
-        String idToDelete = "5fdba127-ab33-4881-bcf8-096e210fe7c9"; // user2
-        String existingWsId = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
-
-        givenAuth(user2)
+        givenAuth(SEED_USER2_EMAIL)
                 .when()
                 .delete("/users/me")
                 .then()
                 .statusCode(204);
 
-        givenAuth(user2)
+        givenAuth(SEED_USER2_EMAIL)
                 .when()
                 .delete("/users/me")
                 .then()
                 .statusCode(401);
 
-        givenAuth(user1)
+        givenAuth(SEED_USER1_EMAIL)
                 .when()
-                .get("/workspaces/"+existingWsId)
+                .get("/workspaces/"+SEED_WS1_ID)
                 .then()
                 .statusCode(200)
-                .body("data.id", is(existingWsId))
+                .body("data.id", is(SEED_WS1_ID))
                 .body("data.name", is("Workspace1"))
-                .body("data.userIds", not(hasItem(idToDelete)));
+                .body("data.userIds", not(hasItem(SEED_USER2_ID)));
     }
 
     @Test
     void shouldReturn404WhenUserNotFound() {
         UUID randomId = UUID.randomUUID();
 
-        givenAuth("user1@mail.com")
+        givenAuth(SEED_USER1_EMAIL)
                 .when()
                 .get("/users/" + randomId)
                 .then()
@@ -104,7 +98,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
     @Test
     void shouldReturn409WhenEmailAlreadyExists() {
         // Email "user1@mail.com" already exists in DB from seed
-        RegisterRequest duplicateRequest = new RegisterRequest("user1@mail.com", "Double", "pass123");
+        RegisterRequest duplicateRequest = new RegisterRequest(SEED_USER1_EMAIL, "Double", "pass123");
 
         given()
                 .contentType(ContentType.JSON)
@@ -132,7 +126,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
     void shouldReturn404WhenSearchingNonExistingEmail() {
         UserSearchRequest searchRequest = new UserSearchRequest("nobody@exists.com");
 
-        givenAuth("user1@mail.com")
+        givenAuth(SEED_USER1_EMAIL)
                 .contentType(ContentType.JSON)
                 .body(searchRequest)
                 .when()
@@ -143,7 +137,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldReturn400WhenDeletingOwnerOfWorkspace() {
-        givenAuth("user1@mail.com")
+        givenAuth(SEED_USER1_EMAIL)
                 .when()
                 .delete("/users/me")
                 .then()

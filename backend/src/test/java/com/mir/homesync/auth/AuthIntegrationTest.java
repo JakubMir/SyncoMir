@@ -8,6 +8,7 @@ import com.mir.homesync.domain.workspace.Workspace;
 import com.mir.homesync.domain.workspace.WorkspaceInvite;
 import com.mir.homesync.domain.workspace.WorkspaceInviteRepository;
 import com.mir.homesync.domain.workspace.WorkspaceRepository;
+import com.mir.homesync.utils.TestConstants;
 import com.mir.homesync.utils.helpers.AuthUtils;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.web.client.RestTemplate;
+
+import static com.mir.homesync.utils.TestConstants.*;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -94,8 +97,7 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldRegisterUserAndProcessInviteToken() {
-        UUID workspaceId = UUID.fromString("d5e4b42d-3065-4b4e-9a8f-76db205da41c");
-        Workspace workspace = workspaceRepository.findById(workspaceId).orElseThrow();
+        Workspace workspace = workspaceRepository.findById(SEED_WS1_UUID).orElseThrow();
 
         // Create invite for new mail
         String newEmail = "invited.member@test.com";
@@ -130,7 +132,7 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
 
         // Verify that user was added to the Workspace1
         // Use method with JOIN FETCH to avoid lazy init exception crash
-        Workspace updatedWorkspace = workspaceRepository.findByIdWithMembers(workspaceId).orElseThrow();
+        Workspace updatedWorkspace = workspaceRepository.findByIdWithMembers(SEED_WS1_UUID).orElseThrow();
 
         boolean isMember = updatedWorkspace.getMembers().stream()
                 .anyMatch(member -> member.getEmail().equals(newEmail));
@@ -265,7 +267,7 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldRefreshTokenAndRotateIt() {
-        LoginRequest loginRequest = new LoginRequest("user1@mail.com", "password123", false);
+        LoginRequest loginRequest = new LoginRequest(SEED_USER1_EMAIL, TEST_PASSWORD, false);
 
         String originalRefreshToken = given()
                 .contentType(ContentType.JSON)
@@ -328,7 +330,7 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
     @Test
     void shouldFailRefreshAndCleanupExpiredToken() {
         // Get existing user
-        User user = userRepository.findByEmail("user2@mail.com").orElseThrow();
+        User user = userRepository.findByEmail(SEED_USER2_EMAIL).orElseThrow();
 
         // Create expired token (expired 1 day ago)
         String rawToken = UUID.randomUUID().toString();
