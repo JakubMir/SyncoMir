@@ -37,8 +37,8 @@ public class TaskService {
                 throw new BadRequestException();
             }
 
-            // No need for User, we can use only proxy for FK
-            assignee = userRepository.getReferenceById(request.getAssigneeId());
+            assignee = userRepository.findById(request.getAssigneeId())
+                    .orElseThrow(NotFoundException::new);
         }
 
         Task task = new Task(request.getTitle(), workspace, assignee);
@@ -102,7 +102,10 @@ public class TaskService {
                 if (!workspaceRepository.existsByIdAndMemberId(workspaceId, request.getAssigneeId())) {
                     throw new BadRequestException();
                 }
-                task.setAssignee(userRepository.getReferenceById(request.getAssigneeId()));
+
+                User newAssignee = userRepository.findById(request.getAssigneeId())
+                        .orElseThrow(NotFoundException::new);
+                task.setAssignee(newAssignee);
             }
         }
 

@@ -18,7 +18,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "tasks", indexes = {
-        @Index(name = "idx_task_workspace_id", columnList = "workspace_id")
+        @Index(name = "idx_task_ws_sort", columnList = "workspace_id, completed, due_date, created_at")
 })
 @Getter
 @Setter
