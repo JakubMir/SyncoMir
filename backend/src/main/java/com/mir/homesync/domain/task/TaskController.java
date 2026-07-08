@@ -1,5 +1,6 @@
 package com.mir.homesync.domain.task;
 
+import com.mir.homesync.domain.task.dto.TaskBulkDeleteRequest;
 import com.mir.homesync.domain.task.dto.TaskRequest;
 import com.mir.homesync.domain.task.dto.TaskResponse;
 import com.mir.homesync.domain.user.User;
@@ -74,5 +75,14 @@ public class TaskController {
             @PathVariable UUID taskId,
             @AuthenticationPrincipal User currentUser) {
         taskService.deleteTask(workspaceId, taskId, currentUser.getId());
+    }
+
+    @DeleteMapping(value = "/{workspaceId}/bulk", consumes = "application/json")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteTasksBulk(
+            @PathVariable UUID workspaceId,
+            @RequestBody @Valid TaskBulkDeleteRequest request,
+            @AuthenticationPrincipal User currentUser) {
+        taskService.deleteTasksBulk(workspaceId, request.getTaskIds(), currentUser.getId());
     }
 }

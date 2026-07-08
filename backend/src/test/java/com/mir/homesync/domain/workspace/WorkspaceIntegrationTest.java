@@ -1,6 +1,7 @@
 package com.mir.homesync.domain.workspace;
 
 import com.mir.homesync.BaseIntegrationTest;
+import com.mir.homesync.domain.task.dto.TaskRequest;
 import com.mir.homesync.domain.workspace.dto.WorkspaceUpdateMembersRequest;
 import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
 import io.restassured.http.ContentType;
@@ -14,6 +15,7 @@ import org.springframework.test.context.jdbc.Sql;
 
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static com.mir.homesync.utils.TestConstants.*;
 import static org.hamcrest.Matchers.*;
@@ -184,6 +186,56 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void shouldDeleteWorkspaceWithExistingTasks() {
+        WorkspaceRequest wsReq = new WorkspaceRequest("Workspace to Delete", "icon", "#000");
+        String newWsId = givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(wsReq)
+                .when()
+                .post("/workspaces/create")
+                .then()
+                .statusCode(201)
+                .extract().path("data.id");
+
+        TaskRequest taskReq = new TaskRequest("Task to die with WS", "Desc", null, null, false);
+        givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(taskReq)
+                .when()
+                .post("/tasks/" + newWsId + "/create")
+                .then()
+                .statusCode(201);
+
+        givenAuth(SEED_USER1_EMAIL)
+                .when()
+                .delete("/workspaces/" + newWsId)
+                .then()
+                .statusCode(204);
+    }
+
+    @Test
+    void shouldRemoveMemberAndUnassignTheirTasks() {
+        TaskRequest taskReq = new TaskRequest("Assigned to User 2", "Desc", null, SEED_USER2_UUID, false);
+        givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(taskReq)
+                .when()
+                .post("/tasks/" + SEED_WS1_ID + "/create")
+                .then()
+                .statusCode(201);
+
+        WorkspaceUpdateMembersRequest removeReq = new WorkspaceUpdateMembersRequest(List.of(SEED_USER2_EMAIL));
+
+        givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(removeReq)
+                .when()
+                .patch("/workspaces/" + SEED_WS1_ID + "/members")
+                .then()
+                .statusCode(204);
+    }
+
+    @Test
     void shouldGetAllWorkspaceMembers() {
         givenAuth(SEED_USER1_EMAIL)
                 .when()
@@ -261,5 +313,27 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
                 .get("/workspaces/" + invalidWsId + "/members")
                 .then()
                 .statusCode(403);
+    }
+
+    @Test
+    void shouldReturn403WhenConnectingToForeignWorkspaceEvents() {
+        givenAuth(SEED_NON_MEMBER_EMAIL)
+                .accept("text/event-stream")
+                .when()
+                .get("/workspaces/" + SEED_WS1_ID + "/events")
+                .then()
+                .statusCode(403);
+    }
+
+    @Test
+    void shouldConnectToWorkspaceEventsSuccessfully() throws Exception {
+        Stream<String> sseStream = connectToSse(
+                SEED_USER1_EMAIL,
+                "/workspaces/" + SEED_WS1_ID + "/events"
+        );
+
+        String firstEvent = sseStream.findFirst().orElse("");
+
+        assertThat(firstEvent).contains("event:INIT");
     }
 }

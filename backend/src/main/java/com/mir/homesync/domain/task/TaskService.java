@@ -1,13 +1,18 @@
 package com.mir.homesync.domain.task;
 
 import com.mir.homesync.domain.task.dto.TaskRequest;
+import com.mir.homesync.domain.task.dto.TaskResponse;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
 import com.mir.homesync.domain.workspace.Workspace;
 import com.mir.homesync.domain.workspace.WorkspaceRepository;
+import com.mir.homesync.events.ActionType;
+import com.mir.homesync.events.TaskBulkDeletedEvent;
+import com.mir.homesync.events.TaskUpdatedEvent;
 import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ForbiddenException;
 import com.mir.homesync.utils.exceptions.NotFoundException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,10 +25,13 @@ public class TaskService {
     private final WorkspaceRepository workspaceRepository;
     private final UserRepository userRepository;
 
-    public TaskService(TaskRepository taskRepository, WorkspaceRepository workspaceRepository, UserRepository userRepository) {
+    private final ApplicationEventPublisher eventPublisher;
+
+    public TaskService(TaskRepository taskRepository, WorkspaceRepository workspaceRepository, UserRepository userRepository, ApplicationEventPublisher eventPublisher) {
         this.taskRepository = taskRepository;
         this.workspaceRepository = workspaceRepository;
         this.userRepository = userRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -45,7 +53,10 @@ public class TaskService {
         task.setDescription(request.getDescription());
         task.setDueDate(request.getDueDate());
 
-        return taskRepository.save(task);
+        task = taskRepository.saveAndFlush(task);
+
+        eventPublisher.publishEvent(new TaskUpdatedEvent(this, workspaceId, new TaskResponse(task), ActionType.CREATED));
+        return task;
     }
 
     @Transactional(readOnly = true)
@@ -71,6 +82,7 @@ public class TaskService {
         }
 
         task.setCompleted(!task.isCompleted());
+        eventPublisher.publishEvent(new TaskUpdatedEvent(this, workspaceId, new TaskResponse(task), ActionType.UPDATED));
 
         // Hibernate will catch and save the changes via Dirty Checking
         return task;
@@ -109,6 +121,8 @@ public class TaskService {
             }
         }
 
+        eventPublisher.publishEvent(new TaskUpdatedEvent(this, workspaceId, new TaskResponse(task), ActionType.UPDATED));
+
         return task;
     }
 
@@ -125,6 +139,24 @@ public class TaskService {
             throw new NotFoundException();
         }
 
+        TaskResponse deletedTaskResponse = new TaskResponse(task);
+        eventPublisher.publishEvent(new TaskUpdatedEvent(this, workspaceId, deletedTaskResponse, ActionType.DELETED));
+
         taskRepository.delete(task);
+    }
+
+    @Transactional
+    public void deleteTasksBulk(UUID workspaceId, List<UUID> taskIds, UUID currentUserId) {
+        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
+            throw new ForbiddenException();
+        }
+
+        if (taskIds == null || taskIds.isEmpty()) {
+            return;
+        }
+
+        eventPublisher.publishEvent(new TaskBulkDeletedEvent(this, workspaceId, taskIds));
+
+        taskRepository.deleteAllByWorkspaceIdAndIdIn(workspaceId, taskIds);
     }
 }

@@ -1,5 +1,6 @@
 package com.mir.homesync.domain.workspace;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -22,8 +23,9 @@ public interface WorkspaceRepository extends JpaRepository<Workspace, UUID> {
     Optional<Workspace> findByIdWithMembers(UUID id);
 
     // Avoid '1+1' problem
+    @EntityGraph(attributePaths = {"members"})
     @Query("SELECT w FROM Workspace w JOIN w.members m WHERE w.id = :workspaceId AND m.id = :userId")
-    Optional<Workspace> findByIdAndMemberId(UUID workspaceId, UUID userId);
+    Optional<Workspace> findByIdAndMemberId( UUID workspaceId, UUID userId);
 
     // Bulk delete - avoid N+1 problem
     @Modifying

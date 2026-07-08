@@ -1,11 +1,13 @@
 package com.mir.homesync.domain.workspace;
 
 import com.mir.homesync.auth.dto.InviteVerifyResponse;
+import com.mir.homesync.domain.task.TaskRepository;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserService;
 import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
 import com.mir.homesync.domain.workspace.dto.WorkspaceUpdateRequest;
 import com.mir.homesync.events.UserInvitedEvent;
+import com.mir.homesync.events.WorkspaceMemberRemovedEvent;
 import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ForbiddenException;
 import com.mir.homesync.utils.exceptions.NotFoundException;
@@ -25,13 +27,16 @@ import java.util.stream.Collectors;
 @Service
 public class WorkspaceService {
     private final WorkspaceRepository repository;
+    private final TaskRepository taskRepository;
     private final UserService userService;
+
     private final WorkspaceInviteRepository inviteRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-    public WorkspaceService(WorkspaceRepository workspaceRepository, UserService userService, WorkspaceInviteRepository inviteRepository, ApplicationEventPublisher eventPublisher){
+    public WorkspaceService(WorkspaceRepository workspaceRepository, UserService userService, TaskRepository taskRepository, WorkspaceInviteRepository inviteRepository, ApplicationEventPublisher eventPublisher){
         this.repository = workspaceRepository;
         this.userService = userService;
+        this.taskRepository = taskRepository;
         this.inviteRepository = inviteRepository;
         this.eventPublisher = eventPublisher;
     }
@@ -153,7 +158,11 @@ public class WorkspaceService {
         List<User> usersToRemove = userService.getUsersByEmails(emails);
         ValidationUtils.requireSameSize(usersToRemove, emails, NotFoundException::new);
 
-        usersToRemove.forEach(workspace::removeMember);
+        usersToRemove.forEach(user -> {
+            taskRepository.clearAssigneeInWorkspace(user.getId(), workspaceId);
+            workspace.removeMember(user);
+            eventPublisher.publishEvent(new WorkspaceMemberRemovedEvent(this, workspaceId, user.getId()));
+        });
         repository.save(workspace);
     }
 
@@ -168,6 +177,8 @@ public class WorkspaceService {
         for (User member : workspace.getMembers()) {
             member.getWorkspaces().remove(workspace);
         }
+
+        taskRepository.deleteAllByWorkspaceId(workspaceId);
         workspace.getMembers().clear();
         repository.delete(workspace);
     }

@@ -1,12 +1,14 @@
 package com.mir.homesync.domain.task;
 
 import com.mir.homesync.BaseIntegrationTest;
+import com.mir.homesync.domain.task.dto.TaskBulkDeleteRequest;
 import com.mir.homesync.domain.task.dto.TaskRequest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import static com.mir.homesync.utils.TestConstants.*;
@@ -164,5 +166,42 @@ public class TaskIntegrationTest extends BaseIntegrationTest {
                 .patch("/tasks/" + SEED_WS1_ID + "/" + taskId + "/toggle")
                 .then()
                 .statusCode(404);
+    }
+
+    @Test
+    void shouldBulkDeleteTasks() {
+        String taskId1 = createTaskHelper("Bulk Delete 1");
+        String taskId2 = createTaskHelper("Bulk Delete 2");
+
+        TaskBulkDeleteRequest request = new TaskBulkDeleteRequest(
+                List.of(UUID.fromString(taskId1), UUID.fromString(taskId2))
+        );
+
+        givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(request)
+                .when()
+                .delete("/tasks/" + SEED_WS1_ID + "/bulk")
+                .then()
+                .statusCode(204); // Očekáváme 204 No Content
+
+        givenAuth(SEED_USER1_EMAIL)
+                .when()
+                .delete("/tasks/" + SEED_WS1_ID + "/" + taskId1)
+                .then()
+                .statusCode(404);
+    }
+
+    @Test
+    void shouldReturn400WhenBulkDeleteListIsEmpty() {
+        TaskBulkDeleteRequest request = new TaskBulkDeleteRequest(List.of());
+
+        givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(request)
+                .when()
+                .delete("/tasks/" + SEED_WS1_ID + "/bulk")
+                .then()
+                .statusCode(400);
     }
 }

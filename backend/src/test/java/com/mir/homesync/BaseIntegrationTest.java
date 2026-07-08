@@ -7,11 +7,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.containers.PostgreSQLContainer;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 import static com.mir.homesync.utils.TestConstants.TEST_PASSWORD;
 import static io.restassured.RestAssured.given;
@@ -55,6 +61,21 @@ public class BaseIntegrationTest {
 
     protected void clearTokenCache() {
         tokenCache.clear();
+    }
+
+    protected Stream<String> connectToSse(String email, String path) throws Exception {
+        String token = getAccessToken(email);
+
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(BASE_URI + ":" + port + path))
+                .header("Authorization", "Bearer " + token)
+                .header("Accept", MediaType.TEXT_EVENT_STREAM_VALUE)
+                .GET()
+                .build();
+
+        // Read as stream of lines - won't block thread
+        return client.send(request, HttpResponse.BodyHandlers.ofLines()).body();
     }
 
     static {
