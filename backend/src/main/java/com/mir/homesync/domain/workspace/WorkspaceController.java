@@ -4,12 +4,15 @@ import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.workspace.dto.*;
 import com.mir.homesync.utils.response.ArrayResponse;
 import com.mir.homesync.utils.response.ObjectResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 import java.util.Set;
@@ -20,10 +23,25 @@ import java.util.UUID;
 @Validated
 public class WorkspaceController {
     private final WorkspaceService workspaceService;
+    private final WorkspaceSseService sseService;
 
     @Autowired
-    public WorkspaceController(WorkspaceService workspaceService){
+    public WorkspaceController(WorkspaceService workspaceService, WorkspaceSseService sseService){
         this.workspaceService = workspaceService;
+        this.sseService = sseService;
+    }
+
+    @GetMapping(value = "/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter subscribeToWorkspaceEvents(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal User user,
+            HttpServletResponse response
+    ) {
+        workspaceService.getWorkspaceForMember(id, user.getId());
+        response.setHeader("X-Accel-Buffering", "no");
+        response.setHeader("Cache-Control", "no-cache");
+
+        return sseService.subscribe(id);
     }
 
     @PostMapping(value = "/create", produces = "application/json")
