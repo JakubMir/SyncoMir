@@ -8,7 +8,7 @@ import {queryClient} from "@/lib/query-client.ts";
 const handleAuthSuccess = (authData: AuthResponseDTO) => {
     const { userId, email, name, accessToken, refreshToken } = authData;
 
-    const user = { id: userId, email, name, workspaceIds: [] };
+    const user = { id: userId, email, name };
 
     useAuthStore.getState().setAuth(user, accessToken, refreshToken);
 

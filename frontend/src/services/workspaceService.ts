@@ -1,5 +1,3 @@
-// TODO workspaceService
-
 import type {Workspace} from "@/types";
 import type {CreateWorkspaceRequest} from "@/types/api/workspace/CreateWorkspaceRequest.ts";
 import api from "@/api/api.ts";
