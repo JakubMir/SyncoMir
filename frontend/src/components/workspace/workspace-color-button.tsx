@@ -14,6 +14,7 @@ function WorkspaceColorButton({color, selected, className, ...props}: WorkspaceC
             className={cn(
                 "h-8 w-8 rounded-full transition",
                 selected ? "ring-2 ring-offset-0 scale-110" : "border-transparent cursor-pointer",
+                props.disabled ? "opacity-50" : "",
                 className
             )}
             style={{ backgroundColor: color }}

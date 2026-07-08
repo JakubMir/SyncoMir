@@ -13,7 +13,7 @@ import {
 import {getPageTitle, ROUTES} from "@/config/routes.ts";
 import {useNavigate} from "react-router-dom";
 import {authService} from "@/services/authService.ts";
-import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar.tsx";
+import {Avatar, AvatarFallback} from "@/components/ui/avatar.tsx";
 import {ChevronDown, LogOut, Moon, Settings, Sun, UserIcon} from "lucide-react";
 import {useTheme} from "@/components/theme-provider.tsx";
 import {TooltipProvider} from "@/components/ui/tooltip.tsx";
@@ -50,7 +50,6 @@ function DashboardLayout({children}: { children: React.ReactNode }) {
                             <DropdownMenuTrigger
                                 className="flex items-center gap-2 outline-none cursor-pointer p-1 rounded-full hover:bg-muted/50 transition-colors">
                                 <Avatar className="h-8 w-8">
-                                    <AvatarImage src="" alt={user?.name || "User"}/>
                                     <AvatarFallback className="bg-primary text-white text-xs font-medium">
                                         {user?.name ? getInitials(user.name) : "U"}
                                     </AvatarFallback>

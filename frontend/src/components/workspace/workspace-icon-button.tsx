@@ -14,6 +14,7 @@ function WorkspaceIconButton({icon, selected, className, ...props}: WorkspaceIco
             className={cn(
                 "flex items-center justify-center rounded-xl p-2 bg-transparent border",
                 selected ? "border-foreground bg-foreground/10 ring-1 ring-foreground" : "hover:bg-accent cursor-pointer",
+                props.disabled ? "opacity-50" : "",
                 className
             )}
             {...props}

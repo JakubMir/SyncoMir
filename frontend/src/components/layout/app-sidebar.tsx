@@ -62,18 +62,27 @@ export function AppSidebar() {
         await createWorkspaceMutation.mutateAsync(values)
     }
 
-    const filteredWorkspaces = workspaces.filter(item =>
-        item.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const filteredWorkspaces = workspaces.filter(item => item.name.toLowerCase().includes(searchQuery.toLowerCase()));
+
+    const match = location.pathname.match(/\/workspace\/([^\/]+)/);
+    const activeWorkspaceId = match ? match[1] : null;
+
+    const defaultWsId = activeWorkspaceId || (workspaces.length > 0 ? workspaces[0].id : "");
+
+    const sidebarItems: SidebarItems[] = [
+        { title: "All", icon: DRAWER_ICONS.OVERVIEW, to: ROUTES.DASHBOARD }
+    ];
 
     // TODO add other routes
-    const sidebarItems: SidebarItems[] = [{
-        title: "All", icon: DRAWER_ICONS.OVERVIEW, to: ROUTES.DASHBOARD
-    }, {title: "Shopping", icon: DRAWER_ICONS.SHOPPING, to: ROUTES.COMING_SOON}, {
-        title: "Meal plan", icon: DRAWER_ICONS.FOOD, to: ROUTES.COMING_SOON
-    }, {title: "Tasks", icon: DRAWER_ICONS.TASKS, to: ROUTES.COMING_SOON},];
+    if (defaultWsId) {
+        sidebarItems.push(
+            { title: "Shopping", icon: DRAWER_ICONS.SHOPPING, to: ROUTES.COMING_SOON },
+            { title: "Meal plan", icon: DRAWER_ICONS.FOOD, to: ROUTES.COMING_SOON },
+            { title: "Tasks", icon: DRAWER_ICONS.TASKS, to: buildRoute.workspaceTasks(defaultWsId) }
+        );
+    }
 
-    function WorkspaceMenuItem({ workspace }: { workspace: Workspace }) {
+    function WorkspaceMenuItem({workspace}: { workspace: Workspace }) {
         const wsUrl = `/workspace/${workspace.id}`;
         const settingsUrl = buildRoute.workspaceSettings(workspace.id);
         const isActive = location.pathname.startsWith(wsUrl);
@@ -81,8 +90,7 @@ export function AppSidebar() {
         const colorData = WORKSPACE_COLORS[workspace.color as WorkspaceColorKey];
 
         const customStyle = {
-            backgroundColor: hexWithOpacity(colorData, 0.12),
-            borderColor: hexWithOpacity(colorData, 0.3)
+            backgroundColor: hexWithOpacity(colorData, 0.12), borderColor: hexWithOpacity(colorData, 0.3)
         }
 
         return (<SidebarMenuItem>
@@ -124,8 +132,7 @@ export function AppSidebar() {
 
                     </Link>
                 </SidebarMenuButton>
-            </SidebarMenuItem>
-        )
+            </SidebarMenuItem>)
     }
 
     // TODO mobile version
@@ -158,28 +165,25 @@ export function AppSidebar() {
                 {/* INPUT FOR SEARCH */}
                 <div className="mb-3 mt-1 group-data-[collapsible=icon]:hidden">
                     <div className="relative">
-                        <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground/70"/>
+                        <Search
+                            className="absolute left-2.5 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground/70"/>
                         <Input
                             type="search"
                             placeholder="Search workspace..."
-                            onInput={(e)=>setSearchQuery(e.currentTarget.value)}
+                            onInput={(e) => setSearchQuery(e.currentTarget.value)}
                             className="h-8 rounded-md bg-muted/40 pl-8 text-sm shadow-none focus-visible:ring-1 border-input hover:bg-muted/60 transition-colors"
                         />
                     </div>
                 </div>
 
                 <SidebarMenu>
-                    {filteredWorkspaces.length === 0 ? (
-                        <SidebarMenuItem>
+                    {filteredWorkspaces.length === 0 ? (<SidebarMenuItem>
                             <p className="text-sm font-medium pl-1 text-muted-foreground">
                                 No workspaces found
                             </p>
-                        </SidebarMenuItem>
-                        ) : (
-                            filteredWorkspaces.map((ws) => {
-                                return <WorkspaceMenuItem key={ws.id} workspace={ws} />
-                            })
-                    )}
+                        </SidebarMenuItem>) : (filteredWorkspaces.map((ws) => {
+                            return <WorkspaceMenuItem key={ws.id} workspace={ws}/>
+                        }))}
                 </SidebarMenu>
             </SidebarGroupContent>
         </SidebarGroup>)}
