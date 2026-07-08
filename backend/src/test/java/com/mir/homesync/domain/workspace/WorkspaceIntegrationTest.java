@@ -104,8 +104,7 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(200)
                 .body("data.email", is(SEED_NON_MEMBER_EMAIL))
-                .body("data.name", is("NewUser"))
-                .body("data.workspaceIds", hasItem(SEED_WS1_ID));
+                .body("data.name", is("NewUser"));
 
         verify(mailSender, after(1000).never())
                 .send(org.mockito.ArgumentMatchers.any(SimpleMailMessage.class));
@@ -160,8 +159,7 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(200)
                 .body("data.email", is(SEED_USER2_EMAIL))
-                .body("data.name", is("User2"))
-                .body("data.workspaceIds", is(empty()));
+                .body("data.name", is("User2"));
     }
 
     @Test

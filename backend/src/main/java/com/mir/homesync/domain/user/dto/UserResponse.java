@@ -27,12 +27,9 @@ public class UserResponse implements ResponseDto {
     @NotBlank
     private String name;
 
-    private List<UUID> workspaceIds;
-
     public UserResponse(User user) {
         this.id = user.getId();
         this.email = user.getEmail();
         this.name = user.getName();
-        this.workspaceIds = user.getWorkspaces().stream().map(Workspace::getId).toList();
     }
 }

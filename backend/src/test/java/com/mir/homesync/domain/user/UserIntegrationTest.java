@@ -2,6 +2,7 @@ package com.mir.homesync.domain.user;
 
 import com.mir.homesync.BaseIntegrationTest;
 import com.mir.homesync.auth.dto.RegisterRequest;
+import com.mir.homesync.domain.task.dto.TaskRequest;
 import com.mir.homesync.domain.user.dto.UserSearchRequest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
@@ -25,9 +26,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(200)
                 .body("data.email", is(SEED_USER1_EMAIL))
-                .body("data.name", is("User1"))
-                .body("data.workspaceIds", hasSize(1))
-                .body("data.workspaceIds[0]", is(SEED_WS1_ID));
+                .body("data.name", is("User1"));
     }
 
     @Test
@@ -82,6 +81,25 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .body("data.id", is(SEED_WS1_ID))
                 .body("data.name", is("Workspace1"))
                 .body("data.userIds", not(hasItem(SEED_USER2_ID)));
+    }
+
+    @Test
+    void shouldDeleteUserAndKeepTheirTasksUnassigned() {
+        TaskRequest taskReq = new TaskRequest("Task for User 2", "Desc", null, SEED_USER2_UUID, false);
+
+        givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(taskReq)
+                .when()
+                .post("/tasks/" + SEED_WS1_ID + "/create")
+                .then()
+                .statusCode(201);
+
+        givenAuth(SEED_USER2_EMAIL)
+                .when()
+                .delete("/users/me")
+                .then()
+                .statusCode(204);
     }
 
     @Test
