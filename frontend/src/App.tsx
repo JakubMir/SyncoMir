@@ -14,6 +14,7 @@ import ComingSoonPage from "@/pages/coming-soon-page.tsx";
 import {QueryClientProvider} from "@tanstack/react-query";
 import WorkspaceSettingsPage from "@/pages/dashboard/workspace-settings-page.tsx";
 import {queryClient} from "@/lib/query-client.ts";
+import TasksPage from "@/pages/dashboard/tasks-page.tsx";
 
 const PublicLayout = () => (<>
     <Navbar/>
@@ -50,7 +51,10 @@ function App() {
                             <Route element={<ProtectedRoute/>}>
                                 <Route element={<ProtectedDashboardLayout/>}>
                                     <Route path={ROUTES.DASHBOARD} element={<OverviewPage/>} />
+                                    {/* TODO WS OVERVIEW PAGE*/}
+                                    <Route path={ROUTES.WORKSPACE_OVERVIEW} element={<Navigate to="tasks" replace />} />
                                     <Route path={ROUTES.WORKSPACE_SETTINGS} element={<WorkspaceSettingsPage/>} />
+                                    <Route path={ROUTES.WORKSPACE_TASKS} element={<TasksPage/>} />
                                 </Route>
                             </Route>
                         </Routes>

@@ -2,6 +2,7 @@ import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import { workspaceService } from '@/services/workspaceService';
 import type {WorkspaceValues} from "@/lib/validations/workspace-schema.ts";
 import {useAuthStore} from "@/store/authStore.ts";
+import {taskKeys} from "@/hooks/use-tasks.ts";
 
 export const WORKSPACES_QUERY_KEY = ['workspaces'];
 
@@ -52,35 +53,42 @@ export function useAddMembers(workspaceId: string) {
 
 export function useRemoveMembers(workspaceId: string) {
     const queryClient = useQueryClient();
+    const { user } = useAuthStore();
+
     return useMutation({
         mutationFn: (emails: string[]) => workspaceService.removeMembers(workspaceId, emails),
-        onSuccess: () => {
+        onSuccess: (_, emailsRemoved) => {
             queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'members'] });
-            // Reload drawer items if user leaves workspace
-            queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY, exact: true });
+            if (user?.email && emailsRemoved.includes(user.email)) {
+                queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, user.id] });
+                queryClient.removeQueries({ queryKey: taskKeys.list(workspaceId) });
+            }
         }
     });
 }
 
 export function useChangeOwner(workspaceId: string) {
     const queryClient = useQueryClient();
+    const { user } = useAuthStore();
+
     return useMutation({
         mutationFn: (newOwnerId: string) => workspaceService.changeOwner(workspaceId, newOwnerId),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId] });
-            queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY, exact: true });
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, user?.id] });
         }
     });
 }
 
 export function useDeleteWorkspace() {
     const queryClient = useQueryClient();
+    const { user } = useAuthStore();
 
     return useMutation({
         mutationFn: (id: string) => workspaceService.deleteWorkspace(id),
-        onSuccess: () => {
-            // GC will auto remove deleted workspace from memory
-            queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY, exact: true });
+        onSuccess: (_, workspaceId) => {
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, user?.id] });
+            queryClient.removeQueries({ queryKey: taskKeys.list(workspaceId) });
         }
     });
 }

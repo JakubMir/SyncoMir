@@ -1,0 +1,177 @@
+import {useState} from "react";
+import {useParams} from "react-router-dom";
+import {useForm} from "react-hook-form";
+import {zodResolver} from "@hookform/resolvers/zod";
+import {ChevronRight, Loader2, Plus} from "lucide-react";
+
+import {useCreateTask, useDeleteBulkTasks, useTasks} from "@/hooks/use-tasks";
+import {taskSchema, type TaskValues} from "@/lib/validations/task-schema.ts";
+import {Button} from "@/components/ui/button";
+import InputField from "@/components/auth/input-field";
+import TaskItem from "@/components/task/task-item";
+import {cn} from "@/lib/utils";
+import AssigneePicker from "@/components/task/assignee-picker.tsx";
+import DatePicker from "@/components/task/date-picker.tsx";
+import {useWorkspaceRealtimeSync} from "@/hooks/use-workspace-realtime-sync.ts";
+
+export default function TasksPage() {
+    const {workspaceId} = useParams<{ workspaceId: string }>();
+    const safeWorkspaceId = workspaceId ?? "";
+
+    useWorkspaceRealtimeSync(safeWorkspaceId);
+
+    const {data: tasksResponse, isLoading: isTasksLoading, isError} = useTasks(safeWorkspaceId);
+    const createMutation = useCreateTask(safeWorkspaceId);
+    const deleteBulkMutation = useDeleteBulkTasks(safeWorkspaceId);
+
+    const [isCreating, setIsCreating] = useState(false);
+    const [showCompleted, setShowCompleted] = useState(false);
+
+    const {register, handleSubmit, reset, setValue, watch, formState: {errors, isSubmitting}} = useForm<TaskValues>({
+        resolver: zodResolver(taskSchema),
+        defaultValues: {title: "", description: "", completed: false, dueDate: null, assigneeId: null},
+    });
+
+    const selectedDate = watch("dueDate");
+    const selectedAssigneeId = watch("assigneeId");
+
+    const tasks = tasksResponse ?? [];
+
+    if (isTasksLoading) {
+        return (<div className="flex justify-center items-center min-h-[60vh]">
+            <Loader2 className="w-6 h-6 animate-spin text-primary"/>
+        </div>);
+    }
+
+    if (!workspaceId) {
+        return <div className="flex justify-center items-center min-h-[60vh] text-sm text-muted-foreground">Workspace
+            not found.</div>;
+    }
+
+    const collapseForm = () => {
+        reset();
+        setIsCreating(false);
+    };
+
+    const onSubmit = async (values: TaskValues) => {
+        const payload = {
+            ...values, description: values.description?.trim() || null
+        };
+        await createMutation.mutateAsync(payload);
+        collapseForm();
+    };
+
+    const clearCompleted = async () => {
+        const taskIds = completedTasks.map((t: any) => t.id);
+
+        if (taskIds.length === 0) return;
+
+        await deleteBulkMutation.mutateAsync(taskIds);
+    };
+
+    const activeTasks = tasks.filter((t: any) => !t.completed);
+    const completedTasks = tasks.filter((t: any) => t.completed);
+    const isPending = isSubmitting || createMutation.isPending;
+
+    return (<div className="max-w-3xl mx-auto space-y-4 w-full">
+
+        <div>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Tasks</h1>
+            <p className="text-sm text-muted-foreground mt-1">
+                {activeTasks.length} open &middot; {completedTasks.length} completed
+            </p>
+        </div>
+
+        <div className="bg-card border rounded-xl shadow-sm overflow-hidden transition-all duration-200">
+            {!isCreating ? (<Button
+                type="button"
+                onClick={() => setIsCreating(true)}
+                className="w-full bg-transparent flex items-center justify-start gap-2 px-4 py-3.5 text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors"
+            >
+                <Plus className="w-4 h-4"/> Add a task...
+            </Button>) : (<form onSubmit={handleSubmit(onSubmit)} className="p-4 flex flex-col gap-4 bg-muted/10">
+                <div className="space-y-3">
+                    <InputField
+                        id="title"
+                        type="text"
+                        label=""
+                        placeholder="Task title..."
+                        registration={register("title")}
+                        error={errors.title}
+                        minLength={2}
+                        maxLength={50}
+                        autoFocus
+                        className="bg-background"
+                    />
+                    <InputField
+                        label=""
+                        registration={register("description")}
+                        placeholder="Add description (optional)..."
+                        error={errors.description}
+                        maxLength={100}
+                    />
+                </div>
+
+                <div
+                    className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-border/50">
+                    <div className="flex items-center gap-2">
+                        <AssigneePicker
+                            workspaceId={safeWorkspaceId}
+                            value={selectedAssigneeId || null}
+                            onChange={(id) => setValue("assigneeId", id)}
+                        />
+                        <DatePicker
+                            value={selectedDate || null}
+                            onChange={(date) => setValue("dueDate", date)}
+                        />
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        <Button type="button" variant="ghost" size="sm" onClick={collapseForm}
+                                className="h-8 text-xs">Cancel</Button>
+                        <Button type="submit" disabled={isPending} size="sm"
+                                className="h-8 px-4 text-xs primary-btn-text">
+                            {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin mr-2"/>}
+                            Add task
+                        </Button>
+                    </div>
+                </div>
+            </form>)}
+        </div>
+
+        {isError && (<div
+            className="p-3 bg-destructive/10 text-destructive rounded-lg border border-destructive/20 text-sm">Failed
+            to load tasks.</div>)}
+
+        {/* Active Tasks List */}
+        {activeTasks.length > 0 && (<div className="space-y-2">
+            {activeTasks.map((task: any) => (<TaskItem key={task.id} task={task} workspaceId={safeWorkspaceId}/>))}
+        </div>)}
+
+        {/* Completed Tasks */}
+        {completedTasks.length > 0 && (<div className="pt-6">
+            <div className="h-7 flex items-center justify-between mb-3 px-1">
+                <button onClick={() => setShowCompleted(!showCompleted)}
+                        className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+                    <ChevronRight
+                        className={cn("w-4 h-4 transition-transform duration-200", showCompleted && "rotate-90")}/>
+                    Completed <span
+                    className="bg-muted px-2 py-0.5 rounded-full text-xs">{completedTasks.length}</span>
+                </button>
+                {showCompleted && (<Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={clearCompleted}
+                    disabled={deleteBulkMutation.isPending}
+                    className="text-xs text-muted-foreground hover:text-destructive h-7"
+                >
+                    {deleteBulkMutation.isPending ? (<Loader2 className="w-3.5 h-3.5 animate-spin"/>) : ("Clear all")}
+                </Button>)}
+            </div>
+            {showCompleted && (<div className="space-y-2 opacity-70">
+                {completedTasks.map((task: any) => (
+                    <TaskItem key={task.id} task={task} workspaceId={safeWorkspaceId}/>))}
+            </div>)}
+        </div>)}
+    </div>);
+}
