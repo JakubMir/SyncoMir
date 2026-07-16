@@ -1,6 +1,7 @@
 package com.mir.homesync.domain.workspace;
 
 import com.mir.homesync.auth.dto.InviteVerifyResponse;
+import com.mir.homesync.domain.shopitem.ShopItemRepository;
 import com.mir.homesync.domain.task.TaskRepository;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserService;
@@ -28,15 +29,17 @@ import java.util.stream.Collectors;
 public class WorkspaceService {
     private final WorkspaceRepository repository;
     private final TaskRepository taskRepository;
+    private final ShopItemRepository shopItemRepository;
     private final UserService userService;
 
     private final WorkspaceInviteRepository inviteRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-    public WorkspaceService(WorkspaceRepository workspaceRepository, UserService userService, TaskRepository taskRepository, WorkspaceInviteRepository inviteRepository, ApplicationEventPublisher eventPublisher){
+    public WorkspaceService(WorkspaceRepository workspaceRepository, UserService userService, TaskRepository taskRepository, ShopItemRepository shopItemRepository, WorkspaceInviteRepository inviteRepository, ApplicationEventPublisher eventPublisher){
         this.repository = workspaceRepository;
         this.userService = userService;
         this.taskRepository = taskRepository;
+        this.shopItemRepository = shopItemRepository;
         this.inviteRepository = inviteRepository;
         this.eventPublisher = eventPublisher;
     }
@@ -179,6 +182,7 @@ public class WorkspaceService {
         }
 
         taskRepository.deleteAllByWorkspaceId(workspaceId);
+        shopItemRepository.deleteAllByWorkspaceId(workspaceId);
         workspace.getMembers().clear();
         repository.delete(workspace);
     }

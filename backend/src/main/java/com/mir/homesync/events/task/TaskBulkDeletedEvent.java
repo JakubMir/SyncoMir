@@ -1,4 +1,4 @@
-package com.mir.homesync.events;
+package com.mir.homesync.events.task;
 
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;

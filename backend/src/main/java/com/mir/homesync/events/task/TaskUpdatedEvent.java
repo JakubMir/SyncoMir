@@ -1,6 +1,7 @@
-package com.mir.homesync.events;
+package com.mir.homesync.events.task;
 
 import com.mir.homesync.domain.task.dto.TaskResponse;
+import com.mir.homesync.events.ActionType;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 import java.util.UUID;
