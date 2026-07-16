@@ -58,7 +58,7 @@ export default function TasksPage() {
             ...values, description: values.description?.trim() || null
         };
         await createMutation.mutateAsync(payload);
-        collapseForm();
+        //collapseForm();
     };
 
     const clearCompleted = async () => {

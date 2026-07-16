@@ -6,13 +6,14 @@ import { taskKeys } from '@/hooks/use-tasks';
 import type { TaskResponse } from '@/types/api/task/TaskResponse';
 import {WORKSPACES_QUERY_KEY} from "@/hooks/use-workspaces.ts";
 import type {WorkspaceMemberResponse} from "@/types/api/workspace/WorkspaceMemberResponse.ts";
+import type {ShopItem} from "@/types";
 
 export function useWorkspaceRealtimeSync(workspaceId: string | undefined) {
     const queryClient = useQueryClient();
     const token = useAuthStore((state) => state.accessToken);
 
     useEffect(() => {
-        if (!workspaceId || !token) return;
+        if (!workspaceId || workspaceId === "undefined" || !token) return;
 
         const ctrl = new AbortController();
 
@@ -101,6 +102,48 @@ export function useWorkspaceRealtimeSync(workspaceId: string | undefined) {
                         if (currentUser?.id === removedUserId) {
                             window.location.href = '/dashboard';
                         }
+                    }
+
+                    if (event.event === 'SHOP_ITEM_CREATED') {
+                        const newItem = payload as ShopItem;
+                        if (!newItem.id) return;
+
+                        queryClient.setQueryData<ShopItem[]>(
+                            ['workspace', workspaceId, 'shop-items'],
+                            (oldItems) => {
+                                if (!oldItems) return [newItem];
+                                if (oldItems.some(i => i.id === newItem.id)) return oldItems;
+                                return [...oldItems, newItem];
+                            }
+                        );
+                    }
+
+                    if (event.event === 'SHOP_ITEM_UPDATED') {
+                        const updatedItem = payload as ShopItem;
+                        queryClient.setQueryData<ShopItem[]>(
+                            ['workspace', workspaceId, 'shop-items'],
+                            (oldItems) => {
+                                if (!oldItems) return oldItems;
+                                return oldItems.map(i => i.id === updatedItem.id ? updatedItem : i)
+                                    .sort((a, b) => a.position - b.position);
+                            }
+                        );
+                    }
+
+                    if (event.event === 'SHOP_ITEM_DELETED') {
+                        const deletedItem = payload as ShopItem;
+                        queryClient.setQueryData<ShopItem[]>(
+                            ['workspace', workspaceId, 'shop-items'],
+                            (oldItems) => oldItems ? oldItems.filter(i => i.id !== deletedItem.id) : oldItems
+                        );
+                    }
+
+                    if (event.event === 'SHOP_ITEMS_BULK_DELETED') {
+                        const deletedIds = payload as string[];
+                        queryClient.setQueryData<ShopItem[]>(
+                            ['workspace', workspaceId, 'shop-items'],
+                            (oldItems) => oldItems ? oldItems.filter(i => !deletedIds.includes(i.id)) : oldItems
+                        );
                     }
                 },
                 onclose() {

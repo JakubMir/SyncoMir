@@ -91,7 +91,6 @@ function TaskItem({task, workspaceId}: TaskItemProps) {
             <form onSubmit={handleSubmit(onSave)} className="flex flex-col gap-4">
                 <div className="space-y-3">
                     <InputField
-                        id={`title-${task.id}`}
                         type="text"
                         label=""
                         registration={register("title")}

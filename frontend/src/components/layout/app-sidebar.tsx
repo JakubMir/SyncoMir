@@ -49,6 +49,7 @@ export function AppSidebar() {
 
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
+    // TODO move to workspace hook file
     const createWorkspaceMutation = useMutation({
         mutationFn: (values: WorkspaceValues) => workspaceService.createWorkspace(values),
         onSuccess: (newWorkspace) => {
@@ -76,7 +77,7 @@ export function AppSidebar() {
     // TODO add other routes
     if (defaultWsId) {
         sidebarItems.push(
-            { title: "Shopping", icon: DRAWER_ICONS.SHOPPING, to: ROUTES.COMING_SOON },
+            { title: "Shopping", icon: DRAWER_ICONS.SHOPPING, to: buildRoute.workspaceShopItems(defaultWsId) },
             { title: "Meal plan", icon: DRAWER_ICONS.FOOD, to: ROUTES.COMING_SOON },
             { title: "Tasks", icon: DRAWER_ICONS.TASKS, to: buildRoute.workspaceTasks(defaultWsId) }
         );

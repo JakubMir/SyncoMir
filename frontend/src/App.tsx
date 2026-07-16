@@ -15,6 +15,7 @@ import {QueryClientProvider} from "@tanstack/react-query";
 import WorkspaceSettingsPage from "@/pages/dashboard/workspace-settings-page.tsx";
 import {queryClient} from "@/lib/query-client.ts";
 import TasksPage from "@/pages/dashboard/tasks-page.tsx";
+import ShopItemsPage from "@/pages/dashboard/shop-items-page.tsx";
 
 const PublicLayout = () => (<>
     <Navbar/>
@@ -55,6 +56,7 @@ function App() {
                                     <Route path={ROUTES.WORKSPACE_OVERVIEW} element={<Navigate to="tasks" replace />} />
                                     <Route path={ROUTES.WORKSPACE_SETTINGS} element={<WorkspaceSettingsPage/>} />
                                     <Route path={ROUTES.WORKSPACE_TASKS} element={<TasksPage/>} />
+                                    <Route path={ROUTES.WORKSPACE_SHOP_ITEMS} element={<ShopItemsPage/>} />
                                 </Route>
                             </Route>
                         </Routes>

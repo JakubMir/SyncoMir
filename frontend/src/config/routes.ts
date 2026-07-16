@@ -9,6 +9,7 @@ export const ROUTES = {
     WORKSPACE_OVERVIEW: '/workspace/:workspaceId',
     WORKSPACE_SETTINGS: '/workspace/:workspaceId/settings',
     WORKSPACE_TASKS: '/workspace/:workspaceId/tasks',
+    WORKSPACE_SHOP_ITEMS: '/workspace/:workspaceId/shop-items',
 } as const;
 
 // Helper for real links for <Link to={...}>
@@ -16,6 +17,7 @@ export const buildRoute = {
     workspaceSettings: (workspaceId: string) => `/workspace/${workspaceId}/settings`,
     workspaceTasks: (workspaceId: string) => `/workspace/${workspaceId}/tasks`,
     workspaceOverview: (workspaceId: string) => `/workspace/${workspaceId}`,
+    workspaceShopItems: (workspaceId: string) => `/workspace/${workspaceId}/shop-items`,
 };
 
 export const getPageTitle = () => {
@@ -23,6 +25,7 @@ export const getPageTitle = () => {
 
     if (pathname.includes('/settings')) return "Workspace Settings";
     if (pathname.includes('/tasks')) return "Tasks";
+    if (pathname.includes('/shop-items')) return "Shop Items";
     if (pathname === ROUTES.DASHBOARD) return "Overview - All";
     if (pathname === ROUTES.COMING_SOON) return "Coming Soon";
 
