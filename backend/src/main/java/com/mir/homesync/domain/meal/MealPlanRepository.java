@@ -1,0 +1,19 @@
+package com.mir.homesync.domain.meal;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+public interface MealPlanRepository extends JpaRepository<MealPlan, UUID> {
+    // Prevent N+1 problem
+    @Query("SELECT m FROM MealPlan m LEFT JOIN FETCH m.recipe WHERE m.workspace.id = :workspaceId AND m.date >= :startDate AND m.date <= :endDate ORDER BY m.date ASC, m.createdAt ASC")
+    List<MealPlan> findByWorkspaceAndDateRange(UUID workspaceId, LocalDate startDate, LocalDate endDate);
+
+    boolean existsByWorkspaceIdAndRecipeId(UUID workspaceId, UUID recipeId);
+
+    @Query("SELECT COUNT(m) > 0 FROM MealPlan m JOIN m.workspace.members mem WHERE m.recipe.id = :recipeId AND mem.id = :userId")
+    boolean isRecipeUsedInUserWorkspaces(UUID recipeId, UUID userId);
+}

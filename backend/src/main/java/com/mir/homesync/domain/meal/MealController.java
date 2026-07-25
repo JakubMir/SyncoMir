@@ -1,0 +1,99 @@
+package com.mir.homesync.domain.meal;
+
+import com.mir.homesync.domain.meal.dto.*;
+import com.mir.homesync.domain.user.User;
+import com.mir.homesync.utils.response.ArrayResponse;
+import com.mir.homesync.utils.response.ObjectResponse;
+import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("meals")
+public class MealController {
+
+    private final MealService mealService;
+
+    public MealController(MealService mealService) {
+        this.mealService = mealService;
+    }
+
+    @PostMapping(value = "/recipes", produces = "application/json")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ObjectResponse<RecipeResponse> createRecipe(
+            @RequestBody @Valid RecipeRequest request,
+            @AuthenticationPrincipal User currentUser) {
+        return ObjectResponse.of(mealService.createRecipe(request, currentUser.getId()), RecipeResponse::new);
+    }
+
+    @GetMapping("/recipes")
+    public ArrayResponse<RecipeResponse> getMyRecipes(@AuthenticationPrincipal User currentUser) {
+        return ArrayResponse.of(mealService.getUserRecipes(currentUser.getId()), RecipeResponse::new);
+    }
+
+    @GetMapping(value = "/recipes/{recipeId}", produces = "application/json")
+    public ObjectResponse<RecipeResponse> getRecipe(
+            @PathVariable UUID recipeId,
+            @AuthenticationPrincipal User currentUser) {
+        return ObjectResponse.of(mealService.getRecipeById(recipeId, currentUser.getId()));
+    }
+
+    @PutMapping(value = "/recipes/{recipeId}", produces = "application/json")
+    public ObjectResponse<RecipeResponse> updateRecipe(
+            @PathVariable UUID recipeId,
+            @RequestBody @Valid RecipeRequest request,
+            @AuthenticationPrincipal User currentUser) {
+        return ObjectResponse.of(mealService.updateRecipe(recipeId, request, currentUser.getId()), RecipeResponse::new);
+    }
+
+    @DeleteMapping("/recipes/{recipeId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteRecipe(@PathVariable UUID recipeId, @AuthenticationPrincipal User currentUser) {
+        mealService.deleteRecipe(recipeId, currentUser.getId());
+    }
+
+    @PostMapping(value = "/workspaces/{workspaceId}", produces = "application/json")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ArrayResponse<MealPlanResponse> createMealPlans(
+            @PathVariable UUID workspaceId,
+            @RequestBody @Valid MealPlanRequest request,
+            @AuthenticationPrincipal User currentUser) {
+        List<MealPlan> created = mealService.createMealPlans(workspaceId, request, currentUser.getId());
+        return ArrayResponse.of(created, MealPlanResponse::new);
+    }
+
+    @GetMapping(value = "/workspaces/{workspaceId}", produces = "application/json")
+    public ArrayResponse<MealPlanResponse> getMealPlans(
+            @PathVariable UUID workspaceId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @AuthenticationPrincipal User currentUser) {
+        List<MealPlan> meals = mealService.getWorkspaceMealPlans(workspaceId, from, to, currentUser.getId());
+        return ArrayResponse.of(meals, MealPlanResponse::new);
+    }
+
+    @PostMapping("/workspaces/{workspaceId}/import-recipe/{recipeId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void importRecipeToShopList(
+            @PathVariable UUID workspaceId,
+            @PathVariable UUID recipeId,
+            @AuthenticationPrincipal User currentUser) {
+        mealService.importRecipeToShopList(workspaceId, recipeId, currentUser.getId());
+    }
+
+    @PostMapping("/workspaces/{workspaceId}/clone-recipe/{recipeId}")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ObjectResponse<RecipeResponse> cloneRecipeToMyCookbook(
+            @PathVariable UUID workspaceId,
+            @PathVariable UUID recipeId,
+            @AuthenticationPrincipal User currentUser) {
+        Recipe cloned = mealService.cloneRecipeToMyCookbook(workspaceId, recipeId, currentUser.getId());
+        return ObjectResponse.of(cloned, RecipeResponse::new);
+    }
+}
