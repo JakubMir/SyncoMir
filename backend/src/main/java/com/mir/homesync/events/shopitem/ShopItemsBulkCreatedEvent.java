@@ -1,0 +1,20 @@
+package com.mir.homesync.events.shopitem;
+
+import com.mir.homesync.domain.shopitem.dto.ShopItemResponse;
+import lombok.Getter;
+import org.springframework.context.ApplicationEvent;
+
+import java.util.List;
+import java.util.UUID;
+
+@Getter
+public class ShopItemsBulkCreatedEvent extends ApplicationEvent {
+    private final UUID workspaceId;
+    private final List<ShopItemResponse> shopItems;
+
+    public ShopItemsBulkCreatedEvent(Object source, UUID workspaceId, List<ShopItemResponse> shopItems) {
+        super(source);
+        this.workspaceId = workspaceId;
+        this.shopItems = shopItems;
+    }
+}

@@ -7,19 +7,20 @@ import com.mir.homesync.domain.workspace.WorkspaceRepository;
 import com.mir.homesync.events.ActionType;
 import com.mir.homesync.events.shopitem.ShopItemBulkDeletedEvent;
 import com.mir.homesync.events.shopitem.ShopItemUpdatedEvent;
-import com.mir.homesync.events.task.TaskBulkDeletedEvent;
+import com.mir.homesync.events.shopitem.ShopItemsBulkCreatedEvent;
 import com.mir.homesync.utils.exceptions.ForbiddenException;
 import com.mir.homesync.utils.exceptions.NotFoundException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 public class ShopItemService {
-
+    public static final double POSITION_GAP = 65536.0;
     private final ShopItemRepository shopItemRepository;
     private final WorkspaceRepository workspaceRepository;
     private final ApplicationEventPublisher eventPublisher;
@@ -32,13 +33,12 @@ public class ShopItemService {
 
     @Transactional
     public ShopItem createItem(UUID workspaceId, ShopItemRequest request, UUID currentUserId) {
-        Workspace workspace = workspaceRepository.findByIdAndMemberId(workspaceId, currentUserId)
-                .orElseThrow(ForbiddenException::new);
+        Workspace workspace = workspaceRepository.findByIdAndMemberId(workspaceId, currentUserId).orElseThrow(ForbiddenException::new);
 
         Double position = request.getPosition();
         if (position == null) {
             Double maxPos = shopItemRepository.findMaxPositionByWorkspaceId(workspaceId);
-            position = (maxPos != null ? maxPos : 0.0) + 65536.0;
+            position = (maxPos != null ? maxPos : 0.0) + POSITION_GAP;
         }
 
         ShopItem item = new ShopItem(request.getTitle(), workspace, position);
@@ -48,6 +48,30 @@ public class ShopItemService {
         item = shopItemRepository.saveAndFlush(item);
         eventPublisher.publishEvent(new ShopItemUpdatedEvent(this, workspaceId, new ShopItemResponse(item), ActionType.CREATED));
         return item;
+    }
+
+    @Transactional
+    public List<ShopItem> createItemsBulk(UUID workspaceId, List<ShopItemRequest> requests, UUID currentUserId) {
+        Workspace workspace = workspaceRepository.findByIdAndMemberId(workspaceId, currentUserId).orElseThrow(ForbiddenException::new);
+
+        Double maxPos = shopItemRepository.findMaxPositionByWorkspaceId(workspaceId);
+        double currentPos = (maxPos != null ? maxPos : 0.0);
+
+        List<ShopItem> itemsToSave = new ArrayList<>();
+        for (ShopItemRequest req : requests) {
+            currentPos += POSITION_GAP;
+            ShopItem item = new ShopItem(req.getTitle(), workspace, currentPos);
+            item.setDescription(req.getDescription());
+            item.setBought(req.isBought());
+            itemsToSave.add(item);
+        }
+
+        List<ShopItem> savedItems = shopItemRepository.saveAllAndFlush(itemsToSave);
+
+        List<ShopItemResponse> responses = savedItems.stream().map(ShopItemResponse::new).toList();
+        eventPublisher.publishEvent(new ShopItemsBulkCreatedEvent(this, workspaceId, responses));
+
+        return savedItems;
     }
 
     @Transactional(readOnly = true)
