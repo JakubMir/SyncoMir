@@ -23,6 +23,16 @@ export function useWorkspace(id: string | undefined) {
     });
 }
 
+export function useCreateWorkspace() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (values: WorkspaceValues) => workspaceService.createWorkspace(values),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
+        },
+    });
+}
+
 export function useUpdateWorkspace(workspaceId: string) {
     const queryClient = useQueryClient();
     return useMutation({

@@ -17,16 +17,14 @@ import {Logo} from "@/components/layout/logo.tsx";
 import {DRAWER_ICONS} from "@/config/icons/drawer-icons.ts";
 import {AppIcon} from "@/components/app-icon.tsx";
 import type {AppIconType, Workspace} from "@/types";
-import {useWorkspaces, WORKSPACES_QUERY_KEY} from "@/hooks/use-workspaces.ts";
+import {useCreateWorkspace, useWorkspaces} from "@/hooks/use-workspaces.ts";
 import {
     WORKSPACE_COLORS, WORKSPACE_ICONS, type WorkspaceColorKey, type WorkspaceIconKey
 } from "@/config/icons/workspace-icons.ts";
 import {Plus, Search} from "lucide-react";
 import {cn, hexWithOpacity} from "@/lib/utils.ts";
 import {Input} from "@/components/ui/input.tsx";
-import {useMutation, useQueryClient} from "@tanstack/react-query";
 import type {WorkspaceValues} from "@/lib/validations/workspace-schema.ts";
-import {workspaceService} from "@/services/workspaceService.ts";
 import {useState} from "react";
 import WorkspaceDialog from "@/components/workspace/workspace-dialog.tsx";
 
@@ -41,26 +39,22 @@ export function AppSidebar() {
 
     const navigate = useNavigate();
 
-    const queryClient = useQueryClient();
-
     const {data: workspaces = []} = useWorkspaces();
 
     const [searchQuery, setSearchQuery] = useState("");
 
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
-    // TODO move to workspace hook file
-    const createWorkspaceMutation = useMutation({
-        mutationFn: (values: WorkspaceValues) => workspaceService.createWorkspace(values),
-        onSuccess: (newWorkspace) => {
-            queryClient.invalidateQueries({queryKey: WORKSPACES_QUERY_KEY});
-            setIsCreateDialogOpen(false);
-            navigate(`/workspace/${newWorkspace.id}`);
-        },
-    });
+    const createMutation = useCreateWorkspace();
 
     async function handleCreateWorkspace(values: WorkspaceValues) {
-        await createWorkspaceMutation.mutateAsync(values)
+        try {
+            const newWorkspace = await createMutation.mutateAsync(values);
+            setIsCreateDialogOpen(false);
+            navigate(buildRoute.workspaceTasks(newWorkspace.id));
+        } catch (error) {
+            console.error("Failed to create workspace", error);
+        }
     }
 
     const filteredWorkspaces = workspaces.filter(item => item.name.toLowerCase().includes(searchQuery.toLowerCase()));

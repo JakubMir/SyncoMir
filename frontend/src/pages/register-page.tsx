@@ -65,7 +65,7 @@ function RegisterPage() {
                 ...data,
                 token: inviteToken
             }
-            await authService.register(payload).then(r => console.log(`Registered: `, JSON.stringify(r)));
+            await authService.register(payload);
             navigate(ROUTES.HOME);
         } catch (error) {
             if (api.isAxiosError(error) && error.response?.status === 409) {
