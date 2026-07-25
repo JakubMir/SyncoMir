@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 public class ShopItemRequest {
 
     @NotBlank
-    @Size(max = 50)
+    @Size(min = 1, max = 50)
     private String title;
 
     @Size(max = 100)
