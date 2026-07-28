@@ -18,7 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class MealService {
@@ -105,6 +107,22 @@ public class MealService {
     @Transactional
     public List<MealPlan> createMealPlans(UUID workspaceId, MealPlanRequest request, UUID currentUserId) {
         Workspace workspace = workspaceRepository.findByIdAndMemberId(workspaceId, currentUserId).orElseThrow(ForbiddenException::new);
+
+        // Get meal counts for requested days
+        List<MealPlanRepository.DailyMealCount> dbCounts = mealPlanRepository.countMealsByWorkspaceIdAndDateIn(workspaceId, request.getDates());
+        Map<LocalDate, Long> existingMealsPerDay = dbCounts.stream()
+                .collect(Collectors.toMap(
+                        MealPlanRepository.DailyMealCount::getDate,
+                        MealPlanRepository.DailyMealCount::getCount
+                ));
+
+        // Limit validation - add 1 meal for each date in request
+        for (LocalDate date : request.getDates()) {
+            long dbCount = existingMealsPerDay.getOrDefault(date, 0L);
+            if (1L + dbCount > 10) {
+                throw new BadRequestException();
+            }
+        }
 
         Recipe recipe = null;
         if (request.getRecipeId() != null) {

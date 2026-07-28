@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public interface MealPlanRepository extends JpaRepository<MealPlan, UUID> {
@@ -16,4 +17,14 @@ public interface MealPlanRepository extends JpaRepository<MealPlan, UUID> {
 
     @Query("SELECT COUNT(m) > 0 FROM MealPlan m JOIN m.workspace.members mem WHERE m.recipe.id = :recipeId AND mem.id = :userId")
     boolean isRecipeUsedInUserWorkspaces(UUID recipeId, UUID userId);
+
+    // Count meals for specific days (limit protection - max x per day)
+    @Query("SELECT m.date AS date, COUNT(m) AS count FROM MealPlan m WHERE m.workspace.id = :workspaceId AND m.date IN :dates GROUP BY m.date")
+    List<DailyMealCount> countMealsByWorkspaceIdAndDateIn(UUID workspaceId, Set<LocalDate> dates);
+
+    // Spring Data JPA Projection (no need for DTO)
+    interface DailyMealCount {
+        LocalDate getDate();
+        Long getCount();
+    }
 }

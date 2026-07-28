@@ -8,8 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 import static com.mir.homesync.utils.TestConstants.*;
 import static org.hamcrest.Matchers.*;
@@ -31,7 +30,7 @@ public class MealIntegrationTest extends BaseIntegrationTest {
                 .extract().path("data.id");
     }
 
-    private void createMealPlanHelper(String recipeId, String customName, List<LocalDate> dates) {
+    private void createMealPlanHelper(String recipeId, String customName, Set<LocalDate> dates) {
         MealPlanRequest request = new MealPlanRequest(dates, recipeId != null ? UUID.fromString(recipeId) : null, customName);
         givenAuth(SEED_USER1_EMAIL)
                 .contentType(ContentType.JSON)
@@ -81,7 +80,7 @@ public class MealIntegrationTest extends BaseIntegrationTest {
     @Test
     void shouldCreateBatchMealPlansWithoutRecipe() {
         MealPlanRequest request = new MealPlanRequest(
-                List.of(LocalDate.now(), LocalDate.now().plusDays(1), LocalDate.now().plusDays(2)),
+                Set.of(LocalDate.now(), LocalDate.now().plusDays(1), LocalDate.now().plusDays(2)),
                 null,
                 "Batch Goulash"
         );
@@ -98,9 +97,67 @@ public class MealIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void shouldReturn400WhenAddingBatchMealForMoreThan30Days() {
+        Set<LocalDate> dates = new HashSet<>();
+
+        for(int i = 0; i < 31; i++) {
+            dates.add(LocalDate.now().plusDays(i));
+        }
+        MealPlanRequest request = new MealPlanRequest(
+                dates,
+                null,
+                "Batch for more than 30 days"
+        );
+
+        givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(request)
+                .when()
+                .post("/meals/workspaces/" + SEED_WS1_ID)
+                .then()
+                .statusCode(400);
+    }
+
+    @Test
+    void shouldReturn400WhenExceeding10MealsPerDay() {
+        LocalDate targetDate = LocalDate.now();
+
+        for (int i = 0; i < 10; i++) {
+            MealPlanRequest request = new MealPlanRequest(
+                    Set.of(targetDate),
+                    null,
+                    "Meal " + i
+            );
+
+            givenAuth(SEED_USER1_EMAIL)
+                    .contentType(ContentType.JSON)
+                    .body(request)
+                    .when()
+                    .post("/meals/workspaces/" + SEED_WS1_ID)
+                    .then()
+                    .statusCode(201);
+        }
+
+        // Try to exceed limit for the same day
+        MealPlanRequest failingRequest = new MealPlanRequest(
+                Set.of(targetDate),
+                null,
+                "Over limit food"
+        );
+
+        givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(failingRequest)
+                .when()
+                .post("/meals/workspaces/" + SEED_WS1_ID)
+                .then()
+                .statusCode(400);
+    }
+
+    @Test
     void shouldFailIfMealHasNoRecipeAndNoCustomName() {
         MealPlanRequest request = new MealPlanRequest(
-                List.of(LocalDate.now()),
+                Set.of(LocalDate.now()),
                 null,
                 ""
         );
@@ -116,8 +173,8 @@ public class MealIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldGetWorkspaceMealPlansInRange() {
-        createMealPlanHelper(null, "Monday lunch", List.of(LocalDate.now()));
-        createMealPlanHelper(null, "Friday dinner", List.of(LocalDate.now().plusDays(4)));
+        createMealPlanHelper(null, "Monday lunch", Set.of(LocalDate.now()));
+        createMealPlanHelper(null, "Friday dinner", Set.of(LocalDate.now().plusDays(4)));
 
         givenAuth(SEED_USER2_EMAIL) // Test that member can see it too
                 .queryParam("from", LocalDate.now().minusDays(1).toString())
@@ -146,7 +203,7 @@ public class MealIntegrationTest extends BaseIntegrationTest {
     void shouldCloneForeignRecipeUsedInSharedWorkspace() {
         String recipeId = createRecipeHelper("Secret recipe");
 
-        createMealPlanHelper(recipeId, null, List.of(LocalDate.now()));
+        createMealPlanHelper(recipeId, null, Set.of(LocalDate.now()));
 
         givenAuth(SEED_USER2_EMAIL)
                 .when()
@@ -185,7 +242,7 @@ public class MealIntegrationTest extends BaseIntegrationTest {
     @Test
     void shouldGetForeignRecipeIfUsedInWorkspace() {
         String recipeId = createRecipeHelper("Shared goulash");
-        createMealPlanHelper(recipeId, null, List.of(LocalDate.now()));
+        createMealPlanHelper(recipeId, null, Set.of(LocalDate.now()));
 
         givenAuth(SEED_USER2_EMAIL)
                 .when()
