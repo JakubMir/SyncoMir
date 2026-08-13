@@ -1,0 +1,170 @@
+import {useMemo, useState} from "react";
+import {useParams} from "react-router-dom";
+import {
+    addDays, addWeeks, format, isAfter, isBefore, isToday, startOfToday, startOfWeek, subDays, subWeeks
+} from "date-fns";
+import {ChevronLeft, ChevronRight, Loader2} from "lucide-react";
+import {Button} from "@/components/ui/button";
+import {DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors} from "@dnd-kit/core";
+
+import DroppableDayRow from "@/components/meal/droppable-day-row";
+import MealPlanDialog from "@/components/meal/meal-plan-dialog";
+import {useCreateMealPlans, useDeleteMealPlan, useMealPlans, useUpdateMealPlan} from "@/hooks/use-meals";
+import {useWorkspaceRealtimeSync} from "@/hooks/use-workspace-realtime-sync";
+import type {MealPlanFormValues} from "@/lib/validations/meal-plan-schema";
+import type {MealPlan} from "@/types";
+
+export default function MealsPage() {
+    const {workspaceId} = useParams<{ workspaceId: string }>();
+    const safeWorkspaceId = workspaceId ?? "";
+
+    useWorkspaceRealtimeSync(safeWorkspaceId);
+
+    const [currentDate, setCurrentDate] = useState(new Date());
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [dialogMode, setDialogMode] = useState<"create" | "edit">("create");
+    const [editingMeal, setEditingMeal] = useState<MealPlan | null>(null);
+    const [selectedDateForDialog, setSelectedDateForDialog] = useState<Date | undefined>(undefined);
+
+    const weekStart = startOfWeek(currentDate, {weekStartsOn: 1});
+    const weekDays = Array.from({length: 7}).map((_, i) => addDays(weekStart, i));
+
+    const fromStr = format(weekStart, "yyyy-MM-dd");
+    const toStr = format(addDays(weekStart, 6), "yyyy-MM-dd");
+
+    const {data: rawMeals = [], isLoading} = useMealPlans(safeWorkspaceId, fromStr, toStr);
+    const createMutation = useCreateMealPlans(safeWorkspaceId);
+    const updateMealPlanMutation = useUpdateMealPlan(safeWorkspaceId);
+    const deleteMutation = useDeleteMealPlan(safeWorkspaceId);
+
+    const meals = useMemo(() => {
+        return [...rawMeals].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    }, [rawMeals]);
+
+    const sensors = useSensors(useSensor(PointerSensor, {activationConstraint: {distance: 8}}), useSensor(KeyboardSensor));
+
+    const today = startOfToday();
+    const maxPastDate = subDays(today, 60);
+    const maxFutureDate = addDays(today, 90);
+
+    const isPrevDisabled = isBefore(weekStart, maxPastDate);
+    const isNextDisabled = isAfter(addDays(weekStart, 6), maxFutureDate);
+
+    const nextWeek = () => setCurrentDate(prev => addWeeks(prev, 1));
+    const prevWeek = () => setCurrentDate(prev => subWeeks(prev, 1));
+    const jumpToToday = () => setCurrentDate(new Date());
+
+    const handleDragEnd = (event: DragEndEvent) => {
+        const {active, over} = event;
+        if (!over || active.id === over.id) return;
+
+        const draggedMealId = active.id as string;
+        const targetDateStr = over.id as string;
+
+        const currentMeal = meals.find(m => m.id === draggedMealId);
+        if (!currentMeal) return;
+
+        updateMealPlanMutation.mutate({
+            mealPlanId: draggedMealId, data: {
+                dates: [new Date(targetDateStr)],
+                recipeId: currentMeal.recipe?.id ?? null,
+                customName: currentMeal.customName ?? null
+            }
+        });
+    };
+
+    const handleOpenCreateDialog = (date?: Date) => {
+        setDialogMode("create");
+        setEditingMeal(null);
+        setSelectedDateForDialog(date);
+        setIsDialogOpen(true);
+    };
+
+    const handleOpenEditDialog = (meal: MealPlan) => {
+        setDialogMode("edit");
+        setEditingMeal(meal);
+        setIsDialogOpen(true);
+    };
+
+    const handleDeleteMeal = async (id: string) => {
+        await deleteMutation.mutateAsync(id);
+    };
+
+    const handleDialogSubmit = async (values: MealPlanFormValues) => {
+        if (dialogMode === "create") {
+            await createMutation.mutateAsync(values);
+        } else if (dialogMode === "edit" && editingMeal) {
+            await updateMealPlanMutation.mutateAsync({
+                mealPlanId: editingMeal.id, data: values
+            });
+        }
+        setIsDialogOpen(false);
+    };
+
+    if (isLoading) {
+        return (<div className="flex justify-center items-center min-h-[60vh]">
+            <Loader2 className="w-6 h-6 animate-spin text-primary"/>
+        </div>);
+    }
+
+    return (<DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+        <div className="max-w-5xl mx-auto space-y-6 w-full">
+            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">Meal Plan</h1>
+                    <p className="text-sm text-muted-foreground mt-1" aria-live="polite">
+                        {format(weekStart, "MMM d")} – {format(addDays(weekStart, 6), "MMM d, yyyy")}
+                    </p>
+                </div>
+                    
+                <nav aria-label="Calendar navigation"
+                     className="flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm w-fit">
+                    <Button variant="ghost" size="icon-sm" onClick={prevWeek} disabled={isPrevDisabled}>
+                        <ChevronLeft className="w-4 h-4"/>
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={jumpToToday} className="text-xs font-medium px-4">
+                        Today
+                    </Button>
+                    <Button variant="ghost" size="icon-sm" onClick={nextWeek} disabled={isNextDisabled}>
+                        <ChevronRight className="w-4 h-4"/>
+                    </Button>
+                </nav>
+            </header>
+
+            <main>
+                <ul className="flex flex-col border border-border/60 rounded-xl overflow-hidden bg-card shadow-sm divide-y divide-border/40"
+                    role="list">
+                    {weekDays.map((day) => {
+                        const isCurrentDay = isToday(day);
+                        const dateStr = format(day, "yyyy-MM-dd");
+                        const dailyMeals = meals.filter(meal => meal.date === dateStr);
+
+                        return (<DroppableDayRow
+                            key={day.toISOString()}
+                            day={day}
+                            isCurrentDay={isCurrentDay}
+                            dailyMeals={dailyMeals}
+                            onAddClick={() => handleOpenCreateDialog(day)}
+                            onEditMeal={handleOpenEditDialog}
+                            onDeleteMeal={handleDeleteMeal}
+                            workspaceId={safeWorkspaceId}/>);
+                    })}
+                </ul>
+            </main>
+        </div>
+
+        <MealPlanDialog
+            key={isDialogOpen ? (editingMeal?.id || selectedDateForDialog?.toISOString() || 'new') : 'closed'}
+            mode={dialogMode}
+            open={isDialogOpen}
+            onOpenChange={setIsDialogOpen}
+            initialDate={selectedDateForDialog}
+            initialValues={dialogMode === "edit" && editingMeal ? {
+                dates: [new Date(editingMeal.date)],
+                customName: editingMeal.customName || "",
+                recipeId: editingMeal.recipe?.id || null
+            } : undefined}
+            onSubmit={handleDialogSubmit}
+        />
+    </DndContext>);
+}

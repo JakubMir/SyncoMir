@@ -7,6 +7,7 @@ import type { TaskResponse } from '@/types/api/task/TaskResponse';
 import {WORKSPACES_QUERY_KEY} from "@/hooks/use-workspaces.ts";
 import type {WorkspaceMemberResponse} from "@/types/api/workspace/WorkspaceMemberResponse.ts";
 import type {ShopItem} from "@/types";
+import {mealKeys} from "@/hooks/use-meals.ts";
 
 export function useWorkspaceRealtimeSync(workspaceId: string | undefined) {
     const queryClient = useQueryClient();
@@ -118,6 +119,19 @@ export function useWorkspaceRealtimeSync(workspaceId: string | undefined) {
                         );
                     }
 
+                    if (event.event === 'SHOP_ITEMS_BULK_CREATED') {
+                        const newItems = payload as ShopItem[];
+                        queryClient.setQueryData<ShopItem[]>(
+                            ['workspace', workspaceId, 'shop-items'],
+                            (oldItems) => {
+                                if (!oldItems) return newItems;
+                                const existingIds = new Set(oldItems.map(i => i.id));
+                                const filteredNew = newItems.filter(i => !existingIds.has(i.id));
+                                return [...oldItems, ...filteredNew].sort((a, b) => a.position - b.position);
+                            }
+                        );
+                    }
+
                     if (event.event === 'SHOP_ITEM_UPDATED') {
                         const updatedItem = payload as ShopItem;
                         queryClient.setQueryData<ShopItem[]>(
@@ -144,6 +158,19 @@ export function useWorkspaceRealtimeSync(workspaceId: string | undefined) {
                             ['workspace', workspaceId, 'shop-items'],
                             (oldItems) => oldItems ? oldItems.filter(i => !deletedIds.includes(i.id)) : oldItems
                         );
+                    }
+
+                    if (
+                        event.event === 'MEAL_PLAN_CREATED' ||
+                        event.event === 'MEAL_PLAN_UPDATED' ||
+                        event.event === 'MEAL_PLAN_DELETED' ||
+                        event.event === 'MEAL_PLANS_BULK_CREATED' ||
+                        event.event === 'RECIPE_DELETED' ||
+                        event.event === 'RECIPE_UPDATED'
+                    ) {
+                        // Meal plan is dependent on date ranges - cache splice could create errors
+                        // Let TanStack refetch data on SSE collision - most simple solution
+                        queryClient.invalidateQueries({ queryKey: mealKeys.list(workspaceId) });
                     }
                 },
                 onclose() {

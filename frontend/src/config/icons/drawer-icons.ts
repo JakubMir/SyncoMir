@@ -18,5 +18,9 @@ export const DRAWER_ICONS = {
     TASKS: {
         type: "iconify",
         icon: "mdi:check-circle-outline",
-    }
+    },
+    RECIPES: {
+        type: "iconify",
+        icon: "mdi:book-open-variant-outline",
+    },
 } satisfies Record<string, AppIconType>

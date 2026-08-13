@@ -117,7 +117,7 @@ function Calendar({
           defaultClassNames.range_end
         ),
         today: cn(
-          "rounded-(--cell-radius) bg-muted text-foreground data-[selected=true]:rounded-none",
+          "rounded-(--cell-radius) bg-muted text-foreground",
           defaultClassNames.today
         ),
         outside: cn(
@@ -197,7 +197,7 @@ function CalendarDayButton({
           data-range-start={modifiers.range_start}
           data-range-end={modifiers.range_end}
           data-range-middle={modifiers.range_middle}
-          className={cn("relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal focus:outline-none focus:ring-0 focus-visible:ring-0 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-background data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-white dark:hover:text-foreground hover:bg-transparent [&>span]:text-xs [&>span]:opacity-70", defaultClassNames.day, className)}
+          className={cn("relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal focus:outline-none focus:ring-0 focus-visible:ring-0 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-white data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-primary/20 data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-white  data-[selected-single=true]:bg-primary data-[selected-single=true]:text-white dark:hover:text-foreground dark:hover:bg-muted hover:bg-muted [&>span]:text-xs [&>span]:opacity-70", defaultClassNames.day, className)}
           {...props}
       />)
 }

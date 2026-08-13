@@ -16,6 +16,9 @@ import WorkspaceSettingsPage from "@/pages/dashboard/workspace-settings-page.tsx
 import {queryClient} from "@/lib/query-client.ts";
 import TasksPage from "@/pages/dashboard/tasks-page.tsx";
 import ShopItemsPage from "@/pages/dashboard/shop-items-page.tsx";
+import MealsPage from "@/pages/dashboard/meals-page.tsx";
+import RecipesPage from "@/pages/dashboard/recipes-page.tsx";
+import RecipeEditorPage from "@/pages/dashboard/recipe-editor-page.tsx";
 
 const PublicLayout = () => (<>
     <Navbar/>
@@ -57,6 +60,10 @@ function App() {
                                     <Route path={ROUTES.WORKSPACE_SETTINGS} element={<WorkspaceSettingsPage/>} />
                                     <Route path={ROUTES.WORKSPACE_TASKS} element={<TasksPage/>} />
                                     <Route path={ROUTES.WORKSPACE_SHOP_ITEMS} element={<ShopItemsPage/>} />
+                                    <Route path={ROUTES.WORKSPACE_MEALS} element={<MealsPage/>} />
+                                    <Route path={ROUTES.RECIPES} element={<RecipesPage />} />
+                                    <Route path={ROUTES.RECIPES_NEW} element={<RecipeEditorPage />} />
+                                    <Route path={ROUTES.RECIPES_EDIT} element={<RecipeEditorPage />} />
                                 </Route>
                             </Route>
                         </Routes>

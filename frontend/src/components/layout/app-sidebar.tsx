@@ -65,17 +65,20 @@ export function AppSidebar() {
     const defaultWsId = activeWorkspaceId || (workspaces.length > 0 ? workspaces[0].id : "");
 
     const sidebarItems: SidebarItems[] = [
-        { title: "All", icon: DRAWER_ICONS.OVERVIEW, to: ROUTES.DASHBOARD }
+        { title: "All", icon: DRAWER_ICONS.OVERVIEW, to: ROUTES.DASHBOARD },
     ];
 
-    // TODO add other routes
     if (defaultWsId) {
         sidebarItems.push(
             { title: "Shopping", icon: DRAWER_ICONS.SHOPPING, to: buildRoute.workspaceShopItems(defaultWsId) },
-            { title: "Meal plan", icon: DRAWER_ICONS.FOOD, to: ROUTES.COMING_SOON },
+            { title: "Meal plan", icon: DRAWER_ICONS.FOOD, to: buildRoute.workspaceMeals(defaultWsId) },
             { title: "Tasks", icon: DRAWER_ICONS.TASKS, to: buildRoute.workspaceTasks(defaultWsId) }
         );
     }
+
+    sidebarItems.push(
+        { title: "Recipes", icon: DRAWER_ICONS.RECIPES, to: ROUTES.RECIPES }
+    )
 
     function WorkspaceMenuItem({workspace}: { workspace: Workspace }) {
         const wsUrl = `/workspace/${workspace.id}`;
@@ -166,7 +169,7 @@ export function AppSidebar() {
                             type="search"
                             placeholder="Search workspace..."
                             onInput={(e) => setSearchQuery(e.currentTarget.value)}
-                            className="h-8 rounded-md bg-muted/40 pl-8 text-sm shadow-none focus-visible:ring-1 border-input hover:bg-muted/60 transition-colors"
+                            className="h-8 rounded-md bg-muted/40 pl-8 text-sm shadow-none focus-visible:ring-0 border-input hover:bg-muted/60 transition-colors"
                         />
                     </div>
                 </div>

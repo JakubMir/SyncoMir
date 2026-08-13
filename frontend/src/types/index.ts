@@ -6,3 +6,7 @@ export * from './icons/AppIconType.ts';
 export * from '@/types/api/task/TaskRequest.ts';
 export * from '@/types/api/task/TaskResponse.ts';
 export * from '@/types/api/shopItem/ShopItemRequest.ts';
+export * from '@/types/api/meal/MealPlanRequest.ts';
+export * from '@/types/api/meal/MealPlanResponse.ts';
+export * from '@/types/api/meal/RecipeRequest.ts';
+export * from '@/types/api/meal/RecipeResponse.ts';
