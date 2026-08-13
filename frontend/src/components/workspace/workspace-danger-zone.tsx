@@ -62,7 +62,7 @@ function WorkspaceDangerZone({workspace, isOwner}: {workspace: Workspace, isOwne
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                                <AlertDialogTitle>Delete <strong>{workspace.name}</strong> ?</AlertDialogTitle>
+                                <AlertDialogTitle className="truncate max-w-full">Delete <strong>{workspace.name}</strong> ?</AlertDialogTitle>
                                 <AlertDialogDescription>
                                     This action cannot be undone. This will permanently delete the workspace and remove all its data.
                                 </AlertDialogDescription>

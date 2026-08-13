@@ -2,7 +2,7 @@ import {z} from "zod";
 
 export const taskSchema = z.object({
     title: z.string().trim()
-        .min(2, "Name must have 2+ chars")
+        .min(1, "Name can't be empty")
         .max(50, "Name is too long"),
 
     description: z.string().trim()

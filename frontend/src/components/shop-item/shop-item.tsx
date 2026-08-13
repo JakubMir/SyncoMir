@@ -83,7 +83,7 @@ function ShopItem({ item, workspaceId, isDraggable = true }: ShopItemProps) {
                         registration={register("title")}
                         placeholder="Item title..."
                         error={errors.title}
-                        minLength={2}
+                        minLength={1}
                         maxLength={50}
                         autoFocus
                     />
@@ -131,11 +131,11 @@ function ShopItem({ item, workspaceId, isDraggable = true }: ShopItemProps) {
             />
 
             <div className="flex-1 min-w-0">
-                <span className={cn("text-[15px] font-medium leading-snug block transition-colors", item.isBought ? 'line-through text-muted-foreground' : 'text-foreground')}>
+                <span className={cn("text-[15px] font-medium leading-snug transition-colors  break-all", item.isBought ? 'line-through text-muted-foreground' : 'text-foreground')}>
                     {item.title}
                 </span>
                 {item.description && (
-                    <p className="mt-1 text-sm text-muted-foreground line-clamp-2 leading-relaxed">{item.description}</p>
+                    <p className="mt-1 text-sm text-muted-foreground line-clamp-2 leading-relaxed break-all">{item.description}</p>
                 )}
             </div>
 

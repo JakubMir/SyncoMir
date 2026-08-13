@@ -55,6 +55,8 @@ function WorkspaceSettingsGeneral({workspace, isOwner}: {workspace: Workspace, i
                             type="text"
                             registration={register("name")}
                             error={errors.name}
+                            minLength={1}
+                            maxLength={50}
                             disabled={!isOwner || updateMutation.isPending}
                         />
                     </div>

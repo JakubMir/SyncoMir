@@ -130,7 +130,7 @@ export default function ShopItemsPage() {
                                 placeholder="Item name... (Press Enter to add)"
                                 registration={register("title")}
                                 error={errors.title}
-                                minLength={2}
+                                minLength={1}
                                 maxLength={50}
                                 autoFocus
                                 className="bg-background"

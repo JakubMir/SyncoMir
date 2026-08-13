@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 interface DatePickerProps {
     value: string | null;
     onChange: (date: string | null) => void;
+    disabled?: boolean;
 }
 
-function DatePicker({ value, onChange }: DatePickerProps) {
+function DatePicker({ value, disabled = false, onChange }: DatePickerProps) {
     return (
         <Popover>
             <PopoverTrigger asChild>
@@ -18,6 +19,7 @@ function DatePicker({ value, onChange }: DatePickerProps) {
                     variant="outline"
                     size="sm"
                     className="h-8 gap-2 text-xs"
+                    disabled={disabled}
                 >
                     <CalendarIcon className="w-3.5 h-3.5" />
                     {value ? format(new Date(value), "d. M. yyyy") : "Due date"}
@@ -26,6 +28,9 @@ function DatePicker({ value, onChange }: DatePickerProps) {
             <PopoverContent className="w-auto p-0" align="start">
                 <Calendar
                     mode="single"
+                    fixedWeeks
+                    weekStartsOn={1}
+                    startMonth={startOfToday()}
                     selected={value ? new Date(value) : undefined}
                     onSelect={(date) => onChange(date ? format(date, "yyyy-MM-dd") : null)}
                     disabled={(date) => date < startOfToday()}

@@ -80,6 +80,8 @@ function WorkspaceDialog({
                             type="text"
                             registration={register("name")}
                             error={errors.name}
+                            minLength={1}
+                            maxLength={50}
                             placeholder="Birthday party..."
                         />
                     </div>

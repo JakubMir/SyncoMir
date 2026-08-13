@@ -30,8 +30,8 @@ function WorkspaceSettingsPage() {
     return (
         <div className="max-w-3xl mx-auto space-y-4 w-full">
             <div>
-                <h2 className="text-3xl font-bold tracking-tight">{workspace.name}</h2>
-                <p className="text-muted-foreground">Manage your workspace settings and team members.</p>
+                <h2 className="text-3xl font-bold tracking-tight truncate">{workspace.name}</h2>
+                <p className="text-muted-foreground">Manage your workspace settings and members</p>
             </div>
 
             <Tabs defaultValue="general" className="w-full">

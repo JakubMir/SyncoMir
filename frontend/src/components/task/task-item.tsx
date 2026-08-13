@@ -96,14 +96,14 @@ function TaskItem({task, workspaceId}: TaskItemProps) {
                         registration={register("title")}
                         placeholder="Task title..."
                         error={errors.title}
-                        minLength={2}
+                        minLength={1}
                         maxLength={50}
                         autoFocus
                     />
                     <InputField
                         label=""
                         registration={register("description")}
-                        placeholder="Add description..."
+                        placeholder="Add description (optional)..."
                         error={errors.description}
                         maxLength={100}
                     />
@@ -115,14 +115,16 @@ function TaskItem({task, workspaceId}: TaskItemProps) {
                             workspaceId={workspaceId}
                             value={editAssigneeId || null}
                             onChange={(id) => setValue("assigneeId", id)}
+                            disabled={isSubmitting}
                         />
                         <DatePicker
                             value={editDate || null}
                             onChange={(date) => setValue("dueDate", date)}
+                            disabled={isSubmitting}
                         />
                     </div>
                     <div className="flex gap-2">
-                        <Button type="button" variant="ghost" size="sm" onClick={handleCancel}
+                        <Button type="button" variant="ghost" size="sm" onClick={handleCancel} disabled={isSubmitting}
                                 className="h-8 text-xs">Cancel</Button>
                         <Button type="submit" disabled={isSubmitting} size="sm"
                                 className="h-8 text-xs primary-btn-text">{isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : "Save"}</Button>
@@ -134,7 +136,7 @@ function TaskItem({task, workspaceId}: TaskItemProps) {
 
     // READ MODE
     return (<div
-        className={cn("group relative flex items-start gap-4 p-4 rounded-xl border transition-all duration-200", task.completed ? "bg-muted/10 border-border/30" : "bg-card border-border/50 hover:border-border hover:shadow-sm")}>
+        className={cn("group relative flex items-center gap-4 p-4 rounded-xl border transition-all duration-200", task.completed ? "bg-muted/10 border-border/30" : "bg-card border-border/50 hover:border-border hover:shadow-sm")}>
         {!task.completed && dateConfig?.strip && (
             <div className={cn("absolute left-0 top-4 bottom-4 w-1 rounded-r-full", dateConfig.strip)}/>)}
 
@@ -147,10 +149,10 @@ function TaskItem({task, workspaceId}: TaskItemProps) {
 
         <div className="flex-1 min-w-0">
                 <span
-                    className={cn("text-[15px] font-medium leading-snug block transition-colors", task.completed ? "line-through text-muted-foreground" : "text-foreground")}>
+                    className={cn("text-[15px] font-medium leading-snug transition-colors break-all", task.completed ? "line-through text-muted-foreground" : "text-foreground")}>
                     {task.title}
                 </span>
-            {task.description && (<p className="mt-1 text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+            {task.description && (<p className="mt-1 text-sm text-muted-foreground line-clamp-2 leading-relaxed break-all">
                 {task.description}
             </p>)}
         </div>

@@ -58,7 +58,6 @@ export default function TasksPage() {
             ...values, description: values.description?.trim() || null
         };
         await createMutation.mutateAsync(payload);
-        //collapseForm();
     };
 
     const clearCompleted = async () => {
@@ -98,7 +97,7 @@ export default function TasksPage() {
                         placeholder="Task title..."
                         registration={register("title")}
                         error={errors.title}
-                        minLength={2}
+                        minLength={1}
                         maxLength={50}
                         autoFocus
                         className="bg-background"
