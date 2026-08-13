@@ -1,6 +1,7 @@
 package com.mir.homesync.domain.meal;
 
 import com.mir.homesync.domain.meal.dto.MealPlanRequest;
+import com.mir.homesync.domain.meal.dto.MealPlanResponse;
 import com.mir.homesync.domain.meal.dto.RecipeRequest;
 import com.mir.homesync.domain.meal.dto.RecipeResponse;
 import com.mir.homesync.domain.shopitem.ShopItemService;
@@ -9,17 +10,20 @@ import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
 import com.mir.homesync.domain.workspace.Workspace;
 import com.mir.homesync.domain.workspace.WorkspaceRepository;
+import com.mir.homesync.events.ActionType;
+import com.mir.homesync.events.meal.MealPlanUpdatedEvent;
+import com.mir.homesync.events.meal.MealPlansBulkCreatedEvent;
+import com.mir.homesync.events.meal.RecipeDeletedEvent;
+import com.mir.homesync.events.meal.RecipeUpdatedMultiWorkspaceEvent;
 import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ForbiddenException;
 import com.mir.homesync.utils.exceptions.NotFoundException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -30,24 +34,38 @@ public class MealService {
     private final WorkspaceRepository workspaceRepository;
     private final UserRepository userRepository;
     private final ShopItemService shopItemService;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public MealService(RecipeRepository recipeRepository, MealPlanRepository mealPlanRepository, WorkspaceRepository workspaceRepository, UserRepository userRepository, ShopItemService shopItemService) {
+    public MealService(RecipeRepository recipeRepository, MealPlanRepository mealPlanRepository, WorkspaceRepository workspaceRepository, UserRepository userRepository, ShopItemService shopItemService, ApplicationEventPublisher eventPublisher) {
         this.recipeRepository = recipeRepository;
         this.mealPlanRepository = mealPlanRepository;
         this.workspaceRepository = workspaceRepository;
         this.userRepository = userRepository;
         this.shopItemService = shopItemService;
+        this.eventPublisher = eventPublisher;
+    }
+
+    private void checkDayMealLimit(UUID workspaceId, MealPlan mealPlan, LocalDate newDate) {
+        if (!mealPlan.getDate().equals(newDate)) {
+            List<MealPlanRepository.DailyMealCount> dbCounts = mealPlanRepository
+                    .countMealsByWorkspaceIdAndDateIn(workspaceId, Set.of(newDate));
+            long targetDayCount = dbCounts.isEmpty() ? 0L : dbCounts.getFirst().getCount();
+            if (targetDayCount >= 10) {
+                throw new BadRequestException();
+            }
+        }
     }
 
     @Transactional
-    public Recipe createRecipe(RecipeRequest request, UUID currentUserId) {
+    public RecipeResponse createRecipe(RecipeRequest request, UUID currentUserId) {
         User author = userRepository.findById(currentUserId).orElseThrow(NotFoundException::new);
         Recipe recipe = new Recipe(request.getName(), author);
 
         for (RecipeRequest.RecipeIngredientDto dto : request.getIngredients()) {
             recipe.addIngredient(new RecipeIngredient(dto.getName(), dto.getAmount()));
         }
-        return recipeRepository.save(recipe);
+        Recipe saved = recipeRepository.save(recipe);
+        return new RecipeResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -70,7 +88,7 @@ public class MealService {
     }
 
     @Transactional
-    public Recipe updateRecipe(UUID recipeId, RecipeRequest request, UUID currentUserId) {
+    public RecipeResponse updateRecipe(UUID recipeId, RecipeRequest request, UUID currentUserId) {
         Recipe recipe = recipeRepository.findById(recipeId).orElseThrow(NotFoundException::new);
         if (!recipe.getAuthor().getId().equals(currentUserId)) {
             throw new ForbiddenException();
@@ -84,7 +102,17 @@ public class MealService {
             recipe.addIngredient(new RecipeIngredient(dto.getName(), dto.getAmount()));
         }
 
-        return recipe;
+        Recipe updated = recipeRepository.saveAndFlush(recipe);
+
+        // Sync meal fallback customName (for recipe deletion case)
+        mealPlanRepository.updateCustomNameByRecipeId(recipeId, request.getName());
+
+        List<UUID> affectedWorkspaceIds = mealPlanRepository.findWorkspaceIdsByRecipeId(recipeId);
+        if (!affectedWorkspaceIds.isEmpty()) {
+            eventPublisher.publishEvent(new RecipeUpdatedMultiWorkspaceEvent(this, affectedWorkspaceIds, recipeId));
+        }
+
+        return new RecipeResponse(updated);
     }
 
     @Transactional
@@ -93,7 +121,17 @@ public class MealService {
         if (!recipe.getAuthor().getId().equals(currentUserId)) {
             throw new ForbiddenException();
         }
+
+        // Get all workspaces where the recipe was used
+        List<UUID> affectedWorkspaceIds = mealPlanRepository.findWorkspaceIdsByRecipeId(recipeId);
+
+        // Delete and flush - DB triggers ON DELETE SET NULL
         recipeRepository.delete(recipe);
+        recipeRepository.flush();
+
+        if (!affectedWorkspaceIds.isEmpty()) {
+            eventPublisher.publishEvent(new RecipeDeletedEvent(this, affectedWorkspaceIds, recipeId));
+        }
     }
 
     @Transactional(readOnly = true)
@@ -137,13 +175,102 @@ public class MealService {
             MealPlan plan = new MealPlan(workspace, date);
             if (recipe != null) {
                 plan.setRecipe(recipe);
+                // Fallback for recipe deletion
+                plan.setCustomName(recipe.getName());
             } else {
                 plan.setCustomName(request.getCustomName());
             }
             plansToSave.add(plan);
         }
 
-        return mealPlanRepository.saveAll(plansToSave);
+        List<MealPlan> savedPlans = mealPlanRepository.saveAllAndFlush(plansToSave);
+
+        List<MealPlanResponse> responses = savedPlans.stream().map(MealPlanResponse::new).toList();
+        eventPublisher.publishEvent(new MealPlansBulkCreatedEvent(this, workspaceId, responses));
+
+        return savedPlans;
+    }
+
+    @Transactional
+    public MealPlan updateMealPlan(UUID workspaceId, UUID mealPlanId, MealPlanRequest request, UUID currentUserId) {
+        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
+            throw new ForbiddenException();
+        }
+
+        MealPlan mealPlan = mealPlanRepository.findById(mealPlanId)
+                .orElseThrow(NotFoundException::new);
+
+        if (!mealPlan.getWorkspace().getId().equals(workspaceId)) {
+            throw new NotFoundException();
+        }
+
+        if (request.getDates() == null || request.getDates().isEmpty()) {
+            throw new BadRequestException();
+        }
+
+        LocalDate newDate = request.getDates().iterator().next();
+
+        checkDayMealLimit(workspaceId, mealPlan, newDate);
+
+        Recipe recipe = null;
+        if (request.getRecipeId() != null) {
+            recipe = recipeRepository.findById(request.getRecipeId()).orElseThrow(NotFoundException::new);
+        } else if (request.getCustomName() == null || request.getCustomName().isBlank()) {
+            throw new BadRequestException();
+        }
+
+        mealPlan.setDate(newDate);
+        mealPlan.setRecipe(recipe);
+        mealPlan.setCustomName(recipe != null ? recipe.getName() : request.getCustomName());
+
+        MealPlan updated = mealPlanRepository.saveAndFlush(mealPlan);
+
+        eventPublisher.publishEvent(new MealPlanUpdatedEvent(this, workspaceId, new MealPlanResponse(updated), ActionType.UPDATED));
+        return updated;
+    }
+
+
+
+    @Transactional
+    public MealPlan updateMealPlanDate(UUID workspaceId, UUID mealPlanId, LocalDate newDate, UUID currentUserId) {
+        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
+            throw new ForbiddenException();
+        }
+
+        MealPlan mealPlan = mealPlanRepository.findById(mealPlanId)
+                .orElseThrow(NotFoundException::new);
+
+        if (!mealPlan.getWorkspace().getId().equals(workspaceId)) {
+            throw new NotFoundException();
+        }
+
+        // Limit validation - check if we don't exceed daily meal limit
+        checkDayMealLimit(workspaceId, mealPlan, newDate);
+
+        mealPlan.setDate(newDate);
+        MealPlan updated = mealPlanRepository.saveAndFlush(mealPlan);
+
+        eventPublisher.publishEvent(new MealPlanUpdatedEvent(this, workspaceId, new MealPlanResponse(updated), ActionType.UPDATED));
+        return updated;
+    }
+
+    @Transactional
+    public void deleteMealPlan(UUID workspaceId, UUID mealPlanId, UUID currentUserId) {
+        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
+            throw new ForbiddenException();
+        }
+
+        MealPlan mealPlan = mealPlanRepository.findById(mealPlanId)
+                .orElseThrow(NotFoundException::new);
+
+        if (!mealPlan.getWorkspace().getId().equals(workspaceId)) {
+            throw new NotFoundException();
+        }
+
+        MealPlanResponse responsePayload = new MealPlanResponse(mealPlan);
+        mealPlanRepository.delete(mealPlan);
+
+        eventPublisher.publishEvent(new MealPlanUpdatedEvent(this, workspaceId, responsePayload, ActionType.DELETED));
     }
 
     @Transactional

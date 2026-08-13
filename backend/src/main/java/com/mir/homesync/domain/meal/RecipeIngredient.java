@@ -24,7 +24,7 @@ public class RecipeIngredient {
     private Recipe recipe;
 
     @Column(nullable = false)
-    @Length(min = 2, max = 50)
+    @Length(min = 1, max = 50)
     private String name;
 
     @Column

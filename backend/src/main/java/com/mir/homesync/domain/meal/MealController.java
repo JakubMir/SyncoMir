@@ -29,7 +29,7 @@ public class MealController {
     public ObjectResponse<RecipeResponse> createRecipe(
             @RequestBody @Valid RecipeRequest request,
             @AuthenticationPrincipal User currentUser) {
-        return ObjectResponse.of(mealService.createRecipe(request, currentUser.getId()), RecipeResponse::new);
+        return ObjectResponse.of(mealService.createRecipe(request, currentUser.getId()));
     }
 
     @GetMapping("/recipes")
@@ -49,7 +49,7 @@ public class MealController {
             @PathVariable UUID recipeId,
             @RequestBody @Valid RecipeRequest request,
             @AuthenticationPrincipal User currentUser) {
-        return ObjectResponse.of(mealService.updateRecipe(recipeId, request, currentUser.getId()), RecipeResponse::new);
+        return ObjectResponse.of(mealService.updateRecipe(recipeId, request, currentUser.getId()));
     }
 
     @DeleteMapping("/recipes/{recipeId}")
@@ -76,6 +76,35 @@ public class MealController {
             @AuthenticationPrincipal User currentUser) {
         List<MealPlan> meals = mealService.getWorkspaceMealPlans(workspaceId, from, to, currentUser.getId());
         return ArrayResponse.of(meals, MealPlanResponse::new);
+    }
+
+    @PutMapping(value = "/workspaces/{workspaceId}/plans/{mealPlanId}", consumes = "application/json", produces = "application/json")
+    public ObjectResponse<MealPlanResponse> updateMealPlan(
+            @PathVariable UUID workspaceId,
+            @PathVariable UUID mealPlanId,
+            @RequestBody @Valid MealPlanRequest request,
+            @AuthenticationPrincipal User currentUser) {
+        MealPlan updated = mealService.updateMealPlan(workspaceId, mealPlanId, request, currentUser.getId());
+        return ObjectResponse.of(updated, MealPlanResponse::new);
+    }
+
+    @PatchMapping(value = "/workspaces/{workspaceId}/plans/{mealPlanId}", consumes = "application/json", produces = "application/json")
+    public ObjectResponse<MealPlanResponse> updateMealPlanDate(
+            @PathVariable UUID workspaceId,
+            @PathVariable UUID mealPlanId,
+            @RequestBody @Valid MealPlanUpdateDateRequest request,
+            @AuthenticationPrincipal User currentUser) {
+        MealPlan updated = mealService.updateMealPlanDate(workspaceId, mealPlanId, request.getDate(), currentUser.getId());
+        return ObjectResponse.of(updated, MealPlanResponse::new);
+    }
+
+    @DeleteMapping(value = "/workspaces/{workspaceId}/plans/{mealPlanId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMealPlan(
+            @PathVariable UUID workspaceId,
+            @PathVariable UUID mealPlanId,
+            @AuthenticationPrincipal User currentUser) {
+        mealService.deleteMealPlan(workspaceId, mealPlanId, currentUser.getId());
     }
 
     @PostMapping("/workspaces/{workspaceId}/import-recipe/{recipeId}")

@@ -2,8 +2,13 @@ package com.mir.homesync.listeners;
 
 import com.mir.homesync.domain.workspace.WorkspaceSseService;
 import com.mir.homesync.events.*;
+import com.mir.homesync.events.meal.MealPlanUpdatedEvent;
+import com.mir.homesync.events.meal.MealPlansBulkCreatedEvent;
+import com.mir.homesync.events.meal.RecipeDeletedEvent;
+import com.mir.homesync.events.meal.RecipeUpdatedMultiWorkspaceEvent;
 import com.mir.homesync.events.shopitem.ShopItemBulkDeletedEvent;
 import com.mir.homesync.events.shopitem.ShopItemUpdatedEvent;
+import com.mir.homesync.events.shopitem.ShopItemsBulkCreatedEvent;
 import com.mir.homesync.events.task.TaskBulkDeletedEvent;
 import com.mir.homesync.events.task.TaskUpdatedEvent;
 import org.springframework.scheduling.annotation.Async;
@@ -67,6 +72,56 @@ public class SseNotificationListener {
                 event.getWorkspaceId(),
                 "SHOP_ITEMS_BULK_DELETED",
                 event.getShopItemIds()
+        );
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleMealPlanEvent(MealPlanUpdatedEvent event) {
+        sseService.sendFatEvent(
+                event.getWorkspaceId(),
+                "MEAL_PLAN_" + event.getActionType().name(),
+                event.getMealPlan()
+        );
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleMealPlansBulkCreatedEvent(MealPlansBulkCreatedEvent event) {
+        sseService.sendFatEvent(
+                event.getWorkspaceId(),
+                "MEAL_PLANS_BULK_CREATED",
+                event.getMealPlans()
+        );
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleBulkShopItemsCreated(ShopItemsBulkCreatedEvent event) {
+        sseService.sendFatEvent(
+                event.getWorkspaceId(),
+                "SHOP_ITEMS_BULK_CREATED",
+                event.getShopItems()
+        );
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleRecipeUpdatedMultiWorkspace(RecipeUpdatedMultiWorkspaceEvent event) {
+        sseService.sendFatEventToWorkspaces(
+                event.getWorkspaceIds(),
+                "RECIPE_UPDATED",
+                event.getRecipeId()
+        );
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleRecipeDeleted(RecipeDeletedEvent event) {
+        sseService.sendFatEventToWorkspaces(
+                event.getWorkspaceIds(),
+                "RECIPE_DELETED",
+                event.getRecipeId()
         );
     }
 }

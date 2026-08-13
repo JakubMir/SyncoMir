@@ -20,6 +20,7 @@ public class RecipeRequest {
     @Size(min = 1, max = 50)
     private String name;
 
+    @Size(max = 50)
     private List<RecipeIngredientDto> ingredients = new ArrayList<>();
 
     @Data

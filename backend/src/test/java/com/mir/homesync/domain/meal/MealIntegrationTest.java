@@ -8,7 +8,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
-import java.util.*;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import static com.mir.homesync.utils.TestConstants.*;
 import static org.hamcrest.Matchers.*;
@@ -39,6 +42,69 @@ public class MealIntegrationTest extends BaseIntegrationTest {
                 .post("/meals/workspaces/" + SEED_WS1_ID)
                 .then()
                 .statusCode(201);
+    }
+
+    @Test
+    void shouldCreateAndUpdateOwnRecipe() {
+        RecipeRequest.RecipeIngredientDto ing = new RecipeRequest.RecipeIngredientDto("Flour", "500g");
+        RecipeRequest createReq = new RecipeRequest("Pancake Mix", List.of(ing));
+
+        String recipeId = givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(createReq)
+                .when()
+                .post("/meals/recipes")
+                .then()
+                .statusCode(201)
+                .body("data.name", is("Pancake Mix"))
+                .extract().path("data.id");
+
+        RecipeRequest.RecipeIngredientDto newIng = new RecipeRequest.RecipeIngredientDto("Sugar", "100g");
+        RecipeRequest updateReq = new RecipeRequest("Sweet Pancake Mix", List.of(newIng));
+
+        givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(updateReq)
+                .when()
+                .put("/meals/recipes/" + recipeId)
+                .then()
+                .statusCode(200)
+                .body("data.name", is("Sweet Pancake Mix"))
+                .body("data.ingredients", hasSize(1))
+                .body("data.ingredients[0].name", is("Sugar"));
+    }
+
+    @Test
+    void shouldUpdateMealPlanCustomNameWhenRecipeIsUpdated() {
+        String recipeId = createRecipeHelper("Old Recipe Name");
+
+        createMealPlanHelper(recipeId, null, Set.of(LocalDate.now()));
+
+        RecipeRequest updateReq = new RecipeRequest("Updated Recipe Name", List.of());
+        givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(updateReq)
+                .when()
+                .put("/meals/recipes/" + recipeId)
+                .then()
+                .statusCode(200);
+
+        givenAuth(SEED_USER1_EMAIL)
+                .when()
+                .delete("/meals/recipes/" + recipeId)
+                .then()
+                .statusCode(204);
+
+        givenAuth(SEED_USER1_EMAIL)
+                .queryParam("from", LocalDate.now().toString())
+                .queryParam("to", LocalDate.now().toString())
+                .when()
+                .get("/meals/workspaces/" + SEED_WS1_ID)
+                .then()
+                .statusCode(200)
+                .body("data", hasSize(1))
+                .body("data[0].recipe", nullValue())
+                .body("data[0].customName", is("Updated Recipe Name"));
     }
 
     @Test
@@ -94,6 +160,45 @@ public class MealIntegrationTest extends BaseIntegrationTest {
                 .statusCode(201)
                 .body("data", hasSize(3))
                 .body("data.customName", everyItem(is("Batch Goulash")));
+    }
+
+    @Test
+    void shouldReturn403WhenUpdatingForeignRecipe() {
+        String recipeId = createRecipeHelper("User 1 Secret Recipe");
+
+        RecipeRequest updateReq = new RecipeRequest("Hacked Name", List.of());
+        givenAuth(SEED_USER2_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(updateReq)
+                .when()
+                .put("/meals/recipes/" + recipeId)
+                .then()
+                .statusCode(403);
+    }
+
+    @Test
+    void shouldDeleteRecipeAndSetMealPlanRecipeToNull() {
+        String recipeId = createRecipeHelper("Recipe to Delete");
+        createMealPlanHelper(recipeId, "Custom Name", Set.of(LocalDate.now()));
+
+        // Delete Recipe
+        givenAuth(SEED_USER1_EMAIL)
+                .when()
+                .delete("/meals/recipes/" + recipeId)
+                .then()
+                .statusCode(204);
+
+        // Verify that meal plan still exists in workspace, but recipe is null
+        givenAuth(SEED_USER1_EMAIL)
+                .queryParam("from", LocalDate.now().toString())
+                .queryParam("to", LocalDate.now().toString())
+                .when()
+                .get("/meals/workspaces/" + SEED_WS1_ID)
+                .then()
+                .statusCode(200)
+                .body("data", hasSize(1))
+                .body("data[0].recipe", nullValue())
+                .body("data[0].customName", is("Recipe to Delete"));
     }
 
     @Test
@@ -169,6 +274,51 @@ public class MealIntegrationTest extends BaseIntegrationTest {
                 .post("/meals/workspaces/" + SEED_WS1_ID)
                 .then()
                 .statusCode(400);
+    }
+
+    @Test
+    void shouldUpdateAndDeleteMealPlan() {
+        // Create meal plan
+        MealPlanRequest createReq = new MealPlanRequest(Set.of(LocalDate.now()), null, "Original Meal");
+        String mealPlanId = givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(createReq)
+                .when()
+                .post("/meals/workspaces/" + SEED_WS1_ID)
+                .then()
+                .statusCode(201)
+                .extract().path("data[0].id");
+
+        // Update meal plan details
+        MealPlanRequest updateReq = new MealPlanRequest(Set.of(LocalDate.now().plusDays(1)), null, "Updated Meal");
+        givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(updateReq)
+                .when()
+                .put("/meals/workspaces/" + SEED_WS1_ID + "/plans/" + mealPlanId)
+                .then()
+                .statusCode(200)
+                .body("data.customName", is("Updated Meal"))
+                .body("data.date", is(LocalDate.now().plusDays(1).toString()));
+
+        // Delete meal plan
+        givenAuth(SEED_USER1_EMAIL)
+                .when()
+                .delete("/meals/workspaces/" + SEED_WS1_ID + "/plans/" + mealPlanId)
+                .then()
+                .statusCode(204);
+    }
+
+    @Test
+    void shouldReturn403WhenImportingForeignRecipeNotUsedInWorkspace() {
+        String foreignRecipeId = createRecipeHelper("User 1 Private Recipe");
+
+        // User 2 tries to import User 1's recipe into workspace, but it's not planned in meals
+        givenAuth(SEED_USER2_EMAIL)
+                .when()
+                .post("/meals/workspaces/" + SEED_WS1_ID + "/import-recipe/" + foreignRecipeId)
+                .then()
+                .statusCode(403);
     }
 
     @Test

@@ -30,7 +30,7 @@ public class Recipe {
     private User author;
 
     @Column(nullable = false)
-    @Length(min = 2, max = 100)
+    @Length(min = 1, max = 100)
     private String name;
 
     @OneToMany(mappedBy = "recipe", cascade = CascadeType.ALL, orphanRemoval = true)

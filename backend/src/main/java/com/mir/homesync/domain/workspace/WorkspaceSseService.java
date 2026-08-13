@@ -72,6 +72,15 @@ public class WorkspaceSseService {
         }
     }
 
+    public void sendFatEventToWorkspaces(List<UUID> workspaceIds, String eventName, Object payload) {
+        if (workspaceIds == null || workspaceIds.isEmpty()) {
+            return;
+        }
+        workspaceIds.parallelStream().forEach(workspaceId ->
+                sendFatEvent(workspaceId, eventName, payload)
+        );
+    }
+
     private void removeEmitter(UUID workspaceId, SseEmitter emitter) {
         CopyOnWriteArrayList<SseEmitter> workspaceEmitters = emitters.get(workspaceId);
         if (workspaceEmitters != null) {

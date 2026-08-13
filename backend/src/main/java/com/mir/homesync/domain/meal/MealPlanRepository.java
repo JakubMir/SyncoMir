@@ -1,6 +1,7 @@
 package com.mir.homesync.domain.meal;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDate;
@@ -21,6 +22,14 @@ public interface MealPlanRepository extends JpaRepository<MealPlan, UUID> {
     // Count meals for specific days (limit protection - max x per day)
     @Query("SELECT m.date AS date, COUNT(m) AS count FROM MealPlan m WHERE m.workspace.id = :workspaceId AND m.date IN :dates GROUP BY m.date")
     List<DailyMealCount> countMealsByWorkspaceIdAndDateIn(UUID workspaceId, Set<LocalDate> dates);
+
+    @Query("SELECT DISTINCT m.workspace.id FROM MealPlan m WHERE m.recipe.id = :recipeId")
+    List<UUID> findWorkspaceIdsByRecipeId(UUID recipeId);
+
+    // Update custom name of meal (fallback for recipe deletion)
+    @Modifying
+    @Query("UPDATE MealPlan m SET m.customName = :newName WHERE m.recipe.id = :recipeId")
+    void updateCustomNameByRecipeId(UUID recipeId, String newName);
 
     // Spring Data JPA Projection (no need for DTO)
     interface DailyMealCount {
