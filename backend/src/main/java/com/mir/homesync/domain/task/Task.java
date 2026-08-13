@@ -29,7 +29,7 @@ public class Task {
     private UUID id;
 
     @Column(nullable = false)
-    @Length(min = 2, max = 50)
+    @Length(min = 1, max = 50)
     private String title;
 
     @Column()
