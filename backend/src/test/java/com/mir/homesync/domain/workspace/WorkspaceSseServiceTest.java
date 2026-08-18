@@ -4,10 +4,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class WorkspaceSseServiceTest {
 
@@ -19,22 +20,51 @@ class WorkspaceSseServiceTest {
     }
 
     @Test
-    void shouldSubscribeAndKeepEmitterInMap() {
-        UUID workspaceId = UUID.randomUUID();
+    void shouldSubscribeUserSuccessfully() {
+        UUID userId = UUID.randomUUID();
+        SseEmitter emitter = sseService.subscribe(userId);
 
-        SseEmitter emitter = sseService.subscribe(workspaceId);
+        assertThat(emitter).isNotNull();
+    }
+    /*void shouldSubscribeAndKeepEmitterInMap() {
+        UUID userId = UUID.randomUUID();
+
+        SseEmitter emitter = sseService.subscribe(userId);
 
         assertNotNull(emitter);
         // Check that Fat Event won't throw exception
         // Client isn't reading or Map is empty
-        assertDoesNotThrow(() -> sseService.sendFatEvent(workspaceId, "TASK_UPDATED", "dummy-payload"));
+        assertDoesNotThrow(() -> sseService.sendFatEventToUsers(List.of(userId), UUID.randomUUID(), "TASK_UPDATED", "dummy-payload"));
+    }*/
+
+    @Test
+    void shouldBroadcastEventToUsers() {
+        UUID user1 = UUID.randomUUID();
+        UUID user2 = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+
+        sseService.subscribe(user1);
+        sseService.subscribe(user2);
+
+        assertDoesNotThrow(() -> sseService.sendFatEventToUsers(List.of(user1, user2), workspaceId, "TASK_CREATED", "payload"));
+    }
+    /*void shouldNotThrowWhenSendingEventToEmptyWorkspace() {
+        UUID emptyUserId = UUID.randomUUID();
+
+        // Can't shut down thread when no one is online
+        assertDoesNotThrow(() -> sseService.sendFatEventToUsers(List.of(emptyUserId), UUID.randomUUID(), "TASK_CREATED", "dummy"));
+    }*/
+
+    @Test
+    void shouldHandleEmptyOrNullRecipientsGracefully() {
+        UUID workspaceId = UUID.randomUUID();
+
+        assertDoesNotThrow(() -> sseService.sendFatEventToUsers(null, workspaceId, "EVENT", "data"));
+        assertDoesNotThrow(() -> sseService.sendFatEventToUsers(List.of(), workspaceId, "EVENT", "data"));
     }
 
     @Test
-    void shouldNotThrowWhenSendingEventToEmptyWorkspace() {
-        UUID emptyWorkspaceId = UUID.randomUUID();
-
-        // Can't shut down thread when no one is online
-        assertDoesNotThrow(() -> sseService.sendFatEvent(emptyWorkspaceId, "TASK_CREATED", "dummy"));
+    void shouldSendKeepAlivePingSuccessfully() {
+        assertDoesNotThrow(() -> sseService.sendKeepAlivePing());
     }
 }

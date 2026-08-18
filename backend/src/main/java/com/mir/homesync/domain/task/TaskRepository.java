@@ -27,6 +27,10 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
     void clearAssigneeInWorkspace(UUID userId, UUID workspaceId);
 
     @Modifying
+    @Query("UPDATE Task t SET t.assignee = null WHERE t.assignee.id IN :userIds AND t.workspace.id = :workspaceId")
+    void clearAssigneesInWorkspace(List<UUID> userIds, UUID workspaceId);
+
+    @Modifying
     @Query("DELETE FROM Task t WHERE t.workspace.id = :workspaceId")
     void deleteAllByWorkspaceId(UUID workspaceId);
 }

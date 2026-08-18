@@ -274,8 +274,6 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldReturnBadRequestWhenAddingMoreThan50Members() {
-        String existingWsId = "d5e4b42d-3065-4b4e-9a8f-76db205da41c";
-
         List<String> tooManyUsers = IntStream.range(0, 51)
                 .mapToObj(i -> "test" + i + "@mail.com")
                 .toList();
@@ -316,20 +314,10 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldReturn403WhenConnectingToForeignWorkspaceEvents() {
-        givenAuth(SEED_NON_MEMBER_EMAIL)
-                .accept("text/event-stream")
-                .when()
-                .get("/workspaces/" + SEED_WS1_ID + "/events")
-                .then()
-                .statusCode(403);
-    }
-
-    @Test
     void shouldConnectToWorkspaceEventsSuccessfully() throws Exception {
         Stream<String> sseStream = connectToSse(
                 SEED_USER1_EMAIL,
-                "/workspaces/" + SEED_WS1_ID + "/events"
+                "/users/me/events"
         );
 
         String firstEvent = sseStream.findFirst().orElse("");

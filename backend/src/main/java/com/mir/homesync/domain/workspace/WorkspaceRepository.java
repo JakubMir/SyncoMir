@@ -31,4 +31,8 @@ public interface WorkspaceRepository extends JpaRepository<Workspace, UUID> {
     @Modifying
     @Query(value = "DELETE FROM workspace_members WHERE user_id = :userId", nativeQuery = true)
     void removeUserFromAllWorkspaces(UUID userId);
+
+    @Modifying
+    @Query(value = "DELETE FROM workspace_members WHERE workspace_id = :workspaceId", nativeQuery = true)
+    void removeAllMembersFromWorkspace(UUID workspaceId);
 }

@@ -5,10 +5,12 @@ import com.mir.homesync.domain.shopitem.ShopItemRepository;
 import com.mir.homesync.domain.task.TaskRepository;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserService;
+import com.mir.homesync.domain.workspace.dto.WorkspaceMemberResponse;
 import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
+import com.mir.homesync.domain.workspace.dto.WorkspaceResponse;
 import com.mir.homesync.domain.workspace.dto.WorkspaceUpdateRequest;
 import com.mir.homesync.events.UserInvitedEvent;
-import com.mir.homesync.events.WorkspaceMemberRemovedEvent;
+import com.mir.homesync.events.workspace.*;
 import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ForbiddenException;
 import com.mir.homesync.utils.exceptions.NotFoundException;
@@ -20,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -108,35 +111,43 @@ public class WorkspaceService {
                 .filter(email -> !existingMembersEmails.contains(email))
                 .toList();
 
+        if (emailsToProcess.isEmpty()) {
+            return;
+        }
 
         List<User> existingUsers = userService.getUsersByEmails(emailsToProcess);
 
-        existingUsers.forEach(user -> {
-            workspace.addMember(user);
-            // Create event (token is null, isNewUser is false)
-            eventPublisher.publishEvent(new UserInvitedEvent(user.getEmail(), workspace.getName(), null, false));
-        });
+        if (!existingUsers.isEmpty()) {
+            for (User user : existingUsers) {
+                workspace.addMember(user);
+                eventPublisher.publishEvent(new UserInvitedEvent(user.getEmail(), workspace.getName(), null, false));
+            }
+            List<WorkspaceMemberResponse> addedMembersResponse = existingUsers.stream()
+                    .map(WorkspaceMemberResponse::new)
+                    .toList();
+            eventPublisher.publishEvent(new WorkspaceMembersAddedEvent(this, workspaceId, addedMembersResponse));
+        }
 
         List<String> existingEmails = existingUsers.stream().map(User::getEmail).toList();
         List<String> newEmailsToInvite = emailsToProcess.stream()
                 .filter(email -> !existingEmails.contains(email))
                 .toList();
 
-        newEmailsToInvite.forEach(email -> {
-            String token = UUID.randomUUID().toString();
-
-            WorkspaceInvite invite = WorkspaceInvite.builder()
-                    .workspace(workspace)
-                    .email(email)
-                    .token(token)
-                    .expiresAt(Instant.now().plus(7, ChronoUnit.DAYS))
-                    .build();
-
-            inviteRepository.save(invite);
-
-            // Create event (send token, isNewUser is true)
-            eventPublisher.publishEvent(new UserInvitedEvent(email, workspace.getName(), token, true));
-        });
+        if (!newEmailsToInvite.isEmpty()) {
+            List<WorkspaceInvite> invitesToSave = new ArrayList<>();
+            for (String email : newEmailsToInvite) {
+                String token = UUID.randomUUID().toString();
+                WorkspaceInvite invite = WorkspaceInvite.builder()
+                        .workspace(workspace)
+                        .email(email)
+                        .token(token)
+                        .expiresAt(Instant.now().plus(7, ChronoUnit.DAYS))
+                        .build();
+                invitesToSave.add(invite);
+                eventPublisher.publishEvent(new UserInvitedEvent(email, workspace.getName(), token, true));
+            }
+            inviteRepository.saveAll(invitesToSave);
+        }
 
         repository.save(workspace);
     }
@@ -161,12 +172,16 @@ public class WorkspaceService {
         List<User> usersToRemove = userService.getUsersByEmails(emails);
         ValidationUtils.requireSameSize(usersToRemove, emails, NotFoundException::new);
 
-        usersToRemove.forEach(user -> {
-            taskRepository.clearAssigneeInWorkspace(user.getId(), workspaceId);
+        List<UUID> userIdsToRemove = usersToRemove.stream().map(User::getId).toList();
+
+        taskRepository.clearAssigneesInWorkspace(userIdsToRemove, workspaceId);
+
+        for (User user : usersToRemove) {
             workspace.removeMember(user);
-            eventPublisher.publishEvent(new WorkspaceMemberRemovedEvent(this, workspaceId, user.getId()));
-        });
+        }
         repository.save(workspace);
+
+        eventPublisher.publishEvent(new WorkspaceMembersRemovedEvent(this, workspaceId, userIdsToRemove));
     }
 
     @Transactional
@@ -177,13 +192,13 @@ public class WorkspaceService {
             throw new ForbiddenException();
         }
 
-        for (User member : workspace.getMembers()) {
-            member.getWorkspaces().remove(workspace);
-        }
+        List<UUID> memberIds = workspace.getMembers().stream().map(User::getId).toList();
+        eventPublisher.publishEvent(new WorkspaceDeletedEvent(this, workspaceId, memberIds));
 
         taskRepository.deleteAllByWorkspaceId(workspaceId);
         shopItemRepository.deleteAllByWorkspaceId(workspaceId);
-        workspace.getMembers().clear();
+        repository.removeAllMembersFromWorkspace(workspaceId);
+
         repository.delete(workspace);
     }
 
@@ -198,7 +213,10 @@ public class WorkspaceService {
         workspace.setName(request.getName());
         workspace.setIcon(request.getIcon());
         workspace.setColor(request.getColor());
-        return repository.save(workspace);
+        Workspace updated = repository.saveAndFlush(workspace);
+
+        eventPublisher.publishEvent(new WorkspaceUpdatedEvent(this, workspaceId, new WorkspaceResponse(updated)));
+        return updated;
     }
 
     @Transactional
@@ -215,6 +233,8 @@ public class WorkspaceService {
         workspace.addMember(newOwner); // If new owner is not member
         workspace.setOwner(newOwner);
         repository.save(workspace);
+
+        eventPublisher.publishEvent(new WorkspaceOwnerChangedEvent(this, workspaceId, newOwnerId));
     }
 
     @Transactional
@@ -241,6 +261,9 @@ public class WorkspaceService {
         repository.save(workspace);
         inviteRepository.delete(invite);
 
+
+        List<WorkspaceMemberResponse> added = List.of(new WorkspaceMemberResponse(user));
+        eventPublisher.publishEvent(new WorkspaceMembersAddedEvent(this, workspace.getId(), added));
         // TODO notify owner about new user via event ?
     }
 }

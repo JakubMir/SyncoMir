@@ -17,22 +17,22 @@ public class WorkspaceSseService {
 
     private final Map<UUID, CopyOnWriteArrayList<SseEmitter>> emitters = new ConcurrentHashMap<>();
 
-    public SseEmitter subscribe(UUID workspaceId) {
+    public SseEmitter subscribe(UUID userId) {
         // Timeout 1 hour (3600000 ms) for client reconnect
         SseEmitter emitter = new SseEmitter(3600000L);
 
-        emitters.computeIfAbsent(workspaceId, k -> new CopyOnWriteArrayList<>()).add(emitter);
+        emitters.computeIfAbsent(userId, k -> new CopyOnWriteArrayList<>()).add(emitter);
 
         // Cleanup
-        emitter.onCompletion(() -> removeEmitter(workspaceId, emitter));
-        emitter.onTimeout(() -> removeEmitter(workspaceId, emitter));
-        emitter.onError((e) -> removeEmitter(workspaceId, emitter));
+        emitter.onCompletion(() -> removeEmitter(userId, emitter));
+        emitter.onTimeout(() -> removeEmitter(userId, emitter));
+        emitter.onError((e) -> removeEmitter(userId, emitter));
 
         try {
             // Nginx and proxy servers can close empty connection - INIT event fix
-            emitter.send(SseEmitter.event().name("INIT").data("Connected to " + workspaceId));
+            emitter.send(SseEmitter.event().name("INIT").data("Connected user: " + userId));
         } catch (IOException e) {
-            removeEmitter(workspaceId, emitter);
+            removeEmitter(userId, emitter);
         }
 
         return emitter;
@@ -40,10 +40,10 @@ public class WorkspaceSseService {
 
     @Scheduled(fixedRate = 15000)
     public void sendKeepAlivePing() {
-        emitters.forEach((workspaceId, workspaceEmitters) -> {
+        emitters.forEach((userId, userEmitters) -> {
             List<SseEmitter> deadEmitters = new ArrayList<>();
 
-            workspaceEmitters.forEach(emitter -> {
+            userEmitters.forEach(emitter -> {
                 try {
                     emitter.send(SseEmitter.event().comment("keep-alive"));
                 } catch (Exception e) {
@@ -51,42 +51,44 @@ public class WorkspaceSseService {
                 }
             });
 
-            workspaceEmitters.removeAll(deadEmitters);
-            if (workspaceEmitters.isEmpty()) {
-                emitters.remove(workspaceId);
+            userEmitters.removeAll(deadEmitters);
+            if (userEmitters.isEmpty()) {
+                emitters.remove(userId);
             }
         });
     }
 
-    public void sendFatEvent(UUID workspaceId, String eventName, Object payload) {
-        CopyOnWriteArrayList<SseEmitter> workspaceEmitters = emitters.get(workspaceId);
-        if (workspaceEmitters != null) {
-            for (SseEmitter emitter : workspaceEmitters) {
-                try {
-                    emitter.send(SseEmitter.event().name(eventName).data(payload));
-                } catch (IOException e) {
-                    emitter.completeWithError(e);
-                    removeEmitter(workspaceId, emitter);
-                }
-            }
-        }
-    }
+    // Wrapper for frontend to identify workspace source of event
+    private record SsePayload(UUID workspaceId, Object data) {}
 
-    public void sendFatEventToWorkspaces(List<UUID> workspaceIds, String eventName, Object payload) {
-        if (workspaceIds == null || workspaceIds.isEmpty()) {
+    public void sendFatEventToUsers(List<UUID> userIds, UUID workspaceId, String eventName, Object payload) {
+        if (userIds == null || userIds.isEmpty()) {
             return;
         }
-        workspaceIds.parallelStream().forEach(workspaceId ->
-                sendFatEvent(workspaceId, eventName, payload)
-        );
+
+        SsePayload ssePayload = new SsePayload(workspaceId, payload);
+
+        userIds.forEach(userId -> {
+            CopyOnWriteArrayList<SseEmitter> userEmitters = emitters.get(userId);
+            if (userEmitters != null) {
+                for (SseEmitter emitter : userEmitters) {
+                    try {
+                        emitter.send(SseEmitter.event().name(eventName).data(ssePayload));
+                    } catch (IOException e) {
+                        emitter.completeWithError(e);
+                        removeEmitter(userId, emitter);
+                    }
+                }
+            }
+        });
     }
 
-    private void removeEmitter(UUID workspaceId, SseEmitter emitter) {
-        CopyOnWriteArrayList<SseEmitter> workspaceEmitters = emitters.get(workspaceId);
-        if (workspaceEmitters != null) {
-            workspaceEmitters.remove(emitter);
-            if (workspaceEmitters.isEmpty()) {
-                emitters.remove(workspaceId);
+    private void removeEmitter(UUID userId, SseEmitter emitter) {
+        CopyOnWriteArrayList<SseEmitter> userEmitters = emitters.get(userId);
+        if (userEmitters != null) {
+            userEmitters.remove(emitter);
+            if (userEmitters.isEmpty()) {
+                emitters.remove(userId);
             }
         }
     }
