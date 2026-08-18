@@ -1,8 +1,8 @@
-import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { workspaceService } from '@/services/workspaceService';
-import type {WorkspaceValues} from "@/lib/validations/workspace-schema.ts";
-import {useAuthStore} from "@/store/authStore.ts";
-import {taskKeys} from "@/hooks/use-tasks.ts";
+import type { WorkspaceValues } from "@/lib/validations/workspace-schema.ts";
+import { useAuthStore } from "@/store/authStore.ts";
+import { taskKeys } from "@/hooks/use-tasks.ts";
 
 export const WORKSPACES_QUERY_KEY = ['workspaces'];
 
@@ -25,9 +25,11 @@ export function useWorkspace(id: string | undefined) {
 
 export function useCreateWorkspace() {
     const queryClient = useQueryClient();
+    const { user } = useAuthStore();
     return useMutation({
         mutationFn: (values: WorkspaceValues) => workspaceService.createWorkspace(values),
         onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, user?.id] });
             queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
         },
     });
@@ -35,10 +37,12 @@ export function useCreateWorkspace() {
 
 export function useUpdateWorkspace(workspaceId: string) {
     const queryClient = useQueryClient();
+    const { user } = useAuthStore();
     return useMutation({
         mutationFn: (data: WorkspaceValues) => workspaceService.updateWorkspace(workspaceId, data),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId] });
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, user?.id] });
         }
     });
 }
@@ -53,10 +57,12 @@ export function useWorkspaceMembers(workspaceId: string | undefined) {
 
 export function useAddMembers(workspaceId: string) {
     const queryClient = useQueryClient();
+    const { user } = useAuthStore();
     return useMutation({
         mutationFn: (emails: string[]) => workspaceService.addMembers(workspaceId, emails),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'members'] });
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, user?.id] });
         }
     });
 }
@@ -69,9 +75,10 @@ export function useRemoveMembers(workspaceId: string) {
         mutationFn: (emails: string[]) => workspaceService.removeMembers(workspaceId, emails),
         onSuccess: (_, emailsRemoved) => {
             queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'members'] });
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, user?.id] });
             if (user?.email && emailsRemoved.includes(user.email)) {
-                queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, user.id] });
                 queryClient.removeQueries({ queryKey: taskKeys.list(workspaceId) });
+                queryClient.removeQueries({ queryKey: ['workspace', workspaceId] });
             }
         }
     });
@@ -98,6 +105,7 @@ export function useDeleteWorkspace() {
         mutationFn: (id: string) => workspaceService.deleteWorkspace(id),
         onSuccess: (_, workspaceId) => {
             queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, user?.id] });
+            queryClient.removeQueries({ queryKey: ['workspace', workspaceId] });
             queryClient.removeQueries({ queryKey: taskKeys.list(workspaceId) });
         }
     });

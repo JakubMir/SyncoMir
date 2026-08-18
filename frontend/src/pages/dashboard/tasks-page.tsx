@@ -9,16 +9,15 @@ import {taskSchema, type TaskValues} from "@/lib/validations/task-schema.ts";
 import {Button} from "@/components/ui/button";
 import InputField from "@/components/auth/input-field";
 import TaskItem from "@/components/task/task-item";
-import {cn} from "@/lib/utils";
+import {cn, isValidUuid} from "@/lib/utils";
 import AssigneePicker from "@/components/task/assignee-picker.tsx";
 import DatePicker from "@/components/task/date-picker.tsx";
-import {useWorkspaceRealtimeSync} from "@/hooks/use-workspace-realtime-sync.ts";
+import WorkspaceErrorState from "@/components/workspace/workspace-error-state.tsx";
 
 export default function TasksPage() {
     const {workspaceId} = useParams<{ workspaceId: string }>();
     const safeWorkspaceId = workspaceId ?? "";
-
-    useWorkspaceRealtimeSync(safeWorkspaceId);
+    const isValidId = isValidUuid(safeWorkspaceId);
 
     const {data: tasksResponse, isLoading: isTasksLoading, isError} = useTasks(safeWorkspaceId);
     const createMutation = useCreateTask(safeWorkspaceId);
@@ -43,9 +42,8 @@ export default function TasksPage() {
         </div>);
     }
 
-    if (!workspaceId) {
-        return <div className="flex justify-center items-center min-h-[60vh] text-sm text-muted-foreground">Workspace
-            not found.</div>;
+    if (!isValidId || isError) {
+        return <WorkspaceErrorState />;
     }
 
     const collapseForm = () => {

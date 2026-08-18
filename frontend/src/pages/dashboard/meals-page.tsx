@@ -10,15 +10,15 @@ import {DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, useSensor,
 import DroppableDayRow from "@/components/meal/droppable-day-row";
 import MealPlanDialog from "@/components/meal/meal-plan-dialog";
 import {useCreateMealPlans, useDeleteMealPlan, useMealPlans, useUpdateMealPlan} from "@/hooks/use-meals";
-import {useWorkspaceRealtimeSync} from "@/hooks/use-workspace-realtime-sync";
 import type {MealPlanFormValues} from "@/lib/validations/meal-plan-schema";
 import type {MealPlan} from "@/types";
+import WorkspaceErrorState from "@/components/workspace/workspace-error-state.tsx";
+import {isValidUuid} from "@/lib/utils.ts";
 
 export default function MealsPage() {
     const {workspaceId} = useParams<{ workspaceId: string }>();
     const safeWorkspaceId = workspaceId ?? "";
-
-    useWorkspaceRealtimeSync(safeWorkspaceId);
+    const isValidId = isValidUuid(safeWorkspaceId);
 
     const [currentDate, setCurrentDate] = useState(new Date());
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -32,7 +32,7 @@ export default function MealsPage() {
     const fromStr = format(weekStart, "yyyy-MM-dd");
     const toStr = format(addDays(weekStart, 6), "yyyy-MM-dd");
 
-    const {data: rawMeals = [], isLoading} = useMealPlans(safeWorkspaceId, fromStr, toStr);
+    const {data: rawMeals = [], isLoading, isError} = useMealPlans(safeWorkspaceId, fromStr, toStr);
     const createMutation = useCreateMealPlans(safeWorkspaceId);
     const updateMealPlanMutation = useUpdateMealPlan(safeWorkspaceId);
     const deleteMutation = useDeleteMealPlan(safeWorkspaceId);
@@ -107,6 +107,10 @@ export default function MealsPage() {
         </div>);
     }
 
+    if (!isValidId || isError) {
+        return <WorkspaceErrorState />;
+    }
+
     return (<DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <div className="max-w-5xl mx-auto space-y-6 w-full">
             <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -116,7 +120,7 @@ export default function MealsPage() {
                         {format(weekStart, "MMM d")} – {format(addDays(weekStart, 6), "MMM d, yyyy")}
                     </p>
                 </div>
-                    
+
                 <nav aria-label="Calendar navigation"
                      className="flex items-center gap-1 bg-card border rounded-lg p-1 shadow-sm w-fit">
                     <Button variant="ghost" size="icon-sm" onClick={prevWeek} disabled={isPrevDisabled}>

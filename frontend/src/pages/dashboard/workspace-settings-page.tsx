@@ -6,12 +6,16 @@ import {Loader2} from "lucide-react";
 import WorkspaceSettingsGeneral from "@/components/workspace/workspace-settings-general.tsx";
 import WorkspaceDangerZone from "@/components/workspace/workspace-danger-zone.tsx";
 import WorkspaceSettingsMembers from "@/components/workspace/workspace-settings-members.tsx";
+import {isValidUuid} from "@/lib/utils.ts";
+import WorkspaceErrorState from "@/components/workspace/workspace-error-state.tsx";
 
 function WorkspaceSettingsPage() {
     const { workspaceId } = useParams<{ workspaceId: string }>();
+    const safeWorkspaceId = workspaceId ?? "";
+    const isValidId = isValidUuid(safeWorkspaceId);
     const currentUser = useAuthStore((state) => state.user);
 
-    const { data: workspace, isLoading } = useWorkspace(workspaceId);
+    const { data: workspace, isLoading, isError } = useWorkspace(workspaceId);
 
     if (isLoading) {
         return (
@@ -21,8 +25,8 @@ function WorkspaceSettingsPage() {
         );
     }
 
-    if (!workspace) {
-        return <div className="flex justify-center items-center">Workspace not found.</div>;
+    if (!workspace || isError || !isValidId) {
+        return <WorkspaceErrorState />;
     }
 
     const isOwner = workspace.ownerId === currentUser?.id;

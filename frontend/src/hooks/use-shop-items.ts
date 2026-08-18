@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { shopItemService } from '../services/shopItemService';
 import type {ShopItem, ShopItemRequest, TaskResponse} from "@/types";
+import {isValidUuid} from "@/lib/utils.ts";
 
 export const shopItemKeys = {
     list: (workspaceId: string) => ['workspace', workspaceId, 'shop-items'] as const,
@@ -10,7 +11,7 @@ export function useShopItems(workspaceId: string) {
     return useQuery({
         queryKey: shopItemKeys.list(workspaceId),
         queryFn: () => shopItemService.getItems(workspaceId),
-        enabled: !!workspaceId,
+        enabled: isValidUuid(workspaceId),
     });
 }
 

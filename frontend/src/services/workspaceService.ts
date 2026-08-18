@@ -8,7 +8,7 @@ import type {WorkspaceMemberResponse} from "@/types/api/workspace/WorkspaceMembe
 
 export const workspaceService = {
     createWorkspace: async(workspace: CreateWorkspaceRequest): Promise<Workspace> => {
-        const response = await api.post<ObjectResponse<Workspace>>('workspaces/create', workspace);
+        const response = await api.post<ObjectResponse<Workspace>>('/workspaces/create', workspace);
         return response.data.data;
     },
 
@@ -45,6 +45,6 @@ export const workspaceService = {
     },
 
     deleteWorkspace: async(id: string) => {
-        await api.delete(`workspaces/${id}`)
+        await api.delete(`/workspaces/${id}`)
     }
 }

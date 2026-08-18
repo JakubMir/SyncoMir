@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { taskService } from '@/services/taskService';
 import type {TaskRequest, TaskResponse} from "@/types";
+import {isValidUuid} from "@/lib/utils.ts";
 
 export const taskKeys = {
     all: ['tasks'] as const,
@@ -29,7 +30,7 @@ export function useTasks(workspaceId: string | undefined) {
     return useQuery({
         queryKey: taskKeys.list(workspaceId!),
         queryFn: () => taskService.getWorkspaceTasks(workspaceId!),
-        enabled: !!workspaceId,
+        enabled: isValidUuid(workspaceId),
         staleTime: Infinity,
         select: (data) => [...data].sort(sortTasks)
     });

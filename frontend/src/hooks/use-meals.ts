@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { mealService } from '@/services/mealService';
 import type { MealPlanFormValues } from "@/lib/validations/meal-plan-schema";
+import {isValidUuid} from "@/lib/utils.ts";
 
 export const mealKeys = {
     all: ['meals'] as const,
@@ -14,7 +15,7 @@ export function useMealPlans(workspaceId: string, fromDate: string, toDate: stri
     return useQuery({
         queryKey: mealKeys.listRange(workspaceId, fromDate, toDate),
         queryFn: () => mealService.getMealPlans(workspaceId, fromDate, toDate),
-        enabled: !!workspaceId && !!fromDate && !!toDate,
+        enabled: isValidUuid(workspaceId) && !!fromDate && !!toDate,
     });
 }
 

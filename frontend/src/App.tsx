@@ -19,6 +19,7 @@ import ShopItemsPage from "@/pages/dashboard/shop-items-page.tsx";
 import MealsPage from "@/pages/dashboard/meals-page.tsx";
 import RecipesPage from "@/pages/dashboard/recipes-page.tsx";
 import RecipeEditorPage from "@/pages/dashboard/recipe-editor-page.tsx";
+import WorkspaceGuard from "@/components/workspace/workspace-guard.tsx";
 
 const PublicLayout = () => (<>
     <Navbar/>
@@ -55,15 +56,18 @@ function App() {
                             <Route element={<ProtectedRoute/>}>
                                 <Route element={<ProtectedDashboardLayout/>}>
                                     <Route path={ROUTES.DASHBOARD} element={<OverviewPage/>} />
-                                    {/* TODO WS OVERVIEW PAGE*/}
-                                    <Route path={ROUTES.WORKSPACE_OVERVIEW} element={<Navigate to="tasks" replace />} />
-                                    <Route path={ROUTES.WORKSPACE_SETTINGS} element={<WorkspaceSettingsPage/>} />
-                                    <Route path={ROUTES.WORKSPACE_TASKS} element={<TasksPage/>} />
-                                    <Route path={ROUTES.WORKSPACE_SHOP_ITEMS} element={<ShopItemsPage/>} />
-                                    <Route path={ROUTES.WORKSPACE_MEALS} element={<MealsPage/>} />
                                     <Route path={ROUTES.RECIPES} element={<RecipesPage />} />
                                     <Route path={ROUTES.RECIPES_NEW} element={<RecipeEditorPage />} />
                                     <Route path={ROUTES.RECIPES_EDIT} element={<RecipeEditorPage />} />
+
+                                    {/* TODO WS OVERVIEW PAGE*/}
+                                    <Route element={<WorkspaceGuard/>}>
+                                        <Route path={ROUTES.WORKSPACE_OVERVIEW} element={<Navigate to="tasks" replace />} />
+                                        <Route path={ROUTES.WORKSPACE_SETTINGS} element={<WorkspaceSettingsPage/>} />
+                                        <Route path={ROUTES.WORKSPACE_TASKS} element={<TasksPage/>} />
+                                        <Route path={ROUTES.WORKSPACE_SHOP_ITEMS} element={<ShopItemsPage/>} />
+                                        <Route path={ROUTES.WORKSPACE_MEALS} element={<MealsPage/>} />
+                                    </Route>
                                 </Route>
                             </Route>
                         </Routes>
