@@ -58,12 +58,6 @@ function AppSidebar() {
 
     const filteredWorkspaces = workspaces.filter(item => item.name.toLowerCase().includes(searchQuery.toLowerCase()));
 
-    for (let i = 0; i < 30; i++) {
-        filteredWorkspaces.push({
-            color: "RED", icon: "HAMMER", createdAt: "", id: `${i}`, name: `WS ${i + 1}`, ownerId: "", userIds: []
-        })
-    }
-
     const match = location.pathname.match(/\/workspace\/([^/]+)(?:\/([^/]+))?/);
     const activeWorkspaceId = match ? match[1] : null;
     const defaultWsId = activeWorkspaceId || (workspaces.length > 0 ? workspaces[0].id : "");

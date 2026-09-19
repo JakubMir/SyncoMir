@@ -5,6 +5,7 @@ import type {ArrayResponse} from "@/types/api/ArrayResponse.ts";
 import type {ObjectResponse} from "@/types/api/ObjectResponse.ts";
 import type {WorkspaceValues} from "@/lib/validations/workspace-schema.ts";
 import type {WorkspaceMemberResponse} from "@/types/api/workspace/WorkspaceMemberResponse.ts";
+import type {WorkspaceOverviewResponse} from "@/types/api/workspace/WorkspaceOverviewResponse.ts";
 
 export const workspaceService = {
     createWorkspace: async(workspace: CreateWorkspaceRequest): Promise<Workspace> => {
@@ -19,6 +20,14 @@ export const workspaceService = {
 
     getWorkspace: async(id: string): Promise<Workspace> => {
         const response = await api.get<ObjectResponse<Workspace>>(`workspaces/${id}`);
+        return response.data.data;
+    },
+
+    getOverview: async (workspaceId: string, clientDate: string): Promise<WorkspaceOverviewResponse> => {
+        const response = await api.get<ObjectResponse<WorkspaceOverviewResponse>>(
+            `/workspaces/${workspaceId}/overview`,
+            { params: { clientDate } }
+        );
         return response.data.data;
     },
 

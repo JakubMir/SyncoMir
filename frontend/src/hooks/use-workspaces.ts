@@ -3,8 +3,14 @@ import { workspaceService } from '@/services/workspaceService';
 import type { WorkspaceValues } from "@/lib/validations/workspace-schema.ts";
 import { useAuthStore } from "@/store/authStore.ts";
 import { taskKeys } from "@/hooks/use-tasks.ts";
+import { isValidUuid } from "@/lib/utils";
+import {format} from "date-fns";
 
 export const WORKSPACES_QUERY_KEY = ['workspaces'];
+
+export const overviewKeys = {
+    detail: (workspaceId: string) => [...WORKSPACES_QUERY_KEY, workspaceId, 'overview'] as const,
+};
 
 export function useWorkspaces() {
     const { user } = useAuthStore();
@@ -20,6 +26,17 @@ export function useWorkspace(id: string | undefined) {
         queryKey: [...WORKSPACES_QUERY_KEY, id],
         queryFn: () => workspaceService.getWorkspace(id!),
         enabled: !!id,
+    });
+}
+
+export function useWorkspaceOverview(workspaceId: string | undefined) {
+    return useQuery({
+        queryKey: overviewKeys.detail(workspaceId!),
+        queryFn: () => {
+            const clientDate = format(new Date(), "yyyy-MM-dd");
+            return workspaceService.getOverview(workspaceId!, clientDate);
+        },
+        enabled: isValidUuid(workspaceId),
     });
 }
 

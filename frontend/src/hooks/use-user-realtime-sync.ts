@@ -29,12 +29,14 @@ export function useUserRealtimeSync() {
             await queryClient.cancelQueries({ queryKey: taskKeys.list(evictedWorkspaceId) });
             await queryClient.cancelQueries({ queryKey: shopItemKeys.list(evictedWorkspaceId) });
             await queryClient.cancelQueries({ queryKey: mealKeys.list(evictedWorkspaceId) });
+            await queryClient.cancelQueries({ queryKey: [...WORKSPACES_QUERY_KEY, evictedWorkspaceId, 'overview'] });
 
             // Clear cache
             queryClient.removeQueries({ queryKey: ['workspace', evictedWorkspaceId] });
             queryClient.removeQueries({ queryKey: taskKeys.list(evictedWorkspaceId) });
             queryClient.removeQueries({ queryKey: shopItemKeys.list(evictedWorkspaceId) });
             queryClient.removeQueries({ queryKey: mealKeys.list(evictedWorkspaceId) });
+            queryClient.removeQueries({ queryKey: [...WORKSPACES_QUERY_KEY, evictedWorkspaceId, 'overview'] });
 
             // Invalidate only global list of workspaces (for sidebar etc.)
             queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
@@ -43,6 +45,10 @@ export function useUserRealtimeSync() {
             if (window.location.pathname.includes(`/workspace/${evictedWorkspaceId}`)) {
                 navigate(ROUTES.DASHBOARD, { replace: true });
             }
+        };
+
+        const invalidateOverview = (wsId: string) => {
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, wsId, 'overview'] });
         };
 
         const connectSse = async () => {
@@ -95,6 +101,11 @@ export function useUserRealtimeSync() {
                         const removedIds = Array.isArray(rawPayload) ? rawPayload : [rawPayload];
                         const removedSet = new Set(removedIds);
 
+                        if (user?.id && removedSet.has(user.id)) {
+                            handleWorkspaceEviction(workspaceId);
+                            return;
+                        }
+
                         queryClient.setQueryData<WorkspaceMemberResponse[]>(
                             [...WORKSPACES_QUERY_KEY, workspaceId, 'members'],
                             (oldMembers) => oldMembers ? oldMembers.filter(m => !removedSet.has(m.id)) : oldMembers
@@ -113,9 +124,7 @@ export function useUserRealtimeSync() {
                             }
                         );
 
-                        if (user?.id && removedSet.has(user.id)) {
-                            handleWorkspaceEviction(workspaceId);
-                        }
+                        invalidateOverview(workspaceId);
                     }
 
                     if (event.event === 'WORKSPACE_OWNER_CHANGED') {
@@ -139,6 +148,7 @@ export function useUserRealtimeSync() {
                                 return [...oldTasks, newTask];
                             }
                         );
+                        invalidateOverview(workspaceId);
                     }
 
                     if (event.event === 'TASK_UPDATED') {
@@ -147,6 +157,7 @@ export function useUserRealtimeSync() {
                             taskKeys.list(workspaceId),
                             (oldTasks) => oldTasks ? oldTasks.map(t => t.id === updatedTask.id ? updatedTask : t) : oldTasks
                         );
+                        invalidateOverview(workspaceId);
                     }
 
                     if (event.event === 'TASK_DELETED') {
@@ -155,6 +166,7 @@ export function useUserRealtimeSync() {
                             taskKeys.list(workspaceId),
                             (oldTasks) => oldTasks ? oldTasks.filter(t => t.id !== deletedTask.id) : oldTasks
                         );
+                        invalidateOverview(workspaceId);
                     }
 
                     if (event.event === 'TASKS_BULK_DELETED') {
@@ -163,6 +175,7 @@ export function useUserRealtimeSync() {
                             taskKeys.list(workspaceId),
                             (oldTasks) => oldTasks ? oldTasks.filter(t => !deletedIds.includes(t.id)) : oldTasks
                         );
+                        invalidateOverview(workspaceId);
                     }
 
                     // SHOPPING ITEMS
@@ -177,6 +190,7 @@ export function useUserRealtimeSync() {
                                 return [...oldItems, newItem];
                             }
                         );
+                        invalidateOverview(workspaceId);
                     }
 
                     if (event.event === 'SHOP_ITEMS_BULK_CREATED') {
@@ -190,6 +204,7 @@ export function useUserRealtimeSync() {
                                 return [...oldItems, ...filteredNew].sort((a, b) => a.position - b.position);
                             }
                         );
+                        invalidateOverview(workspaceId);
                     }
 
                     if (event.event === 'SHOP_ITEM_UPDATED') {
@@ -202,6 +217,7 @@ export function useUserRealtimeSync() {
                                     .sort((a, b) => a.position - b.position);
                             }
                         );
+                        invalidateOverview(workspaceId);
                     }
 
                     if (event.event === 'SHOP_ITEM_DELETED') {
@@ -210,6 +226,7 @@ export function useUserRealtimeSync() {
                             shopItemKeys.list(workspaceId),
                             (oldItems) => oldItems ? oldItems.filter(i => i.id !== deletedItem.id) : oldItems
                         );
+                        invalidateOverview(workspaceId);
                     }
 
                     if (event.event === 'SHOP_ITEMS_BULK_DELETED') {
@@ -218,6 +235,7 @@ export function useUserRealtimeSync() {
                             shopItemKeys.list(workspaceId),
                             (oldItems) => oldItems ? oldItems.filter(t => !deletedIds.includes(t.id)) : oldItems
                         );
+                        invalidateOverview(workspaceId);
                     }
 
                     // MEAL PLANS
@@ -230,6 +248,7 @@ export function useUserRealtimeSync() {
                         event.event === 'RECIPE_UPDATED'
                     ) {
                         queryClient.invalidateQueries({ queryKey: mealKeys.list(workspaceId) });
+                        invalidateOverview(workspaceId);
                     }
                 },
                 onerror(err) {
