@@ -138,11 +138,11 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                     <>
                         {isOwner && (
                             <form onSubmit={handleInviteSubmit} className="flex flex-col gap-3 w-full mb-5">
-                                <div className="flex gap-2 w-full">
+                                <div className="flex gap-2 w-full flex-col sm:flex-row">
                                     <div className="flex-1 space-y-1">
                                         <Input
                                             type="text"
-                                            placeholder="colleague@example.com (Press Enter or Space)"
+                                            placeholder="colleague@example.com"
                                             value={inputValue}
                                             onChange={(e) => {
                                                 setInputValue(e.target.value);
@@ -159,7 +159,7 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                                     <Button
                                         type="submit"
                                         disabled={addMembersMutation.isPending || (emailsToInvite.length === 0 && !inputValue.trim())}
-                                        className="primary-btn-text h-9 px-8"
+                                        className="primary-btn-text h-9 px-8 mt-2 sm:mt-0"
                                     >
                                         {addMembersMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                                         Invite
@@ -217,8 +217,8 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                                             </Badge>
                                             {isOwner && workspace.ownerId !== member.id && (<DropdownMenu>
                                                     <DropdownMenuTrigger
-                                                        className="flex items-center justify-center h-7 w-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg ">
-                                                        <EllipsisVertical className="h-5 w-5"/>
+                                                        className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg ">
+                                                        <EllipsisVertical className="size-4"/>
                                                     </DropdownMenuTrigger>
 
                                                     <DropdownMenuContent className="w-auto">

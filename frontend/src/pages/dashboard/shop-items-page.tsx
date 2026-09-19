@@ -18,6 +18,8 @@ import InputField from "@/components/auth/input-field";
 import ShopItem from "@/components/shop-item/shop-item";
 import {cn, isValidUuid} from "@/lib/utils";
 import WorkspaceErrorState from "@/components/workspace/workspace-error-state.tsx";
+import {getPageTitle} from "@/config/routes.ts";
+import {PageHeader} from "@/components/layout/page-header.tsx";
 
 
 export default function ShopItemsPage() {
@@ -97,12 +99,12 @@ export default function ShopItemsPage() {
     const isPending = isSubmitting || createMutation.isPending;
 
     return (<div className="max-w-3xl mx-auto space-y-4 w-full">
-        <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Shopping List</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-                {activeItems.length} to buy &middot; {boughtItems.length} bought
-            </p>
-        </div>
+        <PageHeader
+            title={getPageTitle()}
+            description={
+                <>{activeItems.length} to buy &middot; {boughtItems.length} bought</>
+            }
+        />
 
         <div className="bg-card border rounded-xl shadow-sm overflow-hidden transition-all duration-200">
             {!isCreating ? (<Button
@@ -135,13 +137,13 @@ export default function ShopItemsPage() {
                     />
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/50">
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/50 grid grid-cols-2 sm:flex sm:flex-row">
                     <Button type="button" variant="ghost" size="sm" onClick={collapseForm}
-                            className="h-8 text-xs">
+                            className="h-8 text-xs w-full sm:w-auto mobile-outline">
                         Cancel
                     </Button>
                     <Button type="submit" disabled={isPending} size="sm"
-                            className="h-8 px-4 text-xs primary-btn-text">
+                            className="h-8 px-4 text-xs primary-btn-text w-full sm:w-auto">
                         {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin mr-2"/>}
                         Add item
                     </Button>

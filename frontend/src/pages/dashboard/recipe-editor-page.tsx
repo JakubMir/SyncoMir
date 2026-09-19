@@ -184,13 +184,13 @@ function RecipeEditorPage() {
                             </div>
                         </div>
 
-                        <div className="flex justify-end gap-3 pt-4 border-t border-border/50">
+                        <div className="flex justify-end gap-3 pt-4 border-t border-border/50 grid grid-cols-2 sm:flex sm:flex-row">
                             <Button
                                 type="button"
                                 variant="ghost"
                                 onClick={() => navigate(ROUTES.RECIPES)}
                                 disabled={isSubmitting}
-                                className="cursor-pointer"
+                                className="cursor-pointer mobile-outline"
                             >
                                 Cancel
                             </Button>

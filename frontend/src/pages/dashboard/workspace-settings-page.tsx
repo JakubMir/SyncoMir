@@ -8,6 +8,8 @@ import WorkspaceDangerZone from "@/components/workspace/workspace-danger-zone.ts
 import WorkspaceSettingsMembers from "@/components/workspace/workspace-settings-members.tsx";
 import {isValidUuid} from "@/lib/utils.ts";
 import WorkspaceErrorState from "@/components/workspace/workspace-error-state.tsx";
+import {PageHeader} from "@/components/layout/page-header.tsx";
+import {getPageTitle} from "@/config/routes.ts";
 
 function WorkspaceSettingsPage() {
     const { workspaceId } = useParams<{ workspaceId: string }>();
@@ -33,13 +35,15 @@ function WorkspaceSettingsPage() {
 
     return (
         <div className="max-w-3xl mx-auto space-y-4 w-full">
-            <div>
-                <h2 className="text-3xl font-bold tracking-tight truncate">{workspace.name}</h2>
-                <p className="text-muted-foreground">Manage your workspace settings and members</p>
-            </div>
+            <PageHeader
+                title={getPageTitle()}
+                description={
+                    <>Manage your workspace settings and members</>
+                }
+            />
 
             <Tabs defaultValue="general" className="w-full">
-                <TabsList variant='line' className="grid w-full grid-cols-2 max-w-100">
+                <TabsList variant='line' className="grid w-full grid-cols-2 lg:max-w-100">
                     <TabsTrigger value="general">General</TabsTrigger>
                     <TabsTrigger value="members">Members</TabsTrigger>
                 </TabsList>

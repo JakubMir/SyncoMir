@@ -75,7 +75,7 @@ function WorkspaceSettingsGeneral({workspace, isOwner}: {workspace: Workspace, i
 
                     <div className="space-y-2">
                         <Label className="text-sm">Color</Label>
-                        <div className="flex flex-wrap gap-3">
+                        <div className="flex flex-wrap gap-2 sm:gap-3">
                             {(Object.entries(WORKSPACE_COLORS) as [WorkspaceColorKey, string][]).map(([key, color]) => (
                                 <WorkspaceColorButton key={key} disabled={!isOwner} color={color}
                                                       selected={selectedColor === key}
@@ -85,7 +85,7 @@ function WorkspaceSettingsGeneral({workspace, isOwner}: {workspace: Workspace, i
                         </div>
                     </div>
 
-                    <Button type="submit" disabled={!isOwner || updateMutation.isPending} className="primary-btn-text">
+                    <Button type="submit" disabled={!isOwner || updateMutation.isPending} className="primary-btn-text w-full sm:w-auto">
                         {updateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                         Save changes
                     </Button>

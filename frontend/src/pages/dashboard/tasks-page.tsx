@@ -13,6 +13,8 @@ import {cn, isValidUuid} from "@/lib/utils";
 import AssigneePicker from "@/components/task/assignee-picker.tsx";
 import DatePicker from "@/components/task/date-picker.tsx";
 import WorkspaceErrorState from "@/components/workspace/workspace-error-state.tsx";
+import {getPageTitle} from "@/config/routes.ts";
+import {PageHeader} from "@/components/layout/page-header.tsx";
 
 export default function TasksPage() {
     const {workspaceId} = useParams<{ workspaceId: string }>();
@@ -71,13 +73,12 @@ export default function TasksPage() {
     const isPending = isSubmitting || createMutation.isPending;
 
     return (<div className="max-w-3xl mx-auto space-y-4 w-full">
-
-        <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Tasks</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-                {activeTasks.length} open &middot; {completedTasks.length} completed
-            </p>
-        </div>
+        <PageHeader
+            title={getPageTitle()}
+            description={
+                <>{activeTasks.length} open &middot; {completedTasks.length} completed</>
+            }
+        />
 
         <div className="bg-card border rounded-xl shadow-sm overflow-hidden transition-all duration-200">
             {!isCreating ? (<Button
@@ -110,8 +111,8 @@ export default function TasksPage() {
                 </div>
 
                 <div
-                    className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-border/50">
-                    <div className="flex items-center gap-2">
+                    className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-4 border-t border-border/50">
+                    <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto shrink-0">
                         <AssigneePicker
                             workspaceId={safeWorkspaceId}
                             value={selectedAssigneeId || null}
@@ -123,9 +124,9 @@ export default function TasksPage() {
                         />
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto shrink-0">
                         <Button type="button" variant="ghost" size="sm" onClick={collapseForm}
-                                className="h-8 text-xs">Cancel</Button>
+                                className="h-8 text-xs mobile-outline">Cancel</Button>
                         <Button type="submit" disabled={isPending} size="sm"
                                 className="h-8 px-4 text-xs primary-btn-text">
                             {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin mr-2"/>}

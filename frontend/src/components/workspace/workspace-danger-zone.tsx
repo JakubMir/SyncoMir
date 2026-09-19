@@ -41,7 +41,7 @@ function WorkspaceDangerZone({workspace, isOwner}: {workspace: Workspace, isOwne
                 <CardTitle className="text-destructive">Danger Zone</CardTitle>
                 <CardDescription>Irreversible and destructive actions.</CardDescription>
             </CardHeader>
-            <CardContent className="flex justify-between items-center">
+            <CardContent className="flex justify-between sm:items-center flex-col sm:flex-row">
                 <div>
                     <h4 className="font-medium text-sm">
                         {isOwner ? "Delete Workspace" : "Leave Workspace"}
@@ -56,7 +56,7 @@ function WorkspaceDangerZone({workspace, isOwner}: {workspace: Workspace, isOwne
                 {isOwner ? (
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
-                            <Button variant="destructive" disabled={deleteMutation.isPending}>
+                            <Button variant="destructive" disabled={deleteMutation.isPending} className="w-full sm:w-auto mt-4 sm:mt-0">
                                 {deleteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Trash2 className="w-4 h-4 mr-2" />}
                                 Delete Workspace
                             </Button>

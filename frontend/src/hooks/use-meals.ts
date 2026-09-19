@@ -40,30 +40,6 @@ export function useUpdateMealPlan(workspaceId: string) {
     });
 }
 
-/*export function useUpdateMealDate(workspaceId: string) {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: ({ mealId, newDate }: { mealId: string; newDate: string }) =>
-            mealService.updateMealDate(workspaceId, mealId, newDate),
-        onMutate: async ({ mealId, newDate }) => {
-            await queryClient.cancelQueries({ queryKey: mealKeys.list(workspaceId) });
-
-            // Optimistic update for the workspace
-            queryClient.setQueriesData<{pages: any, pageParams: any} | MealPlanResponse[]>(
-                { queryKey: mealKeys.list(workspaceId) },
-                (old) => {
-                    if (!Array.isArray(old)) return old;
-                    return old.map(meal => meal.id === mealId ? { ...meal, date: newDate } : meal);
-                }
-            );
-        },
-        onSettled: () => {
-            // Resync with backend just to be sure lol
-            queryClient.invalidateQueries({ queryKey: mealKeys.list(workspaceId) });
-        }
-    });
-}*/
-
 export function useDeleteMealPlan(workspaceId: string) {
     const queryClient = useQueryClient();
     return useMutation({

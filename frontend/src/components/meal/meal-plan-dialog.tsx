@@ -180,17 +180,6 @@ function MealPlanDialog({mode, open, onOpenChange, initialDate, initialValues, o
                                 onSelect={handleSingleSelect}
                             />
                         )}
-                            {/*<Calendar
-                                mode={mode === "create" ? "range" : "single"}
-                                fixedWeeks
-                                weekStartsOn={1}
-                                startMonth={startOfToday()}
-                                endMonth={addDays(startOfToday(), 90)}
-                                selected={selectedRange}
-                                onSelect={handleRangeSelect}
-                                disabled={mode === "create" ? { before: startOfToday() } : undefined}
-                                className="bigger-calendar bg-background/20 border w-full pointer-events-auto rounded-xl"
-                            />*/}
                             {errors.dates && (
                                 <p className="text-sm text-destructive font-medium mt-1 pl-1">{errors.dates.message}</p>)}
                             {errors.customName && (

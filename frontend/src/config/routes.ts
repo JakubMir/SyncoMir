@@ -1,3 +1,5 @@
+import {matchPath} from "react-router-dom";
+
 export const ROUTES = {
     COMING_SOON: '/coming',
     HOME: '/',
@@ -26,16 +28,23 @@ export const buildRoute = {
     recipeEdit: (recipeId: string) => `/recipes/${recipeId}/edit`,
 };
 
+const ROUTE_TITLES = [
+    { path: ROUTES.WORKSPACE_SETTINGS, title: "Workspace Settings" },
+    { path: ROUTES.WORKSPACE_TASKS, title: "Tasks" },
+    { path: ROUTES.WORKSPACE_SHOP_ITEMS, title: "Shopping List" },
+    { path: ROUTES.WORKSPACE_MEALS, title: "Meal Plan" },
+    { path: ROUTES.WORKSPACE_OVERVIEW, title: "Overview" },
+    { path: ROUTES.RECIPES_EDIT, title: "Edit Recipe" },
+    { path: ROUTES.RECIPES_NEW, title: "New Recipe" },
+    { path: ROUTES.RECIPES, title: "Recipes" },
+    { path: ROUTES.COMING_SOON, title: "Coming Soon" },
+];
+
 export const getPageTitle = () => {
-    const pathname = location.pathname;
-
-    if (pathname.includes('/settings')) return "Workspace Settings";
-    if (pathname.includes('/tasks')) return "Tasks";
-    if (pathname.includes('/shop-items')) return "Shop Items";
-    if (pathname.includes('/meals')) return "Meal plan";
-    if (pathname === ROUTES.RECIPES) return "Recipes";
-    if (pathname === ROUTES.DASHBOARD) return "Overview - All";
-    if (pathname === ROUTES.COMING_SOON) return "Coming Soon";
-
+    for (const route of ROUTE_TITLES) {
+        if (matchPath({ path: route.path, end: true }, location.pathname)) {
+            return route.title;
+        }
+    }
     return "Dashboard";
 };

@@ -20,6 +20,7 @@ import MealsPage from "@/pages/dashboard/meals-page.tsx";
 import RecipesPage from "@/pages/dashboard/recipes-page.tsx";
 import RecipeEditorPage from "@/pages/dashboard/recipe-editor-page.tsx";
 import WorkspaceGuard from "@/components/workspace/workspace-guard.tsx";
+import WorkspaceOverviewPage from "./pages/dashboard/workspace-overview-page";
 
 const PublicLayout = () => (<>
     <Navbar/>
@@ -59,10 +60,9 @@ function App() {
                                     <Route path={ROUTES.RECIPES} element={<RecipesPage />} />
                                     <Route path={ROUTES.RECIPES_NEW} element={<RecipeEditorPage />} />
                                     <Route path={ROUTES.RECIPES_EDIT} element={<RecipeEditorPage />} />
-
-                                    {/* TODO WS OVERVIEW PAGE*/}
+                                    
                                     <Route element={<WorkspaceGuard/>}>
-                                        <Route path={ROUTES.WORKSPACE_OVERVIEW} element={<Navigate to="tasks" replace />} />
+                                        <Route path={ROUTES.WORKSPACE_OVERVIEW} element={<WorkspaceOverviewPage />} />
                                         <Route path={ROUTES.WORKSPACE_SETTINGS} element={<WorkspaceSettingsPage/>} />
                                         <Route path={ROUTES.WORKSPACE_TASKS} element={<TasksPage/>} />
                                         <Route path={ROUTES.WORKSPACE_SHOP_ITEMS} element={<ShopItemsPage/>} />

@@ -61,14 +61,14 @@ function IngredientItem({
                     maxLength={50}
                     disabled={isSubmitting}
                 />
-                <div className="flex gap-2 items-center justify-end pt-2">
+                <div className="flex gap-2 items-center justify-end pt-2 grid grid-cols-2 sm:flex sm:flex-row">
                     <Button
                         type="button"
                         variant="ghost"
                         size="sm"
                         onClick={onCancel}
                         disabled={isSubmitting}
-                        className="h-8 text-xs"
+                        className="h-8 text-xs mobile-outline"
                     >
                         Cancel
                     </Button>
@@ -103,8 +103,8 @@ function IngredientItem({
                 )}
             </div>
             <DropdownMenu>
-                <DropdownMenuTrigger className="flex items-center justify-center h-8 w-8 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg">
-                    <EllipsisVertical className="h-5 w-5" />
+                <DropdownMenuTrigger className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg">
+                    <EllipsisVertical className="size-4" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-40">
                     <DropdownMenuItem onClick={onStartEdit} className="cursor-pointer gap-2">

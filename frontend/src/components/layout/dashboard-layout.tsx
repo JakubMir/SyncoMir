@@ -1,99 +1,51 @@
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { useAuthStore } from "@/store/authStore";
-import { AppSidebar } from "@/components/layout/app-sidebar.tsx";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger
-} from "@/components/ui/dropdown-menu.tsx";
-import { getPageTitle, ROUTES } from "@/config/routes.ts";
-import { useNavigate } from "react-router-dom";
-import { authService } from "@/services/authService.ts";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar.tsx";
-import { ChevronDown, LogOut, Moon, Settings, Sun, UserIcon } from "lucide-react";
-import { useTheme } from "@/components/theme-provider.tsx";
-import { TooltipProvider } from "@/components/ui/tooltip.tsx";
-import { getInitials } from "@/lib/utils.ts";
+import {SidebarProvider, SidebarTrigger} from "@/components/ui/sidebar";
+import AppSidebar from "@/components/layout/app-sidebar.tsx";
+import {getPageTitle} from "@/config/routes.ts";
+import {TooltipProvider} from "@/components/ui/tooltip.tsx";
 import {useUserRealtimeSync} from "@/hooks/use-user-realtime-sync.ts";
+import {Avatar, AvatarFallback} from "@/components/ui/avatar.tsx";
+import {getInitials} from "@/lib/utils.ts";
+import UserDropdown from "@/components/layout/user-dropdown.tsx";
+import {useAuthStore} from "@/store/authStore.ts";
 
-function DashboardLayout({ children }: { children: React.ReactNode }) {
-    const { user } = useAuthStore();
-    const navigate = useNavigate();
-    const { theme, setTheme } = useTheme();
-
+function DashboardLayout({children}: { children: React.ReactNode }) {
     useUserRealtimeSync();
+    const {user} = useAuthStore();
 
-    const toggleTheme = () => {
-        setTheme(theme === "dark" ? "light" : "dark");
-    };
-
-    const handleLogout = async () => {
-        await authService.logout();
-        navigate(ROUTES.HOME);
-    };
-
-    return (
-        <TooltipProvider delayDuration={0}>
-            <SidebarProvider>
-                <AppSidebar />
-                <main className="flex w-full flex-col bg-muted/20 min-h-screen">
-                    <header className="flex select-none h-16 shrink-0 items-center gap-2 border-b px-4 justify-between bg-background">
-                        <div className="flex items-center gap-2">
-                            <h1 className="text-lg font-semibold tracking-tight">{getPageTitle()}</h1>
-                        </div>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger className="flex items-center gap-2 outline-none cursor-pointer p-1 rounded-full hover:bg-muted/50 transition-colors">
+    return (<TooltipProvider delayDuration={0}>
+        <SidebarProvider>
+            <AppSidebar/>
+            <main className="flex w-full flex-col bg-muted/20 min-h-screen">
+                <header
+                    className="flex md:hidden select-none h-14 shrink-0 items-center gap-2 border-b px-4 justify-between bg-background sticky top-0 z-40">
+                    <div className="flex items-center w-12 shrink-0">
+                        <SidebarTrigger className="-ml-1"/>
+                    </div>
+                    <div className="flex-1 text-center truncate px-2">
+                        <h1 className="text-md font-semibold tracking-tight truncate">{getPageTitle()}</h1>
+                    </div>
+                    <div className="flex items-center justify-end w-12 shrink-0">
+                        <UserDropdown
+                            side="bottom"
+                            align="end"
+                            trigger={<button
+                                className="outline-none rounded-full ring-2 ring-transparent ring-offset-2 ring-offset-background focus-visible:ring-primary transition-all cursor-pointer">
                                 <Avatar className="h-8 w-8">
-                                    <AvatarFallback className="bg-primary text-white text-xs font-medium">
+                                    <AvatarFallback
+                                        className="bg-primary text-white text-xs font-medium">
                                         {user?.name ? getInitials(user.name) : "U"}
                                     </AvatarFallback>
                                 </Avatar>
-                                <span className="text-sm font-medium mr-1 hidden sm:inline-block">
-                                    {user?.name}
-                                </span>
-                                <ChevronDown className="h-4 w-4 text-muted-foreground hidden sm:inline-block" />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-auto">
-                                <DropdownMenuLabel className="font-normal">
-                                    <div className="flex flex-col space-y-1">
-                                        <p className="text-sm font-medium leading-none">{user?.name}</p>
-                                        <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
-                                    </div>
-                                </DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem>
-                                    <UserIcon className="mr-2 h-4 w-4" />
-                                    <span>Profile</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem>
-                                    <Settings className="mr-2 h-4 w-4" />
-                                    <span>Preferences</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={toggleTheme}>
-                                    {theme === "dark" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
-                                    <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                    className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                                    onClick={handleLogout}
-                                >
-                                    <LogOut className="mr-2 h-4 w-4" />
-                                    <span>Log out</span>
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </header>
-                    <div className="flex-1 p-4 md:p-6 lg:p-8">
-                        {children}
+                            </button>}
+                        />
                     </div>
-                </main>
-            </SidebarProvider>
-        </TooltipProvider>
-    );
+                </header>
+                <div className="flex-1 p-4 md:p-6 lg:p-8">
+                    {children}
+                </div>
+            </main>
+        </SidebarProvider>
+    </TooltipProvider>);
 }
 
 export default DashboardLayout;

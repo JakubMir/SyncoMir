@@ -7,7 +7,7 @@ import {Badge} from "@/components/ui/badge";
 import {useDeleteRecipe, useImportRecipeToShopList, useRecipes} from "@/hooks/use-recipes";
 import {useWorkspaces} from "@/hooks/use-workspaces";
 import {useNavigate} from "react-router-dom";
-import {buildRoute, ROUTES} from "@/config/routes.ts";
+import {buildRoute, getPageTitle, ROUTES} from "@/config/routes.ts";
 import type {RecipeIngredientResponse, RecipeResponse} from "@/types";
 import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger
@@ -19,6 +19,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle
 } from "@/components/ui/alert-dialog.tsx";
+import {PageHeader} from "@/components/layout/page-header.tsx";
 
 function RecipesPage() {
     const navigate = useNavigate();
@@ -60,7 +61,7 @@ function RecipesPage() {
             visible.push(ing);
             currentCharCount += labelLength;
 
-            if (currentCharCount >= maxChars) {
+            if (currentCharCount >= maxChars || visible.length >= 3) {
                 break;
             }
         }
@@ -78,12 +79,12 @@ function RecipesPage() {
 
     return (<div className="max-w-5xl mx-auto space-y-6 w-full">
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-                <h1 className="text-2xl font-bold tracking-tight text-foreground">Recipes</h1>
-                <p className="text-sm text-muted-foreground mt-1">
-                    Manage your personal recipes and ingredients.
-                </p>
-            </div>
+            <PageHeader
+                title={getPageTitle()}
+                description={
+                    <>Manage your personal recipes and ingredients.</>
+                }
+            />
             <Button onClick={() => navigate(ROUTES.RECIPES_NEW)} className="primary-btn-text">
                 <Plus className="w-4 h-4 mr-1.5"/> Create Recipe
             </Button>
@@ -109,19 +110,19 @@ function RecipesPage() {
                 const {visible, remainingCount} = getVisibleIngredients(recipe.ingredients, 25);
 
                 return (<Card key={recipe.id}
-                              className="flex flex-col justify-between border-border/60 shadow-sm hover:border-border transition-colors">
+                              className="flex flex-col justify-between border-border/60 shadow-sm hover:border-border transition-colors gap-2">
                     <CardHeader className="pb-3">
                         {/* Wrapper and CardTitle must have min-w-0 to truncate long text */}
                         <div className="flex items-center justify-between gap-2 min-w-0">
-                            <CardTitle className="text-lg font-semibold flex items-center gap-2 min-w-0">
+                            <CardTitle className="text-lg font-semibold flex flex-1 items-center gap-2 min-w-0">
                                 <ChefHat className="w-5 h-5 text-primary shrink-0"/>
                                 <span className="truncate">{recipe.name}</span>
                             </CardTitle>
                             <DropdownMenu>
                                 <DropdownMenuTrigger
-                                    className="flex items-center justify-center h-7 w-4 cursor-pointer text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors rounded-lg"
+                                    className="flex items-center justify-center shrink-0 size-7 cursor-pointer text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors rounded-lg"
                                     aria-label="Recipe options">
-                                    <EllipsisVertical className="h-4 w-4"/>
+                                    <EllipsisVertical className="size-4"/>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-40">
                                     <DropdownMenuItem onClick={() => navigate(buildRoute.recipeEdit(recipe.id))}
@@ -140,14 +141,14 @@ function RecipesPage() {
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-4 min-w-0">
-                        <div className="flex flex-nowrap items-center gap-1.5 min-w-0 overflow-hidden">
+                        <div className="flex flex-nowrap items-center gap-1.5 min-w-0 w-full overflow-hidden">
                             {visible.map((ing) => {
                                 const fullLabel = `${ing.name}${ing.amount ? ` (${ing.amount})` : ""}`;
                                 return (<Badge
                                     key={ing.id}
                                     variant="secondary"
                                     title={fullLabel}
-                                    className="text-xs font-normal max-w-45 truncate shrink-0 block"
+                                    className="text-xs font-normal max-w-40 min-w-0 truncate flex-initial block"
                                 >
                                     {fullLabel}
                                 </Badge>);

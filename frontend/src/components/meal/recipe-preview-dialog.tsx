@@ -37,7 +37,6 @@ function RecipePreviewDialog({ recipeId, workspaceId, open, onOpenChange }: Reci
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-md gap-2">
-                {/* DialogHeader s Title a Description jsou montovány VŽDY kvůli A11y */}
                 <DialogHeader>
                     <div className="flex items-center gap-2 min-w-0">
                         <ChefHat className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />

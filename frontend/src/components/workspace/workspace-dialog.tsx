@@ -57,7 +57,12 @@ function WorkspaceDialog({
     }
 
     return (<Dialog open={open} onOpenChange={handleOpenChange} modal={!loading}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="sm:max-w-md"
+                           onOpenAutoFocus={(e) => e.preventDefault()}
+                           onCloseAutoFocus={(e) => e.preventDefault()}
+                           onInteractOutside={() => {
+                               setTimeout(() => { document.body.style.pointerEvents = ""; }, 0);
+                           }}>
                 <DialogHeader>
                     <DialogTitle>
                         {mode === "create" ? "New workspace" : "Edit workspace"}
