@@ -6,11 +6,13 @@ import com.mir.homesync.utils.response.ArrayResponse;
 import com.mir.homesync.utils.response.ObjectResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -20,10 +22,12 @@ import java.util.UUID;
 @Validated
 public class WorkspaceController {
     private final WorkspaceService workspaceService;
+    private final WorkspaceOverviewFacade overviewFacade;
 
     @Autowired
-    public WorkspaceController(WorkspaceService workspaceService){
+    public WorkspaceController(WorkspaceService workspaceService, WorkspaceOverviewFacade overviewFacade){
         this.workspaceService = workspaceService;
+        this.overviewFacade = overviewFacade;
     }
 
     @PostMapping(value = "/create", produces = "application/json")
@@ -46,6 +50,16 @@ public class WorkspaceController {
     public ArrayResponse<WorkspaceSummaryResponse> getMyWorkspaces(@AuthenticationPrincipal User currentUser){
         List<Workspace> workspaces = workspaceService.getWorkspacesByMember(currentUser.getId());
         return ArrayResponse.of(workspaces, WorkspaceSummaryResponse::new);
+    }
+
+    @GetMapping(value = "/{id}/overview", produces = "application/json")
+    public ObjectResponse<WorkspaceOverviewResponse> getWorkspaceOverview(
+            @PathVariable UUID id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate clientDate,
+            @AuthenticationPrincipal User currentUser) {
+
+        WorkspaceOverviewResponse overview = overviewFacade.getOverview(id, clientDate, currentUser.getId());
+        return ObjectResponse.of(overview);
     }
 
     @GetMapping(value = "/{id}/members", produces = "application/json")
