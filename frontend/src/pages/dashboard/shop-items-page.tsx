@@ -2,7 +2,7 @@ import {useState} from "react";
 import {useParams} from "react-router-dom";
 import {useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {ChevronRight, Loader2, Plus} from "lucide-react";
+import {CheckCheck, ChevronRight, Loader2, Plus} from "lucide-react";
 import {
     closestCenter, DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors
 } from '@dnd-kit/core';
@@ -10,6 +10,7 @@ import {arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSor
 import {restrictToParentElement, restrictToVerticalAxis} from '@dnd-kit/modifiers';
 
 import {
+    useCompleteAllShopItems,
     useCreateShopItem, useDeleteBulkShopItem, useShopItems, useUpdateShopItemPosition
 } from "@/hooks/use-shop-items";
 import {shopItemSchema, type ShopItemValues} from "@/lib/validations/shop-item-schema";
@@ -31,6 +32,7 @@ export default function ShopItemsPage() {
     const createMutation = useCreateShopItem(safeWorkspaceId);
     const updatePositionMutation = useUpdateShopItemPosition(safeWorkspaceId);
     const deleteBulkMutation = useDeleteBulkShopItem(safeWorkspaceId);
+    const completeAllMutation = useCompleteAllShopItems(safeWorkspaceId);
 
     const [isCreating, setIsCreating] = useState(false);
     const [showCompleted, setShowCompleted] = useState(false);
@@ -98,12 +100,26 @@ export default function ShopItemsPage() {
     const boughtItems = items.filter((i: any) => i.isBought).sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     const isPending = isSubmitting || createMutation.isPending;
 
+    const headerAction = activeItems.length > 0 ? (
+        <Button
+            variant="outline"
+            size="sm"
+            onClick={() => completeAllMutation.mutate(true)}
+            disabled={completeAllMutation.isPending}
+            className="text-xs gap-1.5 h-8 border-border/60 text-muted-foreground hover:text-foreground cursor-pointer"
+        >
+            <CheckCheck className="size-4 text-primary" />
+            Mark all as bought
+        </Button>
+    ) : undefined;
+
     return (<div className="max-w-3xl mx-auto space-y-4 w-full">
         <PageHeader
             title={getPageTitle()}
             description={
                 <>{activeItems.length} to buy &middot; {boughtItems.length} bought</>
             }
+            action={headerAction}
         />
 
         <div className="bg-card border rounded-xl shadow-sm overflow-hidden transition-all duration-200">

@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { shopItemService } from '../services/shopItemService';
 import type {ShopItem, ShopItemRequest, TaskResponse} from "@/types";
 import {isValidUuid} from "@/lib/utils.ts";
+import {WORKSPACES_QUERY_KEY} from "@/hooks/use-workspaces.ts";
 
 export const shopItemKeys = {
     list: (workspaceId: string) => ['workspace', workspaceId, 'shop-items'] as const,
@@ -53,6 +54,31 @@ export function useUpdateShopItemPosition(workspaceId: string) {
             if (context?.previousItems) {
                 queryClient.setQueryData(shopItemKeys.list(workspaceId), context.previousItems);
             }
+        },
+    });
+}
+
+export function useCompleteAllShopItems(workspaceId: string) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (isBought: boolean = true) => shopItemService.completeAll(workspaceId, isBought),
+        onMutate: async (isBought) => {
+            await queryClient.cancelQueries({ queryKey: shopItemKeys.list(workspaceId) });
+            const previousItems = queryClient.getQueryData<ShopItem[]>(shopItemKeys.list(workspaceId));
+            if (previousItems) {
+                queryClient.setQueryData<ShopItem[]>(shopItemKeys.list(workspaceId), (old) =>
+                    old ? old.map((item) => ({ ...item, isBought })) : []
+                );
+            }
+            return { previousItems };
+        },
+        onError: (_err, _vars, context) => {
+            if (context?.previousItems) {
+                queryClient.setQueryData(shopItemKeys.list(workspaceId), context.previousItems);
+            }
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'overview'] });
         },
     });
 }

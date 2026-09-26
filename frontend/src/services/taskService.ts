@@ -24,6 +24,10 @@ export const taskService = {
         return response.data.data;
     },
 
+    completeAll: async (workspaceId: string, completed = true): Promise<void> => {
+        await api.patch(`/tasks/${workspaceId}/complete-all`, null, { params: { completed } });
+    },
+
     deleteTask: async (workspaceId: string, taskId: string) => {
         await api.delete(`/tasks/${workspaceId}/${taskId}`);
     },

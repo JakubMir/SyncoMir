@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { taskService } from '@/services/taskService';
 import type {TaskRequest, TaskResponse} from "@/types";
 import {isValidUuid} from "@/lib/utils.ts";
+import {WORKSPACES_QUERY_KEY} from "@/hooks/use-workspaces.ts";
 
 export const taskKeys = {
     all: ['tasks'] as const,
@@ -60,6 +61,31 @@ export function useToggleTask(workspaceId: string) {
             if (context?.previousTasks) {
                 queryClient.setQueryData(taskKeys.list(workspaceId), context.previousTasks);
             }
+        },
+    });
+}
+
+export function useCompleteAllTasks(workspaceId: string) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (completed: boolean = true) => taskService.completeAll(workspaceId, completed),
+        onMutate: async (completed) => {
+            await queryClient.cancelQueries({ queryKey: taskKeys.list(workspaceId) });
+            const previousTasks = queryClient.getQueryData<TaskResponse[]>(taskKeys.list(workspaceId));
+            if (previousTasks) {
+                queryClient.setQueryData<TaskResponse[]>(taskKeys.list(workspaceId), (old) =>
+                    old ? old.map((t) => ({ ...t, completed })) : []
+                );
+            }
+            return { previousTasks };
+        },
+        onError: (_err, _vars, context) => {
+            if (context?.previousTasks) {
+                queryClient.setQueryData(taskKeys.list(workspaceId), context.previousTasks);
+            }
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'overview'] });
         },
     });
 }

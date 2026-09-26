@@ -160,6 +160,15 @@ export function useUserRealtimeSync() {
                         invalidateOverview(workspaceId);
                     }
 
+                    if (event.event === 'TASKS_STATUS_UPDATED') {
+                        const { completed } = payload as { completed: boolean };
+                        queryClient.setQueryData<TaskResponse[]>(
+                            taskKeys.list(workspaceId),
+                            (oldTasks) => oldTasks ? oldTasks.map((t) => ({ ...t, completed })) : oldTasks
+                        );
+                        invalidateOverview(workspaceId);
+                    }
+
                     if (event.event === 'TASK_DELETED') {
                         const deletedTask = payload as TaskResponse;
                         queryClient.setQueryData<TaskResponse[]>(
@@ -216,6 +225,15 @@ export function useUserRealtimeSync() {
                                 return oldItems.map(i => i.id === updatedItem.id ? updatedItem : i)
                                     .sort((a, b) => a.position - b.position);
                             }
+                        );
+                        invalidateOverview(workspaceId);
+                    }
+
+                    if (event.event === 'SHOP_ITEMS_STATUS_UPDATED') {
+                        const { isBought } = payload as { isBought: boolean };
+                        queryClient.setQueryData<ShopItem[]>(
+                            shopItemKeys.list(workspaceId),
+                            (oldItems) => oldItems ? oldItems.map((i) => ({ ...i, isBought })) : oldItems
                         );
                         invalidateOverview(workspaceId);
                     }

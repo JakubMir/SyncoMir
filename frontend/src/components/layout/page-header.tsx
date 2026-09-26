@@ -13,9 +13,10 @@ import {AppIcon} from "@/components/app-icon.tsx";
 interface PageHeaderProps {
     title: string;
     description?: React.ReactNode;
+    action?: React.ReactNode;
 }
 
-export function PageHeader({ title, description}: PageHeaderProps) {
+export function PageHeader({ title, description, action}: PageHeaderProps) {
     const location = useLocation();
     const { data: workspaces = [] } = useWorkspaces();
 
@@ -40,9 +41,10 @@ export function PageHeader({ title, description}: PageHeaderProps) {
         : undefined;
 
     return (
-            <div>
+        <div className="flex flex-row items-center sm:items-end justify-between gap-4 mb-4">
+            <div className="min-w-0 flex-1">
                 {activeWorkspace && iconData ? (
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0 mb-1 sm:mb-2">
                         <div
                             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border shadow-xs"
                             style={iconStyle}
@@ -54,12 +56,21 @@ export function PageHeader({ title, description}: PageHeaderProps) {
                         </span>
                     </div>
                 ) : null}
-                <h1 className="hidden md:block text-2xl font-bold tracking-tight text-foreground truncate mt-2">{title}</h1>
+                <h1 className="hidden md:block text-2xl font-bold tracking-tight text-foreground truncate mt-1">
+                    {title}
+                </h1>
                 {description && (
-                    <p className="text-sm text-muted-foreground mt-1" aria-live="polite">
+                    <p className="text-sm text-muted-foreground mt-1 truncate" aria-live="polite">
                         {description}
                     </p>
                 )}
             </div>
+
+            {action && (
+                <div className="shrink-0 flex items-center mt-1 sm:mt-0">
+                    {action}
+                </div>
+            )}
+        </div>
     );
 }

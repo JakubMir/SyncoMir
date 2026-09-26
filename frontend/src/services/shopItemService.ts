@@ -24,6 +24,10 @@ export const shopItemService = {
         return res.data.data;
     },
 
+    completeAll: async (workspaceId: string, isBought = true): Promise<void> => {
+        await api.patch(`/shop-items/${workspaceId}/complete-all`, null, { params: { isBought } });
+    },
+
     deleteItem: async (workspaceId: string, itemId: string): Promise<void> => {
         await api.delete(`/shop-items/${workspaceId}/${itemId}`);
     },

@@ -2,9 +2,9 @@ import {useState} from "react";
 import {useParams} from "react-router-dom";
 import {useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {ChevronRight, Loader2, Plus} from "lucide-react";
+import {CheckCheck, ChevronRight, Loader2, Plus} from "lucide-react";
 
-import {useCreateTask, useDeleteBulkTasks, useTasks} from "@/hooks/use-tasks";
+import {useCompleteAllTasks, useCreateTask, useDeleteBulkTasks, useTasks} from "@/hooks/use-tasks";
 import {taskSchema, type TaskValues} from "@/lib/validations/task-schema.ts";
 import {Button} from "@/components/ui/button";
 import InputField from "@/components/auth/input-field";
@@ -24,6 +24,7 @@ export default function TasksPage() {
     const {data: tasksResponse, isLoading: isTasksLoading, isError} = useTasks(safeWorkspaceId);
     const createMutation = useCreateTask(safeWorkspaceId);
     const deleteBulkMutation = useDeleteBulkTasks(safeWorkspaceId);
+    const completeAllMutation = useCompleteAllTasks(safeWorkspaceId);
 
     const [isCreating, setIsCreating] = useState(false);
     const [showCompleted, setShowCompleted] = useState(false);
@@ -72,12 +73,26 @@ export default function TasksPage() {
     const completedTasks = tasks.filter((t: any) => t.completed);
     const isPending = isSubmitting || createMutation.isPending;
 
+    const headerAction = activeTasks.length > 0 ? (
+        <Button
+            variant="outline"
+            size="sm"
+            onClick={() => completeAllMutation.mutate(true)}
+            disabled={completeAllMutation.isPending}
+            className="text-xs gap-1.5 h-8 border-border/60 text-muted-foreground hover:text-foreground cursor-pointer"
+        >
+            <CheckCheck className="size-4 text-primary" />
+            Check all
+        </Button>
+    ) : undefined;
+
     return (<div className="max-w-3xl mx-auto space-y-4 w-full">
         <PageHeader
             title={getPageTitle()}
             description={
                 <>{activeTasks.length} open &middot; {completedTasks.length} completed</>
             }
+            action={headerAction}
         />
 
         <div className="bg-card border rounded-xl shadow-sm overflow-hidden transition-all duration-200">
