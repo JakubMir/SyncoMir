@@ -9,6 +9,7 @@ import com.mir.homesync.domain.workspace.WorkspaceRepository;
 import com.mir.homesync.events.ActionType;
 import com.mir.homesync.events.task.TaskBulkDeletedEvent;
 import com.mir.homesync.events.task.TaskUpdatedEvent;
+import com.mir.homesync.events.task.TasksBulkStatusUpdatedEvent;
 import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ForbiddenException;
 import com.mir.homesync.utils.exceptions.NotFoundException;
@@ -86,6 +87,17 @@ public class TaskService {
 
         // Hibernate will catch and save the changes via Dirty Checking
         return task;
+    }
+
+    @Transactional
+    public void markAllAsCompleted(UUID workspaceId, boolean completed, UUID currentUserId) {
+        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
+            throw new ForbiddenException();
+        }
+        int affectedRows = taskRepository.updateAllCompletionStatus(workspaceId, completed);
+        if (affectedRows > 0) {
+            eventPublisher.publishEvent(new TasksBulkStatusUpdatedEvent(this, workspaceId, completed));
+        }
     }
 
     @Transactional

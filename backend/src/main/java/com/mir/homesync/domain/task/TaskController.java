@@ -68,6 +68,15 @@ public class TaskController {
         return ObjectResponse.of(task, TaskResponse::new);
     }
 
+    @PatchMapping(value = "/{workspaceId}/complete-all")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void completeAllTasks(
+            @PathVariable UUID workspaceId,
+            @RequestParam(defaultValue = "true") boolean completed,
+            @AuthenticationPrincipal User currentUser) {
+        taskService.markAllAsCompleted(workspaceId, completed, currentUser.getId());
+    }
+
     @DeleteMapping(value = "/{workspaceId}/{taskId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteTask(

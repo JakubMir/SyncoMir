@@ -33,4 +33,8 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
     @Modifying
     @Query("DELETE FROM Task t WHERE t.workspace.id = :workspaceId")
     void deleteAllByWorkspaceId(UUID workspaceId);
+
+    @Modifying
+    @Query("UPDATE Task t SET t.completed = :completed WHERE t.workspace.id = :workspaceId AND t.completed != :completed")
+    int updateAllCompletionStatus(UUID workspaceId, boolean completed);
 }

@@ -204,4 +204,34 @@ public class TaskIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(400);
     }
+
+    @Test
+    void shouldCompleteAllTasks() {
+        createTaskHelper("Task 1");
+        createTaskHelper("Task 2");
+
+        givenAuth(SEED_USER1_EMAIL)
+                .queryParam("completed", true)
+                .when()
+                .patch("/tasks/" + SEED_WS1_ID + "/complete-all")
+                .then()
+                .statusCode(204);
+
+        givenAuth(SEED_USER1_EMAIL)
+                .when()
+                .get("/tasks/" + SEED_WS1_ID)
+                .then()
+                .statusCode(200)
+                .body("data.completed", everyItem(is(true)));
+    }
+
+    @Test
+    void shouldReturn403WhenCompletingAllTasksInForeignWorkspace() {
+        givenAuth(SEED_NON_MEMBER_EMAIL)
+                .queryParam("completed", true)
+                .when()
+                .patch("/tasks/" + SEED_WS1_ID + "/complete-all")
+                .then()
+                .statusCode(403);
+    }
 }

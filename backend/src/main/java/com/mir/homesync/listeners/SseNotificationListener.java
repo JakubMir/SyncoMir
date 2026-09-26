@@ -10,8 +10,10 @@ import com.mir.homesync.events.meal.RecipeUpdatedMultiWorkspaceEvent;
 import com.mir.homesync.events.shopitem.ShopItemBulkDeletedEvent;
 import com.mir.homesync.events.shopitem.ShopItemUpdatedEvent;
 import com.mir.homesync.events.shopitem.ShopItemsBulkCreatedEvent;
+import com.mir.homesync.events.shopitem.ShopItemsBulkStatusUpdatedEvent;
 import com.mir.homesync.events.task.TaskBulkDeletedEvent;
 import com.mir.homesync.events.task.TaskUpdatedEvent;
+import com.mir.homesync.events.task.TasksBulkStatusUpdatedEvent;
 import com.mir.homesync.events.workspace.*;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -20,6 +22,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Component
@@ -47,6 +50,17 @@ public class SseNotificationListener {
                 event.getWorkspaceId(),
                 "TASK_" + event.getActionType().name(),
                 event.getTask()
+        );
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleTasksBulkStatus(TasksBulkStatusUpdatedEvent event) {
+        sseService.sendFatEventToUsers(
+                getWorkspaceMemberIds(event.getWorkspaceId()),
+                event.getWorkspaceId(),
+                "TASKS_STATUS_UPDATED",
+                Map.of("completed", event.isCompleted())
         );
     }
 
@@ -152,6 +166,17 @@ public class SseNotificationListener {
                 event.getWorkspaceId(),
                 "SHOP_ITEMS_BULK_DELETED",
                 event.getShopItemIds()
+        );
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleShopItemsBulkStatus(ShopItemsBulkStatusUpdatedEvent event) {
+        sseService.sendFatEventToUsers(
+                getWorkspaceMemberIds(event.getWorkspaceId()),
+                event.getWorkspaceId(),
+                "SHOP_ITEMS_STATUS_UPDATED",
+                Map.of("isBought", event.isBought())
         );
     }
 

@@ -76,4 +76,13 @@ public class ShopItemController {
             @AuthenticationPrincipal User currentUser) {
         shopItemService.deleteItemsBulk(workspaceId, itemIds, currentUser.getId());
     }
+
+    @PatchMapping(value = "/{workspaceId}/complete-all")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void completeAllItems(
+            @PathVariable UUID workspaceId,
+            @RequestParam(defaultValue = "true") boolean isBought,
+            @AuthenticationPrincipal User currentUser) {
+        shopItemService.markAllAsBought(workspaceId, isBought, currentUser.getId());
+    }
 }

@@ -22,4 +22,8 @@ public interface ShopItemRepository extends JpaRepository<ShopItem, UUID> {
     @Modifying
     @Query("DELETE FROM ShopItem s WHERE s.workspace.id = :workspaceId")
     void deleteAllByWorkspaceId(UUID workspaceId);
+
+    @Modifying
+    @Query("UPDATE ShopItem s SET s.isBought = :isBought WHERE s.workspace.id = :workspaceId AND s.isBought != :isBought")
+    int updateAllBoughtStatus(UUID workspaceId, boolean isBought);
 }

@@ -8,6 +8,7 @@ import com.mir.homesync.events.ActionType;
 import com.mir.homesync.events.shopitem.ShopItemBulkDeletedEvent;
 import com.mir.homesync.events.shopitem.ShopItemUpdatedEvent;
 import com.mir.homesync.events.shopitem.ShopItemsBulkCreatedEvent;
+import com.mir.homesync.events.shopitem.ShopItemsBulkStatusUpdatedEvent;
 import com.mir.homesync.utils.exceptions.ForbiddenException;
 import com.mir.homesync.utils.exceptions.NotFoundException;
 import org.springframework.context.ApplicationEventPublisher;
@@ -110,6 +111,17 @@ public class ShopItemService {
         item.setPosition(newPosition);
         eventPublisher.publishEvent(new ShopItemUpdatedEvent(this, workspaceId, new ShopItemResponse(item), ActionType.UPDATED));
         return item;
+    }
+
+    @Transactional
+    public void markAllAsBought(UUID workspaceId, boolean isBought, UUID currentUserId) {
+        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
+            throw new ForbiddenException();
+        }
+        int affectedRows = shopItemRepository.updateAllBoughtStatus(workspaceId, isBought);
+        if (affectedRows > 0) {
+            eventPublisher.publishEvent(new ShopItemsBulkStatusUpdatedEvent(this, workspaceId, isBought));
+        }
     }
 
     @Transactional

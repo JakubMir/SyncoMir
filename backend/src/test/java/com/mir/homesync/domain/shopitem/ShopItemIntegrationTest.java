@@ -151,4 +151,34 @@ public class ShopItemIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(403);
     }
+
+    @Test
+    void shouldMarkAllShopItemsAsBought() {
+        createShopItemHelper("Milk");
+        createShopItemHelper("Bread");
+
+        givenAuth(SEED_USER1_EMAIL)
+                .queryParam("isBought", true)
+                .when()
+                .patch("/shop-items/" + SEED_WS1_ID + "/complete-all")
+                .then()
+                .statusCode(204);
+
+        givenAuth(SEED_USER1_EMAIL)
+                .when()
+                .get("/shop-items/" + SEED_WS1_ID)
+                .then()
+                .statusCode(200)
+                .body("data.isBought", everyItem(is(true)));
+    }
+
+    @Test
+    void shouldReturn403WhenMarkingAllShopItemsInForeignWorkspace() {
+        givenAuth(SEED_NON_MEMBER_EMAIL)
+                .queryParam("isBought", true)
+                .when()
+                .patch("/shop-items/" + SEED_WS1_ID + "/complete-all")
+                .then()
+                .statusCode(403);
+    }
 }
