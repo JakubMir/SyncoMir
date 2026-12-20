@@ -19,7 +19,7 @@ export const workspaceService = {
     },
 
     getWorkspace: async(id: string): Promise<Workspace> => {
-        const response = await api.get<ObjectResponse<Workspace>>(`workspaces/${id}`);
+        const response = await api.get<ObjectResponse<Workspace>>(`/workspaces/${id}`);
         return response.data.data;
     },
 

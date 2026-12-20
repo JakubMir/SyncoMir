@@ -11,13 +11,16 @@ interface InputFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
 }
 
 function InputField({label, error, registration, id, className, ...props }: InputFieldProps){
+    const accessibleLabel = props["aria-label"] ?? (label ? undefined : props.placeholder);
+
     return (
         <Field>
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            {label && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
             <Input
                 {...registration}
                 {...props}
                 id={id}
+                aria-label={accessibleLabel}
                 aria-invalid={!!error}
                 className={cn(
                     error

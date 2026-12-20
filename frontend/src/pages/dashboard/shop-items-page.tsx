@@ -135,7 +135,7 @@ export default function ShopItemsPage() {
             action={headerAction}
         />
 
-        <div className="bg-card border rounded-xl shadow-sm overflow-hidden transition-all duration-200">
+        <div className="bg-card border rounded-xl shadow-sm overflow-hidden transition-colors duration-200">
             {!isCreating ? (<Button
                 type="button"
                 onClick={() => setIsCreating(true)}
@@ -166,7 +166,7 @@ export default function ShopItemsPage() {
                     />
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/50 grid grid-cols-2 sm:flex sm:flex-row">
+                <div className="grid grid-cols-2 sm:flex sm:flex-row sm:items-center sm:justify-end gap-2 pt-2 border-t border-border/50">
                     <Button type="button" variant="ghost" size="sm" onClick={collapseForm}
                             className="h-8 text-xs w-full sm:w-auto mobile-outline">
                         Cancel

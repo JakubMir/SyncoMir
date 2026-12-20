@@ -1,12 +1,12 @@
-import { useTheme } from "./theme-provider"
+import { useTheme } from "./theme-context"
 import { Button } from "@/components/ui/button"
 import {Moon, Sun} from "lucide-react";
 
 export function ModeToggle() {
-    const { theme, setTheme } = useTheme()
+    const { resolvedTheme, setTheme } = useTheme()
 
     function toggleTheme(){
-        setTheme(theme === "dark" ? "light" : "dark");
+        setTheme(resolvedTheme === "dark" ? "light" : "dark");
     }
 
     return (
@@ -14,8 +14,9 @@ export function ModeToggle() {
             variant="ghost"
             size="icon"
             onClick={toggleTheme}
+            aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
         >
-            {theme === "dark" ? <Sun /> : <Moon />}
+            {resolvedTheme === "dark" ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
         </Button>
     )
 }

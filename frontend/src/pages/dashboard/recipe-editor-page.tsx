@@ -1,8 +1,9 @@
-import {useRef} from "react";
-import {useNavigate, useParams} from "react-router-dom";
+import {useEffect, useRef} from "react";
+import {Link, useNavigate, useParams} from "react-router-dom";
 import {useFieldArray, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {ArrowLeft, Loader2} from "lucide-react";
+import {toast} from "sonner";
 
 import {Button} from "@/components/ui/button";
 import {Card, CardContent} from "@/components/ui/card";
@@ -19,7 +20,7 @@ function RecipeEditorPage() {
     const {recipeId} = useParams<{ recipeId: string }>();
     const isEditMode = !!recipeId;
 
-    const {data: existingRecipe, isLoading: isLoadingRecipe} = useRecipe(recipeId);
+    const {data: existingRecipe, isLoading: isLoadingRecipe, isError: isRecipeError} = useRecipe(recipeId);
     const createMutation = useCreateRecipe();
     const updateMutation = useUpdateRecipe();
 
@@ -43,10 +44,13 @@ function RecipeEditorPage() {
         control, name: "ingredients"
     });
 
-    if (pendingNewEditRef.current && fields.length > 0) {
-        pendingNewEditRef.current = false;
-        startEditing(fields[0].id);
-    }
+    // Defer starting edit on newly prepended ingredient to an effect (avoids setState during render)
+    useEffect(() => {
+        if (pendingNewEditRef.current && fields.length > 0) {
+            pendingNewEditRef.current = false;
+            startEditing(fields[0].id);
+        }
+    }, [fields, startEditing]);
 
     const validateCurrentEditing = async (): Promise<boolean> => {
         if (!editingId) return true;
@@ -100,12 +104,16 @@ function RecipeEditorPage() {
             }))
         };
 
-        if (isEditMode && recipeId) {
-            await updateMutation.mutateAsync({recipeId, data: payload});
-        } else {
-            await createMutation.mutateAsync(payload);
+        try {
+            if (isEditMode && recipeId) {
+                await updateMutation.mutateAsync({recipeId, data: payload});
+            } else {
+                await createMutation.mutateAsync(payload);
+            }
+            navigate(ROUTES.RECIPES);
+        } catch {
+            toast.error(isEditMode ? "Failed to update recipe" : "Failed to create recipe");
         }
-        navigate(ROUTES.RECIPES);
     };
 
     if (isEditMode && isLoadingRecipe) {
@@ -114,14 +122,28 @@ function RecipeEditorPage() {
             </div>);
     }
 
+    if (isEditMode && (isRecipeError || !existingRecipe)) {
+        return (
+            <div className="max-w-3xl mx-auto py-12 text-center space-y-4">
+                <h1 className="text-xl font-semibold">Recipe not found</h1>
+                <p className="text-sm text-muted-foreground">This recipe may have been deleted or you don't have access to it.</p>
+                <Button variant="outline" asChild>
+                    <Link to={ROUTES.RECIPES}>Back to Recipes</Link>
+                </Button>
+            </div>
+        );
+    }
+
     return (<div className="max-w-3xl mx-auto space-y-4 w-full">
             <div className="flex flex-col items-start justify-between">
                 <Button
                     variant="link"
-                    onClick={() => navigate(ROUTES.RECIPES)}
+                    asChild
                     className="text-muted-foreground hover:text-foreground gap-2 pl-0 cursor-pointer"
                 >
-                    <ArrowLeft className="w-4 h-4"/> Back to Recipes
+                    <Link to={ROUTES.RECIPES}>
+                        <ArrowLeft className="w-4 h-4" aria-hidden="true"/> Back to Recipes
+                    </Link>
                 </Button>
                 <h1 className="text-2xl font-bold tracking-tight">
                     {isEditMode ? "Edit Recipe" : "Create New Recipe"}
@@ -147,7 +169,7 @@ function RecipeEditorPage() {
                         <div className="space-y-4 pt-2">
                             <div className="flex items-center justify-between border-b border-border/50 pb-2">
                                 <div>
-                                    <h3 className="text-sm font-medium">Ingredients ({fields.length}/50)</h3>
+                                    <h2 className="text-sm font-medium tabular-nums">Ingredients ({fields.length}/50)</h2>
                                 </div>
                                 <Button
                                     type="button"
@@ -184,7 +206,7 @@ function RecipeEditorPage() {
                             </div>
                         </div>
 
-                        <div className="flex justify-end gap-3 pt-4 border-t border-border/50 grid grid-cols-2 sm:flex sm:flex-row">
+                        <div className="grid grid-cols-2 sm:flex sm:flex-row sm:justify-end gap-3 pt-4 border-t border-border/50">
                             <Button
                                 type="button"
                                 variant="ghost"

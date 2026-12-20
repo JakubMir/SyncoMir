@@ -41,7 +41,7 @@ function RegisterPage() {
                 setWorkspaceName(data.workspaceName);
 
                 setValue("email", data.email, { shouldValidate: true });
-            } catch (error) {
+            } catch {
                 setInviteError("This invitation link is invalid or has expired.");
             } finally {
                 setIsVerifying(false);
@@ -66,7 +66,7 @@ function RegisterPage() {
                 token: inviteToken
             }
             await authService.register(payload);
-            navigate(ROUTES.HOME);
+            navigate(ROUTES.DASHBOARD, {replace: true});
         } catch (error) {
             if (api.isAxiosError(error) && error.response?.status === 409) {
                 setError("root", {type: "server", message: "This email is already registered."});
@@ -84,9 +84,9 @@ function RegisterPage() {
 
     if (isVerifying) {
         return (
-            <AuthCard title="Verifying Invitation...">
+            <AuthCard title="Verifying Invitation…">
                 <div className="flex justify-center p-4">
-                    <span className="text-muted-foreground">Please wait...</span>
+                    <span className="text-muted-foreground">Please wait…</span>
                 </div>
             </AuthCard>
         );
@@ -120,16 +120,16 @@ function RegisterPage() {
             </Alert>)}
             <FieldSet>
                 <FieldGroup>
-                    <InputField label="Full Name" id="name" type="text" placeholder="John Doe"
+                    <InputField label="Full Name" id="name" type="text" autoComplete="name" placeholder="John Doe"
                                 registration={register("name")} error={errors.name} disabled={isSubmitting}/>
-                    <InputField label="Email" id="email" type="email" placeholder="m@example.com"
+                    <InputField label="Email" id="email" type="email" autoComplete="email" spellCheck={false} placeholder="m@example.com"
                                 registration={register("email")} error={errors.email} disabled={isSubmitting || !!inviteToken}/>
-                    <InputField label="Password" id="password" type="password" placeholder="••••••••"
-                                registration={register("password")} error={errors.password} disabled={isSubmitting} maxLength={20}/>
-                    <InputField label="Confirm Password" id="confirmPassword" type="password" placeholder="••••••••"
-                                registration={register("confirmPassword")} error={errors.confirmPassword} disabled={isSubmitting} maxLength={20}/>
+                    <InputField label="Password" id="password" type="password" autoComplete="new-password" placeholder="••••••••"
+                                registration={register("password")} error={errors.password} disabled={isSubmitting} maxLength={72}/>
+                    <InputField label="Confirm Password" id="confirmPassword" type="password" autoComplete="new-password" placeholder="••••••••"
+                                registration={register("confirmPassword")} error={errors.confirmPassword} disabled={isSubmitting} maxLength={72}/>
                     <Button type="submit" disabled={isSubmitting} className="primary-btn-text w-full mt-2 cursor-pointer">
-                        {isSubmitting ? "Creating account..." : "Sign Up"}
+                        {isSubmitting ? "Creating account…" : "Sign Up"}
                     </Button>
                 </FieldGroup>
             </FieldSet>

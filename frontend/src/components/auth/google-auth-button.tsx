@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useGoogleLogin } from "@react-oauth/google";
 import { authService } from "@/services/authService";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
 
 interface GoogleAuthButtonProps {
@@ -12,6 +12,8 @@ interface GoogleAuthButtonProps {
 
 export function GoogleAuthButton({ onError, inviteToken }: GoogleAuthButtonProps) {
     const navigate = useNavigate();
+    const location = useLocation();
+    const redirectTo = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || ROUTES.DASHBOARD;
     const [isLoading, setIsLoading] = useState(false);
 
     const googleLogin = useGoogleLogin({
@@ -19,7 +21,7 @@ export function GoogleAuthButton({ onError, inviteToken }: GoogleAuthButtonProps
             try {
                 setIsLoading(true);
                 await authService.loginWithGoogle(tokenResponse.access_token, inviteToken ?? undefined);
-                navigate(ROUTES.HOME);
+                navigate(redirectTo, { replace: true });
             } catch (error) {
                 console.error("Google login failed on backend", error);
                 onError("Google authorization failed. Please try again.");
@@ -41,8 +43,8 @@ export function GoogleAuthButton({ onError, inviteToken }: GoogleAuthButtonProps
             disabled={isLoading}
             className="w-full flex items-center justify-center gap-1 cursor-pointer"
         >
-            <img src="/google.svg" alt="Google" className="h-5 w-5" />
-            {isLoading ? "Signing in..." : "Google"}
+            <img src="/google.svg" alt="Google" width={20} height={20} className="h-5 w-5" />
+            {isLoading ? "Signing in…" : "Google"}
         </Button>
     );
 }

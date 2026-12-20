@@ -40,9 +40,9 @@ const ROUTE_TITLES = [
     { path: ROUTES.COMING_SOON, title: "Coming Soon" },
 ];
 
-export const getPageTitle = () => {
+export const getPageTitle = (pathname: string = window.location.pathname) => {
     for (const route of ROUTE_TITLES) {
-        if (matchPath({ path: route.path, end: true }, location.pathname)) {
+        if (matchPath({ path: route.path, end: true }, pathname)) {
             return route.title;
         }
     }

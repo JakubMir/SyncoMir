@@ -6,7 +6,8 @@ import {authService} from "@/services/authService.ts";
 import AuthCard from "@/components/auth/auth-card.tsx";
 import {Link} from "react-router-dom";
 import {ROUTES} from "@/config/routes.ts";
-import {CheckCircle2} from "lucide-react";
+import {AlertCircleIcon, CheckCircle2} from "lucide-react";
+import {Alert, AlertTitle} from "@/components/ui/alert.tsx";
 import {Button} from "@/components/ui/button.tsx";
 import InputField from "@/components/auth/input-field.tsx";
 
@@ -42,9 +43,17 @@ function ForgotPasswordPage() {
                   <p className="text-muted-foreground">If an account exists, we've sent reset instructions to your inbox.</p>
               </div>
           ) : (
-              <form onSubmit={handleSubmit(onSubmit)}>
-                  <InputField label="Email" id="email" registration={register("email")} error={errors.email} placeholder="Enter your email" disabled={isSubmitting} />
-                  <Button type="submit" className="primary-btn-text w-full mt-6 cursor-pointer" disabled={isSubmitting}>Send Reset Link</Button>
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                  {errors.root && (
+                      <Alert variant="destructive">
+                          <AlertCircleIcon aria-hidden="true" />
+                          <AlertTitle>{errors.root.message}</AlertTitle>
+                      </Alert>
+                  )}
+                  <InputField label="Email" id="email" type="email" autoComplete="email" spellCheck={false} registration={register("email")} error={errors.email} placeholder="Enter your email" disabled={isSubmitting} />
+                  <Button type="submit" className="primary-btn-text w-full mt-6 cursor-pointer" disabled={isSubmitting}>
+                      {isSubmitting ? "Sending…" : "Send Reset Link"}
+                  </Button>
               </form>
           )}
       </AuthCard>

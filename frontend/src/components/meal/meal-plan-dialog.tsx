@@ -113,10 +113,11 @@ function MealPlanDialog({mode, open, onOpenChange, initialDate, initialValues, o
                                 type="button"
                                 variant="ghost"
                                 size="icon-xs"
+                                aria-label="Back to meal details"
                                 onClick={() => setStep("detail")}
                                 className="h-7 w-7 shrink-0 rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
                             >
-                                <ArrowLeft className="w-7 h-7"/>
+                                <ArrowLeft className="w-7 h-7" aria-hidden="true"/>
                             </Button>
                             <DialogTitle className="text-base truncate">Select Dates</DialogTitle>
                         </div>) : (<DialogTitle

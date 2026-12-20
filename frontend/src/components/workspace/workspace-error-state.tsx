@@ -1,6 +1,6 @@
 import {AlertCircle, ArrowLeft} from "lucide-react";
 import {Button} from "@/components/ui/button";
-import {useNavigate} from "react-router-dom";
+import {Link} from "react-router-dom";
 import {ROUTES} from "@/config/routes";
 
 interface WorkspaceErrorStateProps {
@@ -12,8 +12,6 @@ function WorkspaceErrorState({
                                  title = "Workspace not found",
                                  description = "You don't have access to this workspace or it doesn't exist.",
                              }: WorkspaceErrorStateProps) {
-    const navigate = useNavigate();
-
     return (<div className="flex flex-col items-center justify-center min-h-[50vh] text-center px-4">
             <div
                 className="w-12 h-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mb-4">
@@ -23,10 +21,12 @@ function WorkspaceErrorState({
             <p className="text-sm text-muted-foreground mt-1 max-w-sm">{description}</p>
             <Button
                 variant="outline"
-                onClick={() => navigate(ROUTES.DASHBOARD, {replace: true})}
+                asChild
                 className="mt-6 gap-2 cursor-pointer"
             >
-                <ArrowLeft className="w-4 h-4"/> Back to Dashboard
+                <Link to={ROUTES.DASHBOARD} replace>
+                    <ArrowLeft className="w-4 h-4" aria-hidden="true"/> Back to Dashboard
+                </Link>
             </Button>
         </div>);
 }

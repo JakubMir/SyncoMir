@@ -8,11 +8,14 @@ type WorkspaceIconButtonProps = ComponentProps<"button"> & {
 };
 
 function WorkspaceIconButton({icon, selected, className, ...props}: WorkspaceIconButtonProps) {
+    const iconName = typeof icon.icon === "string" ? icon.icon : "workspace";
     return (
         <button
             type="button"
+            aria-label={props["aria-label"] ?? `Select ${iconName} icon`}
+            aria-pressed={selected}
             className={cn(
-                "flex items-center justify-center rounded-xl p-2 bg-transparent border",
+                "flex items-center justify-center rounded-xl p-2 bg-transparent border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 selected ? "border-foreground bg-foreground/10 ring-1 ring-foreground" : "hover:bg-accent cursor-pointer",
                 props.disabled ? "opacity-50" : "",
                 className

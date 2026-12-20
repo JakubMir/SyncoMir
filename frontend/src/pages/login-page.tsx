@@ -1,7 +1,7 @@
 import {Button} from "@/components/ui/button.tsx";
 import {Field, FieldGroup, FieldLabel, FieldSet} from "@/components/ui/field.tsx";
 import {Checkbox} from "@/components/ui/checkbox.tsx";
-import {Link, useNavigate} from "react-router-dom";
+import {Link, useLocation, useNavigate} from "react-router-dom";
 import {useForm} from "react-hook-form";
 import {loginSchema, type LoginValues} from "@/lib/validations/auth/login-schema.ts";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -16,6 +16,8 @@ import InputField from "@/components/auth/input-field.tsx";
 
 function LoginPage() {
     const navigate = useNavigate();
+    const location = useLocation();
+    const redirectTo = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || ROUTES.DASHBOARD;
 
     const {
         register, handleSubmit, setValue, watch, setError, formState: {errors, isSubmitting}
@@ -30,7 +32,7 @@ function LoginPage() {
     const onSubmit = async (data: LoginValues) => {
         try {
             await authService.login(data);
-            navigate(ROUTES.DASHBOARD);
+            navigate(redirectTo, {replace: true});
         } catch (error) {
             console.error(error);
             if (api.isAxiosError(error) && error.response?.status === 401) {
@@ -51,10 +53,10 @@ function LoginPage() {
                 <Alert variant="destructive"><AlertCircleIcon/><AlertTitle>{errors.root.message}</AlertTitle></Alert>)}
             <FieldSet>
                 <FieldGroup>
-                    <InputField label="Email" id="email" type="email" placeholder="m@example.com"
+                    <InputField label="Email" id="email" type="email" autoComplete="email" spellCheck={false} placeholder="m@example.com"
                                 registration={register("email")} error={errors.email} disabled={isSubmitting}/>
-                    <InputField label="Password" id="password" type="password" placeholder="••••••••"
-                                registration={register("password")} error={errors.password} disabled={isSubmitting} maxLength={20}/>
+                    <InputField label="Password" id="password" type="password" autoComplete="current-password" placeholder="••••••••"
+                                registration={register("password")} error={errors.password} disabled={isSubmitting} maxLength={72}/>
                     <div className="flex items-center justify-between">
                         <Field orientation="horizontal">
                             <Checkbox
@@ -70,7 +72,7 @@ function LoginPage() {
                         </Button>
                     </div>
                     <Button type="submit" disabled={isSubmitting}
-                            className="primary-btn-text cursor-pointer">{isSubmitting ? "Signing in..." : "Sign In"}</Button>
+                            className="primary-btn-text cursor-pointer">{isSubmitting ? "Signing in…" : "Sign In"}</Button>
                 </FieldGroup>
             </FieldSet>
         </form>

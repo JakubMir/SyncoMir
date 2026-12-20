@@ -4,7 +4,7 @@ import {
     DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { useAuthStore } from "@/store/authStore";
-import { useTheme } from "@/components/theme-provider";
+import { useTheme } from "@/components/theme-context";
 import { useNavigate } from "react-router-dom";
 import { authService } from "@/services/authService";
 import { ROUTES } from "@/config/routes";
@@ -20,7 +20,7 @@ interface UserDropdownProps {
 
 function UserDropdown({ trigger, side = "bottom", align = "end" }: UserDropdownProps) {
     const user = useAuthStore((state) => state.user);
-    const { theme, setTheme } = useTheme();
+    const { resolvedTheme, setTheme } = useTheme();
     const navigate = useNavigate();
 
     if (!user) return null;
@@ -55,8 +55,8 @@ function UserDropdown({ trigger, side = "bottom", align = "end" }: UserDropdownP
                     </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="cursor-pointer">
-                    {theme === "dark" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+                <DropdownMenuItem onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} className="cursor-pointer">
+                    {resolvedTheme === "dark" ? <Sun className="mr-2 h-4 w-4" aria-hidden="true" /> : <Moon className="mr-2 h-4 w-4" aria-hidden="true" />}
                     Toggle theme
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />

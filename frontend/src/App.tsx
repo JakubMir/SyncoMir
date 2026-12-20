@@ -12,8 +12,9 @@ import DashboardLayout from "@/components/layout/dashboard-layout.tsx";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client.ts";
 import WorkspaceGuard from "@/components/workspace/workspace-guard.tsx";
+import ErrorBoundary from "@/components/error-boundary.tsx";
 import { Toaster } from "sonner";
-import { useTheme } from "@/components/theme-provider.tsx";
+import { useTheme } from "@/components/theme-context";
 
 // Code-split heavier dashboard and secondary routes (bundle-dynamic-imports)
 const ForgotPasswordPage = lazy(() => import("@/pages/forgot-password-page.tsx"));
@@ -49,7 +50,7 @@ const ProtectedDashboardLayout = () => (
 
 function App() {
     const { theme } = useTheme();
-    return (<QueryClientProvider client={queryClient}>
+    return (<ErrorBoundary><QueryClientProvider client={queryClient}>
             <BrowserRouter>
                 <div className="flex flex-col min-h-screen bg-background text-foreground antialiased">
                     <div className="flex-1 flex flex-col">
@@ -106,7 +107,7 @@ function App() {
                     }}
                 />
             </BrowserRouter>
-        </QueryClientProvider>)
+        </QueryClientProvider></ErrorBoundary>)
 }
 
 export default App

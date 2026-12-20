@@ -38,7 +38,7 @@ function IngredientItem({
 
     if (isEditing) {
         return (
-            <div className="bg-card border rounded-xl p-4 shadow-xs space-y-3 transition-all">
+            <div className="bg-card border rounded-xl p-4 shadow-xs space-y-3 transition-colors">
                 <InputField
                     label=""
                     id={`ing-name-${index}`}
@@ -61,7 +61,7 @@ function IngredientItem({
                     maxLength={50}
                     disabled={isSubmitting}
                 />
-                <div className="flex gap-2 items-center justify-end pt-2 grid grid-cols-2 sm:flex sm:flex-row">
+                <div className="grid grid-cols-2 sm:flex sm:flex-row sm:items-center sm:justify-end gap-2 pt-2">
                     <Button
                         type="button"
                         variant="ghost"
@@ -91,7 +91,7 @@ function IngredientItem({
     }
 
     return (
-        <div className="group flex items-center justify-between p-3.5 rounded-xl border border-border/50 bg-card hover:border-border transition-all">
+        <div className="group flex items-center justify-between p-3.5 rounded-xl border border-border/50 bg-card hover:border-border transition-colors">
             <div className="flex flex-col min-w-0 flex-1 pr-3">
                 <span className="text-sm font-medium text-foreground break-all">
                     {currentName || "Unnamed ingredient"}
@@ -103,8 +103,11 @@ function IngredientItem({
                 )}
             </div>
             <DropdownMenu>
-                <DropdownMenuTrigger className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg">
-                    <EllipsisVertical className="size-4" />
+                <DropdownMenuTrigger
+                    aria-label={`Ingredient options for ${currentName || "unnamed ingredient"}`}
+                    className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg"
+                >
+                    <EllipsisVertical className="size-4" aria-hidden="true" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-40">
                     <DropdownMenuItem onClick={onStartEdit} className="cursor-pointer gap-2">

@@ -97,7 +97,7 @@ function ShopItem({item, workspaceId, isDraggable = true, onEdit, compact = fals
                     />
                 </div>
 
-                <div className="flex gap-2 justify-end grid grid-cols-2 sm:flex sm:flex-row">
+                <div className="grid grid-cols-2 sm:flex sm:flex-row gap-2 sm:justify-end">
                     <Button type="button" variant="ghost" size="sm" onClick={handleCancel}
                             className="h-8 text-xs mobile-outline">Cancel</Button>
                     <Button type="submit" disabled={isSubmitting} size="sm"
@@ -112,23 +112,29 @@ function ShopItem({item, workspaceId, isDraggable = true, onEdit, compact = fals
     return (<div
         ref={isDraggable ? setNodeRef : undefined}
         style={isDraggable ? style : undefined}
-        className={cn("group flex items-start gap-2.5 sm:gap-3 w-full min-w-0 rounded-xl border transition-all duration-200", compact ? "p-2.5 bg-card/60 border-border/40" : "p-3.5 sm:p-4 bg-card border-border/50 hover:border-border hover:shadow-xs", item.isBought && "bg-muted/10 border-border/30", isDragging && "opacity-50 z-50 ring-2 ring-primary/20")}
+        className={cn("group flex items-start gap-2.5 sm:gap-3 w-full min-w-0 rounded-xl border transition-colors duration-200", compact ? "p-2.5 bg-card/60 border-border/40" : "p-3.5 sm:p-4 bg-card border-border/50 hover:border-border hover:shadow-xs", item.isBought && "bg-muted/10 border-border/30", isDragging && "opacity-50 z-50 ring-2 ring-primary/20")}
     >
         <div className="flex items-center gap-1 shrink-0 self-start h-6">
             {isDraggable ? (<button
                     {...attributes}
                     {...listeners}
                     type="button"
-                    aria-label="Reorder item"
-                    className="flex items-center justify-center -ml-1 h-6 w-5 text-muted-foreground/60 hover:text-foreground cursor-grab active:cursor-grabbing touch-none focus:outline-none"
+                    aria-label={`Reorder ${item.title}`}
+                    className="flex items-center justify-center -ml-1 h-6 w-5 rounded text-muted-foreground/60 hover:text-foreground cursor-grab active:cursor-grabbing touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                    <GripVertical size={16}/>
+                    <GripVertical size={16} aria-hidden="true"/>
                 </button>) : null}
 
             <Checkbox
                 checked={item.isBought}
+                aria-label={`Mark ${item.title} as bought`}
                 onCheckedChange={(checked) => updateMutation.mutate({
-                    itemId: item.id, data: {...item, isBought: !!checked}
+                    itemId: item.id,
+                    data: {
+                        title: item.title,
+                        description: item.description ?? null,
+                        isBought: !!checked,
+                    }
                 })}
                 disabled={updateMutation.isPending}
                 className="size-4.5 rounded-[5px]"
@@ -150,9 +156,10 @@ function ShopItem({item, workspaceId, isDraggable = true, onEdit, compact = fals
         <div className="flex items-center shrink-0 self-start h-6">
             {!item.isBought && (<DropdownMenu>
                     <DropdownMenuTrigger
+                        aria-label={`Item options for ${item.title}`}
                         className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg text-muted-foreground hover:text-foreground"
                     >
-                        <EllipsisVertical className="size-4"/>
+                        <EllipsisVertical className="size-4" aria-hidden="true"/>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-40">
                         <DropdownMenuItem onClick={handleEditClick} className="cursor-pointer gap-2">

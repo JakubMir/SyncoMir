@@ -49,7 +49,7 @@ function ResetPasswordPage() {
             try {
                 await authService.validateResetToken(token);
                 setIsTokenValid(true);
-            } catch (error) {
+            } catch {
                 setIsTokenValid(false);
             } finally {
                 setIsValidating(false);
@@ -63,17 +63,17 @@ function ResetPasswordPage() {
         try {
             await authService.resetPassword(token!, data.newPassword)
             setIsSuccess(true);
-        } catch (error) {
+        } catch {
             setError("root", { message: "Token expired or invalid." });
         }
     }
 
     if (isValidating) {
         return (
-            <AuthCard title="Checking Link...">
+            <AuthCard title="Checking Link…">
                 <div className="flex flex-col items-center justify-center py-8">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    <p className="text-muted-foreground mt-4">Verifying your secure link...</p>
+                    <p className="text-muted-foreground mt-4">Verifying your secure link…</p>
                 </div>
             </AuthCard>
         );
@@ -124,10 +124,10 @@ function ResetPasswordPage() {
             </Alert>)}
             <FieldSet>
                 <FieldGroup>
-                    <InputField label="New Password" id="password" type="password" placeholder="••••••••"
+                    <InputField label="New Password" id="password" type="password" autoComplete="new-password" maxLength={72} placeholder="••••••••"
                                 registration={register("newPassword")}
                                 error={errors.newPassword} disabled={isSubmitting}/>
-                    <InputField label="Confirm Password" id="confirm" type="password" placeholder="••••••••"
+                    <InputField label="Confirm Password" id="confirm" type="password" autoComplete="new-password" maxLength={72} placeholder="••••••••"
                                 registration={register("confirmPassword")}
                                 error={errors.confirmPassword} disabled={isSubmitting}/>
                     <Button type="submit" className="primary-btn-text w-full cursor-pointer"

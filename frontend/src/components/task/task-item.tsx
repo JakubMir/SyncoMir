@@ -18,7 +18,7 @@ import type {TaskResponse} from "@/types";
 import InputField from "@/components/auth/input-field";
 import AssigneePicker from "@/components/task/assignee-picker.tsx";
 import DatePicker from "@/components/task/date-picker.tsx";
-import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip.tsx";
+import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip.tsx";
 
 interface TaskItemProps {
     task: TaskResponse & { description?: string | null };
@@ -146,13 +146,14 @@ function TaskItem({task, workspaceId, onEdit, compact = false}: TaskItemProps) {
 
     // READ MODE
     return (<div
-        className={cn("group relative flex items-start gap-2.5 sm:gap-3 w-full min-w-0 rounded-xl border transition-all duration-200", compact ? "p-2.5 bg-card/60 border-border/40" : "p-3.5 sm:p-4 bg-card border-border/50 hover:border-border hover:shadow-sm", task.completed ? "bg-muted/10 border-border/30" : "")}>
+        className={cn("group relative flex items-start gap-2.5 sm:gap-3 w-full min-w-0 rounded-xl border transition-colors duration-200", compact ? "p-2.5 bg-card/60 border-border/40" : "p-3.5 sm:p-4 bg-card border-border/50 hover:border-border hover:shadow-sm", task.completed ? "bg-muted/10 border-border/30" : "")}>
         {!task.completed && dateConfig?.strip && (
             <div className={cn("absolute left-0 top-3 bottom-3 w-1 rounded-r-full", dateConfig.strip)}/>)}
 
         <div className="flex items-center shrink-0 self-start h-6">
             <Checkbox
                 checked={task.completed}
+                aria-label={`Mark ${task.title} as completed`}
                 onCheckedChange={() => toggleMutation.mutate(task.id)}
                 disabled={toggleMutation.isPending}
                 className="size-4.5 rounded-[5px]"
@@ -182,8 +183,7 @@ function TaskItem({task, workspaceId, onEdit, compact = false}: TaskItemProps) {
                     {dateConfig.text}
                 </span>)}
 
-            {task.assignee && (<TooltipProvider delayDuration={300}>
-                    <Tooltip>
+            {task.assignee && (<Tooltip>
                         <TooltipTrigger asChild>
                             <Avatar className={cn("border border-border/50", compact ? "size-5" : "size-6")}>
                                 <AvatarFallback
@@ -195,13 +195,13 @@ function TaskItem({task, workspaceId, onEdit, compact = false}: TaskItemProps) {
                         <TooltipContent className="text-xs px-2 py-1">
                             {task.assignee.name}
                         </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>)}
+                    </Tooltip>)}
 
             {!task.completed && (<DropdownMenu>
                     <DropdownMenuTrigger
+                        aria-label={`Task options for ${task.title}`}
                         className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg text-muted-foreground hover:text-foreground">
-                        <EllipsisVertical className="size-4"/>
+                        <EllipsisVertical className="size-4" aria-hidden="true"/>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-40">
                         <DropdownMenuItem onClick={handleEditClick} className="cursor-pointer gap-2">

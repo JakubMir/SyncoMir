@@ -135,16 +135,16 @@ export default function MealsPage() {
                     }
                 />
 
-                <nav aria-label="Calendar navigation  w-full sm:w-fit"
-                     className="flex justify-between gap-1 bg-card border rounded-lg p-1 shadow-sm ">
-                    <Button variant="ghost" size="icon-sm" onClick={prevWeek} disabled={isPrevDisabled}>
-                        <ChevronLeft className="w-4 h-4"/>
+                <nav aria-label="Calendar navigation"
+                     className="flex justify-between gap-1 bg-card border rounded-lg p-1 shadow-sm w-full sm:w-fit">
+                    <Button variant="ghost" size="icon-sm" aria-label="Previous week" onClick={prevWeek} disabled={isPrevDisabled}>
+                        <ChevronLeft className="w-4 h-4" aria-hidden="true"/>
                     </Button>
                     <Button variant="ghost" size="sm" onClick={jumpToToday} className="text-xs font-medium px-4">
                         Today
                     </Button>
-                    <Button variant="ghost" size="icon-sm" onClick={nextWeek} disabled={isNextDisabled}>
-                        <ChevronRight className="w-4 h-4"/>
+                    <Button variant="ghost" size="icon-sm" aria-label="Next week" onClick={nextWeek} disabled={isNextDisabled}>
+                        <ChevronRight className="w-4 h-4" aria-hidden="true"/>
                     </Button>
                 </nav>
             </header>

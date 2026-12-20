@@ -44,7 +44,12 @@ function OverviewShoppingCard({workspaceId, items}: OverviewShoppingCardProps) {
             await createMutation.mutateAsync({title, description, isBought: false});
         } else if (selectedItem) {
             await updateMutation.mutateAsync({
-                itemId: selectedItem.id, data: {...selectedItem, title, description},
+                itemId: selectedItem.id,
+                data: {
+                    title,
+                    description,
+                    isBought: selectedItem.isBought,
+                },
             });
         }
     };

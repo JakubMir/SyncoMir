@@ -1,3 +1,4 @@
+import {useLocation} from "react-router-dom";
 import {SidebarProvider, SidebarTrigger} from "@/components/ui/sidebar";
 import AppSidebar from "@/components/layout/app-sidebar.tsx";
 import {getPageTitle} from "@/config/routes.ts";
@@ -11,6 +12,7 @@ import {useAuthStore} from "@/store/authStore.ts";
 function DashboardLayout({children}: { children: React.ReactNode }) {
     useUserRealtimeSync();
     const user = useAuthStore((state) => state.user);
+    const { pathname } = useLocation();
 
     return (<TooltipProvider delayDuration={0}>
         <SidebarProvider>
@@ -22,14 +24,16 @@ function DashboardLayout({children}: { children: React.ReactNode }) {
                         <SidebarTrigger className="-ml-1"/>
                     </div>
                     <div className="flex-1 text-center truncate px-2">
-                        <h1 className="text-md font-semibold tracking-tight truncate">{getPageTitle()}</h1>
+                        <h1 className="text-md font-semibold tracking-tight truncate">{getPageTitle(pathname)}</h1>
                     </div>
                     <div className="flex items-center justify-end w-12 shrink-0">
                         <UserDropdown
                             side="bottom"
                             align="end"
                             trigger={<button
-                                className="outline-none rounded-full ring-2 ring-transparent ring-offset-2 ring-offset-background focus-visible:ring-primary transition-all cursor-pointer">
+                                type="button"
+                                aria-label="User menu"
+                                className="outline-none rounded-full ring-2 ring-transparent ring-offset-2 ring-offset-background focus-visible:ring-primary transition-shadow cursor-pointer">
                                 <Avatar className="h-8 w-8">
                                     <AvatarFallback
                                         className="bg-primary text-white text-xs font-medium">

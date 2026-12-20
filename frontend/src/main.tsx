@@ -9,7 +9,7 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || 'YOUR_GOOGLE_I
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-      <ThemeProvider>
+      <ThemeProvider storageKey="syncomir-theme">
           <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
               <App />
           </GoogleOAuthProvider>

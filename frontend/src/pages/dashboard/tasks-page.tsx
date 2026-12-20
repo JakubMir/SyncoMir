@@ -102,7 +102,7 @@ export default function TasksPage() {
             action={headerAction}
         />
 
-        <div className="bg-card border rounded-xl shadow-sm overflow-hidden transition-all duration-200">
+        <div className="bg-card border rounded-xl shadow-sm overflow-hidden transition-colors duration-200">
             {!isCreating ? (<Button
                 type="button"
                 onClick={() => setIsCreating(true)}

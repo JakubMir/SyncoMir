@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { ChefHat, Loader2, ShoppingCart, Copy, Check } from "lucide-react";
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,19 +21,35 @@ function RecipePreviewDialog({ recipeId, workspaceId, open, onOpenChange }: Reci
     const importMutation = useImportRecipeToShopList(workspaceId);
     const cloneMutation = useCloneRecipe(workspaceId);
 
+    // Reset clone success state whenever dialog opens for a different recipe
+    useEffect(() => {
+        cloneMutation.reset();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [recipeId, open]);
+
     if (!recipeId) return null;
 
     const isAuthor = recipe?.author.id === currentUser?.id;
 
     const handleImport = async () => {
         if (!recipeId) return;
-        await importMutation.mutateAsync(recipeId);
-        onOpenChange(false);
+        try {
+            await importMutation.mutateAsync(recipeId);
+            toast.success("Ingredients imported to shopping list");
+            onOpenChange(false);
+        } catch {
+            toast.error("Failed to import ingredients");
+        }
     };
 
     const handleClone = async () => {
         if (!recipeId) return;
-        await cloneMutation.mutateAsync(recipeId);
+        try {
+            await cloneMutation.mutateAsync(recipeId);
+            toast.success("Recipe cloned to your cookbook");
+        } catch {
+            toast.error("Failed to clone recipe");
+        }
     };
 
     return (

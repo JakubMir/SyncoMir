@@ -21,14 +21,14 @@ input:-webkit-autofill:active  {
 }
 
 [data-sidebar="menu-button"] svg {
-    @apply shrink-0 transition-all;
+    @apply shrink-0 transition-colors;
     /* force MUI icons size to be centered */
     font-size: 21px !important;
 }
 
 /* trigger transform in Rail mode */
 [data-sidebar="header"] button[data-sidebar="trigger"] {
-    @apply transition-all duration-300;
+    @apply transition-transform duration-300;
 }
 
 /* when sidebar opened, disable trigger margins*/
@@ -133,6 +133,7 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 .dark {
+    color-scheme: dark;
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0 0);
@@ -218,5 +219,15 @@ input[type="search"]::-webkit-search-cancel-button {
     }
   html {
     @apply font-sans;
+    }
+}
+
+/* Honor user's reduced-motion preference (web-design-guidelines) */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }

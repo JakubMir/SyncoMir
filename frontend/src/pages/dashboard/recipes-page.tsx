@@ -1,12 +1,13 @@
 import {useState} from "react";
 import {ChefHat, Edit2, EllipsisVertical, Loader2, Plus, Search, ShoppingCart, Trash2} from "lucide-react";
+import {toast} from "sonner";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import {Badge} from "@/components/ui/badge";
 import {useDeleteRecipe, useImportRecipeToShopList, useRecipes} from "@/hooks/use-recipes";
 import {useWorkspaces} from "@/hooks/use-workspaces";
-import {useNavigate} from "react-router-dom";
+import {Link, useNavigate} from "react-router-dom";
 import {buildRoute, getPageTitle, ROUTES} from "@/config/routes.ts";
 import type {RecipeIngredientResponse, RecipeResponse} from "@/types";
 import {
@@ -23,11 +24,14 @@ import {PageHeader} from "@/components/layout/page-header.tsx";
 
 function RecipesPage() {
     const navigate = useNavigate();
-    const {data: recipes = [], isLoading} = useRecipes();
+    const {data: recipes = [], isLoading, isError} = useRecipes();
     const {data: workspaces = []} = useWorkspaces();
     const deleteMutation = useDeleteRecipe();
 
-    const activeWorkspaceId = workspaces.length > 0 ? workspaces[0].id : "";
+    const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>("");
+    const activeWorkspaceId = selectedWorkspaceId && workspaces.some(w => w.id === selectedWorkspaceId)
+        ? selectedWorkspaceId
+        : (workspaces.length > 0 ? workspaces[0].id : "");
     const importMutation = useImportRecipeToShopList(activeWorkspaceId);
 
     const [searchQuery, setSearchQuery] = useState("");
@@ -38,13 +42,24 @@ function RecipesPage() {
 
     const handleConfirmDelete = async () => {
         if (!recipeToDelete) return;
-        await deleteMutation.mutateAsync(recipeToDelete.id);
-        setRecipeToDelete(null);
+        try {
+            await deleteMutation.mutateAsync(recipeToDelete.id);
+            setRecipeToDelete(null);
+            toast.success("Recipe deleted");
+        } catch {
+            toast.error("Failed to delete recipe");
+        }
     };
 
     const handleImportToShopList = async (recipeId: string) => {
         if (!activeWorkspaceId) return;
-        await importMutation.mutateAsync(recipeId);
+        try {
+            await importMutation.mutateAsync(recipeId);
+            const targetWsName = workspaces.find(w => w.id === activeWorkspaceId)?.name;
+            toast.success(targetWsName ? `Ingredients added to ${targetWsName}` : "Ingredients added to shopping list");
+        } catch {
+            toast.error("Failed to import ingredients");
+        }
     };
 
     function getVisibleIngredients(ingredients: RecipeIngredientResponse[], maxChars = 25) {
@@ -77,6 +92,14 @@ function RecipesPage() {
         </div>);
     }
 
+    if (isError) {
+        return (
+            <div className="max-w-5xl mx-auto py-12 text-center space-y-2">
+                <p className="text-sm text-destructive font-medium">Failed to load recipes. Please try again later.</p>
+            </div>
+        );
+    }
+
     return (<div className="max-w-5xl mx-auto space-y-6 w-full">
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <PageHeader
@@ -85,20 +108,39 @@ function RecipesPage() {
                     <>Manage your personal recipes and ingredients.</>
                 }
             />
-            <Button onClick={() => navigate(ROUTES.RECIPES_NEW)} className="primary-btn-text">
-                <Plus className="w-4 h-4 mr-1.5"/> Create Recipe
+            <Button asChild className="primary-btn-text">
+                <Link to={ROUTES.RECIPES_NEW}>
+                    <Plus className="w-4 h-4 mr-1.5" aria-hidden="true"/> Create Recipe
+                </Link>
             </Button>
         </header>
 
-        <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
-            <Input
-                type="search"
-                placeholder="Search recipes or ingredients..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 bg-card border-border/60"
-            />
+        <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+                <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
+                <Input
+                    type="search"
+                    aria-label="Search recipes or ingredients"
+                    placeholder="Search recipes or ingredients…"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-9 bg-card border-border/60"
+                />
+            </div>
+            {workspaces.length > 1 && (
+                <select
+                    aria-label="Target workspace for shopping list import"
+                    value={activeWorkspaceId}
+                    onChange={(e) => setSelectedWorkspaceId(e.target.value)}
+                    className="h-9 rounded-md border border-border/60 bg-card text-foreground px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                    {workspaces.map((ws) => (
+                        <option key={ws.id} value={ws.id}>
+                            Import to: {ws.name}
+                        </option>
+                    ))}
+                </select>
+            )}
         </div>
 
         {filteredRecipes.length === 0 ? (<div className="text-center py-12 border border-dashed rounded-xl">
