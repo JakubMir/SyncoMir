@@ -7,6 +7,8 @@ import com.mir.homesync.domain.user.User;
 import com.mir.homesync.utils.response.ArrayResponse;
 import com.mir.homesync.utils.response.ObjectResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
@@ -72,7 +74,7 @@ public class ShopItemController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteItemsBulk(
             @PathVariable UUID workspaceId,
-            @RequestBody List<UUID> itemIds,
+            @RequestBody @NotEmpty @Size(max = 100) List<UUID> itemIds,
             @AuthenticationPrincipal User currentUser) {
         shopItemService.deleteItemsBulk(workspaceId, itemIds, currentUser.getId());
     }

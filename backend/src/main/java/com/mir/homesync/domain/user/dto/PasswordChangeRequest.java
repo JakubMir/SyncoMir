@@ -14,6 +14,6 @@ public class PasswordChangeRequest {
     private String oldPassword;
 
     @NotBlank
-    @Length(min = 6, max = 20)
+    @Length(min = 6, max = 72)
     private String newPassword;
 }

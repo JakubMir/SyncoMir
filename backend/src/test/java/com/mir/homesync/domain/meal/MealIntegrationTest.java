@@ -432,4 +432,20 @@ public class MealIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(403);
     }
+
+    @Test
+    void shouldReturn400WithFieldErrorsWhenRecipeIngredientNameIsBlank() {
+        RecipeRequest.RecipeIngredientDto blankIng = new RecipeRequest.RecipeIngredientDto("", "100g");
+        RecipeRequest invalidReq = new RecipeRequest("Valid Recipe", List.of(blankIng));
+
+        givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(invalidReq)
+                .when()
+                .post("/meals/recipes")
+                .then()
+                .statusCode(400)
+                .body("status", is(400))
+                .body("fieldErrors", notNullValue());
+    }
 }

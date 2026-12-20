@@ -20,7 +20,7 @@ public class RegisterRequest {
     private String name;
 
     @NotBlank
-    @Length(min = 6, max = 20)
+    @Length(min = 6, max = 72)
     private String password;
 
     private String token;

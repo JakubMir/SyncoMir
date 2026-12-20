@@ -6,6 +6,7 @@ import com.mir.homesync.domain.task.TaskRepository;
 import com.mir.homesync.domain.user.dto.PasswordChangeRequest;
 import com.mir.homesync.domain.user.dto.UserUpdateRequest;
 import com.mir.homesync.domain.workspace.WorkspaceRepository;
+import com.mir.homesync.domain.workspace.WorkspaceSseService;
 import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ConflictException;
 import com.mir.homesync.utils.exceptions.NotFoundException;
@@ -30,14 +31,16 @@ public class UserService {
 
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final WorkspaceSseService workspaceSseService;
 
-    public UserService(UserRepository userRepository, WorkspaceRepository workspaceRepository, TaskRepository taskRepository, PasswordEncoder passwordEncoder, RefreshTokenRepository refreshTokenRepository, PasswordResetTokenRepository passwordResetTokenRepository) {
+    public UserService(UserRepository userRepository, WorkspaceRepository workspaceRepository, TaskRepository taskRepository, PasswordEncoder passwordEncoder, RefreshTokenRepository refreshTokenRepository, PasswordResetTokenRepository passwordResetTokenRepository, WorkspaceSseService workspaceSseService) {
         this.userRepository = userRepository;
         this.workspaceRepository = workspaceRepository;
         this.taskRepository = taskRepository;
         this.passwordEncoder = passwordEncoder;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.workspaceSseService = workspaceSseService;
     }
 
     @Transactional(readOnly = true)
@@ -98,6 +101,7 @@ public class UserService {
 
         taskRepository.clearAssigneeFromAllTasks(user.getId());
         workspaceRepository.removeUserFromAllWorkspaces(user.getId());
+        workspaceSseService.disconnectUser(user.getId());
 
         userRepository.delete(user);
     }

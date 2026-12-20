@@ -292,6 +292,10 @@ public class MealService {
         // Amount must be in description to prevent char limit errors in DB
         List<ShopItemRequest> requests = recipe.getIngredients().stream().map(ing -> new ShopItemRequest(ing.getName(), ing.getAmount(), false, null)).toList();
 
+        if (requests.isEmpty()) {
+            return;
+        }
+
         shopItemService.createItemsBulk(workspaceId, requests, currentUserId);
     }
 }

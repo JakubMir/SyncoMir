@@ -54,6 +54,7 @@ public class SseIntegrationTest extends BaseIntegrationTest {
         BlockingQueue<String> eventQueue = new LinkedBlockingQueue<>();
 
         HttpClient client = HttpClient.newHttpClient();
+        activeClients.add(client);
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + RestAssured.port + "/users/me/events"))
                 .header("Authorization", "Bearer " + token)

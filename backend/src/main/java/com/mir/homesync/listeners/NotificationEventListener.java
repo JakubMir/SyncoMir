@@ -1,6 +1,7 @@
 package com.mir.homesync.listeners;
 
 import com.mir.homesync.auth.EmailService;
+import com.mir.homesync.events.PasswordResetRequestedEvent;
 import com.mir.homesync.events.UserInvitedEvent;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -41,6 +42,18 @@ public class NotificationEventListener {
             }
         } catch (MailException e) {
             log.error("Error while sending invite email to {}", event.getEmail(), e);
+        }
+    }
+
+    // Send password reset email asynchronously after commit to avoid holding DB connections during SMTP I/O
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handlePasswordResetRequested(PasswordResetRequestedEvent event) {
+        try {
+            String resetLink = frontendUrl + "/reset-password?token=" + event.getResetToken();
+            emailService.sendPasswordResetEmail(event.getEmail(), resetLink);
+        } catch (MailException e) {
+            log.error("Error while sending password reset email to {}", event.getEmail(), e);
         }
     }
 }

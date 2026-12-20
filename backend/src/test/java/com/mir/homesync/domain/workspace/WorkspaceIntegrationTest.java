@@ -315,14 +315,13 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldConnectToWorkspaceEventsSuccessfully() throws Exception {
-        Stream<String> sseStream = connectToSse(
+        try (Stream<String> sseStream = connectToSse(
                 SEED_USER1_EMAIL,
                 "/users/me/events"
-        );
-
-        String firstEvent = sseStream.findFirst().orElse("");
-
-        assertThat(firstEvent).contains("event:INIT");
+        )) {
+            String firstEvent = sseStream.findFirst().orElse("");
+            assertThat(firstEvent).contains("event:INIT");
+        }
     }
 
     @Test
@@ -336,5 +335,19 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
                 .patch("/workspaces/" + SEED_WS1_ID + "/members")
                 .then()
                 .statusCode(403);
+    }
+
+    @Test
+    void shouldReturn400WhenAddingInvalidEmailToWorkspace() {
+        WorkspaceUpdateMembersRequest request = new WorkspaceUpdateMembersRequest(List.of("not-an-email"));
+
+        givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(request)
+                .when()
+                .post("/workspaces/" + SEED_WS1_ID + "/members")
+                .then()
+                .statusCode(400)
+                .body("status", is(400));
     }
 }

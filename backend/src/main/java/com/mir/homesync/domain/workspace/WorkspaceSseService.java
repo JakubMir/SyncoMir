@@ -15,13 +15,26 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @Service
 public class WorkspaceSseService {
 
+    static final int MAX_CONNECTIONS_PER_USER = 10;
+
     private final Map<UUID, CopyOnWriteArrayList<SseEmitter>> emitters = new ConcurrentHashMap<>();
 
     public SseEmitter subscribe(UUID userId) {
         // Timeout 1 hour (3600000 ms) for client reconnect
         SseEmitter emitter = new SseEmitter(3600000L);
+        List<SseEmitter> evicted = new ArrayList<>();
 
-        emitters.computeIfAbsent(userId, k -> new CopyOnWriteArrayList<>()).add(emitter);
+        // Use atomic compute() so subscribe never races with removeEmitter() and orphans an emitter
+        emitters.compute(userId, (key, existing) -> {
+            CopyOnWriteArrayList<SseEmitter> list = existing != null ? existing : new CopyOnWriteArrayList<>();
+            while (list.size() >= MAX_CONNECTIONS_PER_USER) {
+                evicted.add(list.removeFirst());
+            }
+            list.add(emitter);
+            return list;
+        });
+
+        evicted.forEach(SseEmitter::complete);
 
         // Cleanup
         emitter.onCompletion(() -> removeEmitter(userId, emitter));
@@ -31,7 +44,7 @@ public class WorkspaceSseService {
         try {
             // Nginx and proxy servers can close empty connection - INIT event fix
             emitter.send(SseEmitter.event().name("INIT").data("Connected user: " + userId));
-        } catch (IOException e) {
+        } catch (IOException | IllegalStateException e) {
             removeEmitter(userId, emitter);
         }
 
@@ -51,9 +64,11 @@ public class WorkspaceSseService {
                 }
             });
 
-            userEmitters.removeAll(deadEmitters);
-            if (userEmitters.isEmpty()) {
-                emitters.remove(userId);
+            if (!deadEmitters.isEmpty()) {
+                emitters.computeIfPresent(userId, (key, list) -> {
+                    list.removeAll(deadEmitters);
+                    return list.isEmpty() ? null : list;
+                });
             }
         });
     }
@@ -74,8 +89,8 @@ public class WorkspaceSseService {
                 for (SseEmitter emitter : userEmitters) {
                     try {
                         emitter.send(SseEmitter.event().name(eventName).data(ssePayload));
-                    } catch (IOException e) {
-                        emitter.completeWithError(e);
+                    } catch (IOException | IllegalStateException e) {
+                        // Catch IllegalStateException too so one closed emitter never aborts delivery to other recipients
                         removeEmitter(userId, emitter);
                     }
                 }
@@ -83,13 +98,17 @@ public class WorkspaceSseService {
         });
     }
 
-    private void removeEmitter(UUID userId, SseEmitter emitter) {
-        CopyOnWriteArrayList<SseEmitter> userEmitters = emitters.get(userId);
+    public void disconnectUser(UUID userId) {
+        CopyOnWriteArrayList<SseEmitter> userEmitters = emitters.remove(userId);
         if (userEmitters != null) {
-            userEmitters.remove(emitter);
-            if (userEmitters.isEmpty()) {
-                emitters.remove(userId);
-            }
+            userEmitters.forEach(SseEmitter::complete);
         }
+    }
+
+    private void removeEmitter(UUID userId, SseEmitter emitter) {
+        emitters.computeIfPresent(userId, (key, list) -> {
+            list.remove(emitter);
+            return list.isEmpty() ? null : list;
+        });
     }
 }

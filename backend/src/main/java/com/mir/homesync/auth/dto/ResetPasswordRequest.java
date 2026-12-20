@@ -9,6 +9,6 @@ public class ResetPasswordRequest {
     private String token;
 
     @NotBlank
-    @Length(min = 6, max = 20)
+    @Length(min = 6, max = 72)
     private String newPassword;
 }

@@ -161,4 +161,32 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(400);
     }
+
+    @Test
+    void shouldKeepJwtValidAfterUpdatingEmail() {
+        String token = getAccessToken(SEED_NON_MEMBER_EMAIL);
+
+        com.mir.homesync.domain.user.dto.UserUpdateRequest updateReq = new com.mir.homesync.domain.user.dto.UserUpdateRequest();
+        updateReq.setName("Updated User");
+        updateReq.setEmail("updated.newuser@mail.com");
+
+        given()
+                .header("Authorization", "Bearer " + token)
+                .contentType(ContentType.JSON)
+                .body(updateReq)
+                .when()
+                .put("/users/me")
+                .then()
+                .statusCode(200)
+                .body("data.email", is("updated.newuser@mail.com"));
+
+        // Existing JWT (subject = userId) must remain valid after email change
+        given()
+                .header("Authorization", "Bearer " + token)
+                .when()
+                .get("/users/me")
+                .then()
+                .statusCode(200)
+                .body("data.email", is("updated.newuser@mail.com"));
+    }
 }

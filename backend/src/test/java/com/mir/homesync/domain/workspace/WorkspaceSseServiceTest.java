@@ -67,4 +67,27 @@ class WorkspaceSseServiceTest {
     void shouldSendKeepAlivePingSuccessfully() {
         assertDoesNotThrow(() -> sseService.sendKeepAlivePing());
     }
+
+    @Test
+    void sendFatEventToUsers_whenOneEmitterThrowsIllegalState_stillDeliversToOtherUsers() {
+        UUID user1 = UUID.randomUUID();
+        UUID user2 = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+
+        SseEmitter completedEmitter = sseService.subscribe(user1);
+        completedEmitter.complete(); // triggers IllegalStateException on subsequent send
+        sseService.subscribe(user2);
+
+        assertDoesNotThrow(() -> sseService.sendFatEventToUsers(List.of(user1, user2), workspaceId, "TASK_UPDATED", "payload"));
+    }
+
+    @Test
+    void disconnectUser_removesAllEmittersGracefully() {
+        UUID userId = UUID.randomUUID();
+        sseService.subscribe(userId);
+        sseService.subscribe(userId);
+
+        assertDoesNotThrow(() -> sseService.disconnectUser(userId));
+        assertDoesNotThrow(() -> sseService.sendFatEventToUsers(List.of(userId), UUID.randomUUID(), "EVENT", "data"));
+    }
 }

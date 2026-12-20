@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -45,7 +46,7 @@ class AuthServiceSecurityTest {
     @Mock
     private WorkspaceService workspaceService;
     @Mock
-    private EmailService emailService;
+    private ApplicationEventPublisher eventPublisher;
 
     private AuthService authService;
 
@@ -59,12 +60,11 @@ class AuthServiceSecurityTest {
                 oauthUserInfoProvider,
                 resetTokenRepository,
                 workspaceService,
-                emailService
+                eventPublisher
         );
         ReflectionTestUtils.setField(authService, "refreshExpiration", 86400000L);
         ReflectionTestUtils.setField(authService, "refreshRememberExpiration", 2592000000L);
         ReflectionTestUtils.setField(authService, "resetPasswordExpiration", 900000L);
-        ReflectionTestUtils.setField(authService, "frontendUrl", "http://localhost:5173");
     }
 
     @Test
@@ -94,12 +94,13 @@ class AuthServiceSecurityTest {
 
     @Test
     void login_withUppercaseAndWhitespaceEmail_normalizesBeforeLookup() {
+        UUID userId = UUID.randomUUID();
         User user = new User("alice@mail.com", "encodedHash", "Alice");
-        ReflectionTestUtils.setField(user, "id", UUID.randomUUID());
+        ReflectionTestUtils.setField(user, "id", userId);
 
         when(userRepository.findByEmail("alice@mail.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("secret123", "encodedHash")).thenReturn(true);
-        when(jwtService.generateToken("alice@mail.com")).thenReturn("jwt-token");
+        when(jwtService.generateToken(userId)).thenReturn("jwt-token");
 
         var response = authService.login(new LoginRequest("  Alice@Mail.COM  ", "secret123", false));
 
@@ -120,5 +121,33 @@ class AuthServiceSecurityTest {
 
         assertThatThrownBy(() -> authService.loginWithGoogle(req))
                 .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void refreshToken_whenOriginalTokenHadRememberMe_preserves30DayExpiration() {
+        UUID userId = UUID.randomUUID();
+        User user = new User("user@mail.com", "hash", "User");
+        ReflectionTestUtils.setField(user, "id", userId);
+
+        String rawRefresh = "raw-remember-token";
+        RefreshToken existing = RefreshToken.builder()
+                .user(user)
+                .token(AuthUtils.hashToken(rawRefresh))
+                .expiryDate(Instant.now().plus(20, ChronoUnit.DAYS))
+                .rememberMe(true)
+                .build();
+
+        when(refreshTokenRepository.findByToken(AuthUtils.hashToken(rawRefresh))).thenReturn(Optional.of(existing));
+        when(jwtService.generateToken(userId)).thenReturn("new-jwt");
+
+        com.mir.homesync.auth.dto.RefreshTokenRequest req = new com.mir.homesync.auth.dto.RefreshTokenRequest();
+        req.setRefreshToken(rawRefresh);
+
+        org.mockito.ArgumentCaptor<RefreshToken> savedCaptor = org.mockito.ArgumentCaptor.forClass(RefreshToken.class);
+        authService.refreshToken(req);
+
+        verify(refreshTokenRepository).save(savedCaptor.capture());
+        // Must be > 20 days in the future (rememberMe = 30d), not 24h
+        assertThat(savedCaptor.getValue().getExpiryDate()).isAfter(Instant.now().plus(20, ChronoUnit.DAYS));
     }
 }

@@ -1,6 +1,6 @@
 package com.mir.homesync.domain.meal.dto;
 
-import com.mir.homesync.domain.meal.RecipeIngredient;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -10,7 +10,6 @@ import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 @Data
 @NoArgsConstructor
@@ -20,8 +19,9 @@ public class RecipeRequest {
     @Size(min = 1, max = 50)
     private String name;
 
+    @NotNull
     @Size(max = 50)
-    private List<RecipeIngredientDto> ingredients = new ArrayList<>();
+    private List<@Valid RecipeIngredientDto> ingredients = new ArrayList<>();
 
     @Data
     @NoArgsConstructor

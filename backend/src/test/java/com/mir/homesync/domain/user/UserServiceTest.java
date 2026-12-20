@@ -6,6 +6,7 @@ import com.mir.homesync.domain.task.TaskRepository;
 import com.mir.homesync.domain.user.dto.PasswordChangeRequest;
 import com.mir.homesync.domain.user.dto.UserUpdateRequest;
 import com.mir.homesync.domain.workspace.WorkspaceRepository;
+import com.mir.homesync.domain.workspace.WorkspaceSseService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -37,6 +38,8 @@ class UserServiceTest {
     private RefreshTokenRepository refreshTokenRepository;
     @Mock
     private PasswordResetTokenRepository passwordResetTokenRepository;
+    @Mock
+    private WorkspaceSseService workspaceSseService;
 
     @InjectMocks
     private UserService userService;

@@ -4,12 +4,14 @@ import com.mir.homesync.auth.dto.*;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
 import com.mir.homesync.domain.workspace.WorkspaceService;
+import com.mir.homesync.events.PasswordResetRequestedEvent;
 import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ConflictException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
 import com.mir.homesync.utils.helpers.AuthUtils;
 import com.mir.homesync.utils.helpers.EmailNormalizer;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +29,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final WorkspaceService workspaceService;
     private final OAuthUserInfoProvider oauthUserInfoProvider;
-    private final EmailService emailService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${homesync.jwt.refresh-expiration}")
     private long refreshExpiration;
@@ -38,9 +40,6 @@ public class AuthService {
     @Value("${homesync.jwt.reset-password-expiration}")
     private long resetPasswordExpiration;
 
-    @Value("${homesync.frontend-url:http://localhost:5173}")
-    String frontendUrl;
-
     public AuthService(
             UserRepository userRepository,
             RefreshTokenRepository refreshTokenRepository,
@@ -49,7 +48,7 @@ public class AuthService {
             OAuthUserInfoProvider oauthUserInfoProvider,
             PasswordResetTokenRepository resetTokenRepository,
             WorkspaceService workspaceService,
-            EmailService emailService
+            ApplicationEventPublisher eventPublisher
     ) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
@@ -58,7 +57,7 @@ public class AuthService {
         this.oauthUserInfoProvider = oauthUserInfoProvider;
         this.resetTokenRepository = resetTokenRepository;
         this.workspaceService = workspaceService;
-        this.emailService = emailService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -77,7 +76,7 @@ public class AuthService {
             workspaceService.processInviteToken(user, request.getToken());
         }
 
-        return issueAuthResponse(user, refreshExpiration);
+        return issueAuthResponse(user, refreshExpiration, false);
     }
 
     @Transactional
@@ -90,11 +89,12 @@ public class AuthService {
             throw new UnauthorizedException();
         }
 
-        long chosenExpiration = request.isRememberMe()
+        boolean rememberMe = request.isRememberMe();
+        long chosenExpiration = rememberMe
                 ? refreshRememberExpiration
                 : refreshExpiration;
 
-        return issueAuthResponse(user, chosenExpiration);
+        return issueAuthResponse(user, chosenExpiration, rememberMe);
     }
 
     @Transactional
@@ -115,7 +115,7 @@ public class AuthService {
             workspaceService.processInviteToken(user, request.getToken());
         }
 
-        return issueAuthResponse(user, refreshExpiration);
+        return issueAuthResponse(user, refreshExpiration, false);
     }
 
     @Transactional
@@ -156,8 +156,8 @@ public class AuthService {
                     .build();
             resetTokenRepository.save(resetToken);
 
-            String resetLink = frontendUrl + "/reset-password?token=" + tokenStr;
-            emailService.sendPasswordResetEmail(user.getEmail(), resetLink);
+            // Publish event so email is sent asynchronously after transaction commit
+            eventPublisher.publishEvent(new PasswordResetRequestedEvent(user.getEmail(), tokenStr));
         });
     }
 
@@ -183,10 +183,10 @@ public class AuthService {
         refreshTokenRepository.deleteByUser_Id(user.getId());
     }
 
-    private AuthResponse issueAuthResponse(User user, long expirationMs) {
-        String accessToken = jwtService.generateToken(user.getEmail());
+    private AuthResponse issueAuthResponse(User user, long expirationMs, boolean rememberMe) {
+        String accessToken = jwtService.generateToken(user.getId());
         String refreshTokenStr = UUID.randomUUID().toString();
-        saveRefreshToken(user, refreshTokenStr, expirationMs);
+        saveRefreshToken(user, refreshTokenStr, expirationMs, rememberMe);
 
         return new AuthResponse(
                 user.getId(),
@@ -197,11 +197,12 @@ public class AuthService {
         );
     }
 
-    private void saveRefreshToken(User user, String token, long expirationMs) {
+    private void saveRefreshToken(User user, String token, long expirationMs, boolean rememberMe) {
         RefreshToken refreshToken = RefreshToken.builder()
                 .user(user)
                 .token(AuthUtils.hashToken(token))
                 .expiryDate(Instant.now().plusMillis(expirationMs))
+                .rememberMe(rememberMe)
                 .build();
         refreshTokenRepository.save(refreshToken);
     }
@@ -214,14 +215,16 @@ public class AuthService {
         RefreshToken refreshTokenEntity = refreshTokenRepository.findByToken(hashedToken)
                 .orElseThrow(UnauthorizedException::new);
 
-        if (refreshTokenEntity.getExpiryDate().isBefore(Instant.now())) {
+        if (refreshTokenEntity.isExpired()) {
             refreshTokenRepository.delete(refreshTokenEntity);
             throw new UnauthorizedException();
         }
 
         User user = refreshTokenEntity.getUser();
+        boolean rememberMe = refreshTokenEntity.isRememberMe();
         refreshTokenRepository.delete(refreshTokenEntity);
 
-        return issueAuthResponse(user, refreshExpiration);
+        long nextExpiration = rememberMe ? refreshRememberExpiration : refreshExpiration;
+        return issueAuthResponse(user, nextExpiration, rememberMe);
     }
 }

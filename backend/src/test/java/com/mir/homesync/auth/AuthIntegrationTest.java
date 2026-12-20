@@ -222,8 +222,8 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(204);
 
-        // Catch email before leaving app
-        verify(mailSender).send(messageCaptor.capture());
+        // Catch email before leaving app (sent asynchronously after commit)
+        verify(mailSender, org.mockito.Mockito.timeout(2000)).send(messageCaptor.capture());
         SimpleMailMessage sentEmail = messageCaptor.getValue();
 
         // Get token from mail
