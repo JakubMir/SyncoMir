@@ -41,13 +41,9 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 
 	// JWT
-	implementation 'io.jsonwebtoken:jjwt-api:0.12.5'
+	implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
 	runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
-	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.5'
-
-	// Google auth
-	implementation 'com.google.api-client:google-api-client:2.2.0'
-	implementation 'com.google.guava:guava:33.1.0-jre'
+	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6'
 
 	// emails
 	implementation 'org.springframework.boot:spring-boot-starter-mail'

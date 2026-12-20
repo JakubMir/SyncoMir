@@ -1,11 +1,13 @@
-FROM gradle:8.12-jdk21 AS build
+FROM eclipse-temurin:21-jdk-alpine AS build
 WORKDIR /app
 
-COPY build.gradle settings.gradle ./
+# Copy Gradle wrapper and build metadata first to maximize Docker layer caching
+COPY gradlew settings.gradle build.gradle ./
+COPY gradle ./gradle
+RUN sed -i 's/\r$//' gradlew && chmod +x gradlew
 
 COPY src ./src
-
-RUN gradle clean bootJar -x test
+RUN ./gradlew bootJar -x test --no-daemon
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
