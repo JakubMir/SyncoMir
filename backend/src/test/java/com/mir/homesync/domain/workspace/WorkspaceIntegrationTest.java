@@ -324,4 +324,17 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
 
         assertThat(firstEvent).contains("event:INIT");
     }
+
+    @Test
+    void shouldReturn403WhenNonMemberTriesToLeaveWorkspace() {
+        WorkspaceUpdateMembersRequest request = new WorkspaceUpdateMembersRequest(List.of(SEED_NON_MEMBER_EMAIL));
+
+        givenAuth(SEED_NON_MEMBER_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(request)
+                .when()
+                .patch("/workspaces/" + SEED_WS1_ID + "/members")
+                .then()
+                .statusCode(403);
+    }
 }

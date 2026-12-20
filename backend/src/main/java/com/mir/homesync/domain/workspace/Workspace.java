@@ -53,6 +53,14 @@ public class Workspace {
         user.getWorkspaces().remove(this);
     }
 
+    public boolean isOwnedBy(UUID userId) {
+        return userId != null && this.owner != null && userId.equals(this.owner.getId());
+    }
+
+    public boolean hasMember(UUID userId) {
+        return userId != null && this.members.stream().anyMatch(member -> userId.equals(member.getId()));
+    }
+
     public Workspace(String name, User owner){
         this.name = name;
         this.owner = owner;

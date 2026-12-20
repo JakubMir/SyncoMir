@@ -5,9 +5,11 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface TaskRepository extends JpaRepository<Task, UUID> {
+    Optional<Task> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
     // Unfinished and new tasks on top, sort by due date
     // Prevent N+1 problem by getting assigned User in one query
     @Query("SELECT t FROM Task t LEFT JOIN FETCH t.assignee WHERE t.workspace.id = :workspaceId ORDER BY t.completed ASC, t.dueDate ASC NULLS LAST, t.createdAt DESC")

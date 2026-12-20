@@ -9,7 +9,7 @@ import com.mir.homesync.domain.shopitem.dto.ShopItemRequest;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
 import com.mir.homesync.domain.workspace.Workspace;
-import com.mir.homesync.domain.workspace.WorkspaceRepository;
+import com.mir.homesync.domain.workspace.WorkspaceAccessGuard;
 import com.mir.homesync.events.ActionType;
 import com.mir.homesync.events.meal.MealPlanUpdatedEvent;
 import com.mir.homesync.events.meal.MealPlansBulkCreatedEvent;
@@ -31,18 +31,30 @@ public class MealService {
 
     private final RecipeRepository recipeRepository;
     private final MealPlanRepository mealPlanRepository;
-    private final WorkspaceRepository workspaceRepository;
+    private final WorkspaceAccessGuard accessGuard;
     private final UserRepository userRepository;
     private final ShopItemService shopItemService;
     private final ApplicationEventPublisher eventPublisher;
 
-    public MealService(RecipeRepository recipeRepository, MealPlanRepository mealPlanRepository, WorkspaceRepository workspaceRepository, UserRepository userRepository, ShopItemService shopItemService, ApplicationEventPublisher eventPublisher) {
+    public MealService(RecipeRepository recipeRepository, MealPlanRepository mealPlanRepository, WorkspaceAccessGuard accessGuard, UserRepository userRepository, ShopItemService shopItemService, ApplicationEventPublisher eventPublisher) {
         this.recipeRepository = recipeRepository;
         this.mealPlanRepository = mealPlanRepository;
-        this.workspaceRepository = workspaceRepository;
+        this.accessGuard = accessGuard;
         this.userRepository = userRepository;
         this.shopItemService = shopItemService;
         this.eventPublisher = eventPublisher;
+    }
+
+    // Allow attaching only recipes owned by caller or already shared in the target workspace (prevents IDOR)
+    private Recipe resolveAccessibleRecipe(UUID workspaceId, UUID recipeId, UUID currentUserId) {
+        Recipe recipe = recipeRepository.findById(recipeId).orElseThrow(NotFoundException::new);
+        boolean isAuthor = recipe.isAuthoredBy(currentUserId);
+        boolean isSharedInWorkspace = mealPlanRepository.existsByWorkspaceIdAndRecipeId(workspaceId, recipeId);
+
+        if (!isAuthor && !isSharedInWorkspace) {
+            throw new ForbiddenException();
+        }
+        return recipe;
     }
 
     private void checkDayMealLimit(UUID workspaceId, MealPlan mealPlan, LocalDate newDate) {
@@ -77,7 +89,7 @@ public class MealService {
     public RecipeResponse getRecipeById(UUID recipeId, UUID currentUserId) {
         Recipe recipe = recipeRepository.findById(recipeId).orElseThrow(NotFoundException::new);
 
-        boolean isAuthor = recipe.getAuthor().getId().equals(currentUserId);
+        boolean isAuthor = recipe.isAuthoredBy(currentUserId);
         boolean isSharedWithMe = mealPlanRepository.isRecipeUsedInUserWorkspaces(recipeId, currentUserId);
 
         if (!isAuthor && !isSharedWithMe) {
@@ -90,7 +102,7 @@ public class MealService {
     @Transactional
     public RecipeResponse updateRecipe(UUID recipeId, RecipeRequest request, UUID currentUserId) {
         Recipe recipe = recipeRepository.findById(recipeId).orElseThrow(NotFoundException::new);
-        if (!recipe.getAuthor().getId().equals(currentUserId)) {
+        if (!recipe.isAuthoredBy(currentUserId)) {
             throw new ForbiddenException();
         }
 
@@ -118,7 +130,7 @@ public class MealService {
     @Transactional
     public void deleteRecipe(UUID recipeId, UUID currentUserId) {
         Recipe recipe = recipeRepository.findById(recipeId).orElseThrow(NotFoundException::new);
-        if (!recipe.getAuthor().getId().equals(currentUserId)) {
+        if (!recipe.isAuthoredBy(currentUserId)) {
             throw new ForbiddenException();
         }
 
@@ -136,15 +148,13 @@ public class MealService {
 
     @Transactional(readOnly = true)
     public List<MealPlan> getWorkspaceMealPlans(UUID workspaceId, LocalDate startDate, LocalDate endDate, UUID currentUserId) {
-        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
-            throw new ForbiddenException();
-        }
+        accessGuard.requireMember(workspaceId, currentUserId);
         return mealPlanRepository.findByWorkspaceAndDateRange(workspaceId, startDate, endDate);
     }
 
     @Transactional
     public List<MealPlan> createMealPlans(UUID workspaceId, MealPlanRequest request, UUID currentUserId) {
-        Workspace workspace = workspaceRepository.findByIdAndMemberId(workspaceId, currentUserId).orElseThrow(ForbiddenException::new);
+        Workspace workspace = accessGuard.getWorkspaceForMember(workspaceId, currentUserId);
 
         // Get meal counts for requested days
         List<MealPlanRepository.DailyMealCount> dbCounts = mealPlanRepository.countMealsByWorkspaceIdAndDateIn(workspaceId, request.getDates());
@@ -164,7 +174,7 @@ public class MealService {
 
         Recipe recipe = null;
         if (request.getRecipeId() != null) {
-            recipe = recipeRepository.findById(request.getRecipeId()).orElseThrow(NotFoundException::new);
+            recipe = resolveAccessibleRecipe(workspaceId, request.getRecipeId(), currentUserId);
         } else if (request.getCustomName() == null || request.getCustomName().isBlank()) {
             throw new BadRequestException(); // Custom name is mandatory if recipe is absent
         }
@@ -193,16 +203,10 @@ public class MealService {
 
     @Transactional
     public MealPlan updateMealPlan(UUID workspaceId, UUID mealPlanId, MealPlanRequest request, UUID currentUserId) {
-        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
-            throw new ForbiddenException();
-        }
+        accessGuard.requireMember(workspaceId, currentUserId);
 
-        MealPlan mealPlan = mealPlanRepository.findById(mealPlanId)
+        MealPlan mealPlan = mealPlanRepository.findByIdAndWorkspaceId(mealPlanId, workspaceId)
                 .orElseThrow(NotFoundException::new);
-
-        if (!mealPlan.getWorkspace().getId().equals(workspaceId)) {
-            throw new NotFoundException();
-        }
 
         if (request.getDates() == null || request.getDates().isEmpty()) {
             throw new BadRequestException();
@@ -214,7 +218,7 @@ public class MealService {
 
         Recipe recipe = null;
         if (request.getRecipeId() != null) {
-            recipe = recipeRepository.findById(request.getRecipeId()).orElseThrow(NotFoundException::new);
+            recipe = resolveAccessibleRecipe(workspaceId, request.getRecipeId(), currentUserId);
         } else if (request.getCustomName() == null || request.getCustomName().isBlank()) {
             throw new BadRequestException();
         }
@@ -229,20 +233,12 @@ public class MealService {
         return updated;
     }
 
-
-
     @Transactional
     public MealPlan updateMealPlanDate(UUID workspaceId, UUID mealPlanId, LocalDate newDate, UUID currentUserId) {
-        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
-            throw new ForbiddenException();
-        }
+        accessGuard.requireMember(workspaceId, currentUserId);
 
-        MealPlan mealPlan = mealPlanRepository.findById(mealPlanId)
+        MealPlan mealPlan = mealPlanRepository.findByIdAndWorkspaceId(mealPlanId, workspaceId)
                 .orElseThrow(NotFoundException::new);
-
-        if (!mealPlan.getWorkspace().getId().equals(workspaceId)) {
-            throw new NotFoundException();
-        }
 
         // Limit validation - check if we don't exceed daily meal limit
         checkDayMealLimit(workspaceId, mealPlan, newDate);
@@ -256,16 +252,10 @@ public class MealService {
 
     @Transactional
     public void deleteMealPlan(UUID workspaceId, UUID mealPlanId, UUID currentUserId) {
-        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
-            throw new ForbiddenException();
-        }
+        accessGuard.requireMember(workspaceId, currentUserId);
 
-        MealPlan mealPlan = mealPlanRepository.findById(mealPlanId)
+        MealPlan mealPlan = mealPlanRepository.findByIdAndWorkspaceId(mealPlanId, workspaceId)
                 .orElseThrow(NotFoundException::new);
-
-        if (!mealPlan.getWorkspace().getId().equals(workspaceId)) {
-            throw new NotFoundException();
-        }
 
         MealPlanResponse responsePayload = new MealPlanResponse(mealPlan);
         mealPlanRepository.delete(mealPlan);
@@ -275,9 +265,7 @@ public class MealService {
 
     @Transactional
     public Recipe cloneRecipeToMyCookbook(UUID workspaceId, UUID recipeId, UUID currentUserId) {
-        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
-            throw new ForbiddenException();
-        }
+        accessGuard.requireMember(workspaceId, currentUserId);
 
         // Can only clone if recipe is used in shared meal plan
         if (!mealPlanRepository.existsByWorkspaceIdAndRecipeId(workspaceId, recipeId)) {
@@ -297,18 +285,9 @@ public class MealService {
 
     @Transactional
     public void importRecipeToShopList(UUID workspaceId, UUID recipeId, UUID currentUserId) {
-        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
-            throw new ForbiddenException();
-        }
+        accessGuard.requireMember(workspaceId, currentUserId);
 
-        Recipe recipe = recipeRepository.findById(recipeId).orElseThrow(NotFoundException::new);
-        boolean isAuthor = recipe.getAuthor().getId().equals(currentUserId);
-        boolean isUsedInWorkspace = mealPlanRepository.existsByWorkspaceIdAndRecipeId(workspaceId, recipeId);
-
-        // User can import only his own recipes or foreign recipes in his meal plan
-        if (!isAuthor && !isUsedInWorkspace) {
-            throw new ForbiddenException();
-        }
+        Recipe recipe = resolveAccessibleRecipe(workspaceId, recipeId, currentUserId);
 
         // Amount must be in description to prevent char limit errors in DB
         List<ShopItemRequest> requests = recipe.getIngredients().stream().map(ing -> new ShopItemRequest(ing.getName(), ing.getAmount(), false, null)).toList();

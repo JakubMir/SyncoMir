@@ -181,4 +181,32 @@ public class ShopItemIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(403);
     }
+
+    @Test
+    void shouldReturn404WhenDeletingItemFromAnotherWorkspace() {
+        String victimItemId = createShopItemHelper("Victim Secret Item");
+
+        String attackerWsId = givenAuth(SEED_NON_MEMBER_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(new com.mir.homesync.domain.workspace.dto.WorkspaceRequest("Attacker WS", null, null))
+                .when()
+                .post("/workspaces/create")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("data.id");
+
+        givenAuth(SEED_NON_MEMBER_EMAIL)
+                .when()
+                .delete("/shop-items/" + attackerWsId + "/" + victimItemId)
+                .then()
+                .statusCode(404);
+
+        givenAuth(SEED_USER1_EMAIL)
+                .when()
+                .get("/shop-items/" + SEED_WS1_ID)
+                .then()
+                .statusCode(200)
+                .body("data.title", hasItem("Victim Secret Item"));
+    }
 }

@@ -1,5 +1,6 @@
 package com.mir.homesync.auth;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -8,15 +9,19 @@ import org.springframework.stereotype.Service;
 public class EmailService {
 
     private final JavaMailSender mailSender;
+    private final String fromAddress;
 
-    public EmailService(JavaMailSender mailSender) {
+    public EmailService(
+            JavaMailSender mailSender,
+            @Value("${homesync.mail.from:noreply@syncomir.local}") String fromAddress
+    ) {
         this.mailSender = mailSender;
+        this.fromAddress = fromAddress;
     }
 
     public void sendPasswordResetEmail(String to, String resetLink) {
         SimpleMailMessage message = new SimpleMailMessage();
-        // Mailtrap template TODO change for production
-        message.setFrom("noreply@syncomir.local");
+        message.setFrom(fromAddress);
         message.setTo(to);
         message.setSubject("SyncoMir - Password Reset Request");
         message.setText("Hello,\n\n" +
@@ -30,8 +35,7 @@ public class EmailService {
 
     public void sendWorkspaceInvite(String to, String workspaceName, String inviteUrl) {
         SimpleMailMessage message = new SimpleMailMessage();
-        // Mailtrap template TODO change for production
-        message.setFrom("noreply@syncomir.local");
+        message.setFrom(fromAddress);
         message.setTo(to);
         message.setSubject("SyncoMir - Invitation");
         message.setText("Hello,\n\n" +

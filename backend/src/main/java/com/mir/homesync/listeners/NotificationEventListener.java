@@ -4,40 +4,43 @@ import com.mir.homesync.auth.EmailService;
 import com.mir.homesync.events.UserInvitedEvent;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.event.EventListener;
 import org.springframework.mail.MailException;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 @Slf4j
 @Component
 public class NotificationEventListener {
     private final EmailService emailService;
+    private final String frontendUrl;
 
-    public NotificationEventListener(EmailService emailService) {
+    public NotificationEventListener(
+            EmailService emailService,
+            @Value("${homesync.frontend-url:http://localhost:5173}") String frontendUrl
+    ) {
         this.emailService = emailService;
+        this.frontendUrl = frontendUrl;
     }
 
-    @Value("${homesync.cors.allowed-origins}")
-    String inviteUrl;
-
+    // Send email only after DB transaction commits so rolled-back invites never send emails
     @Async
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleUserInvitedEvent(UserInvitedEvent event) {
-        // TODO handle event and errors
         try {
             if (event.isNewUser()) {
-                inviteUrl += "/register?token=" + event.getInviteToken();
-                log.info("SENDING E-MAIL TO {}: You have been invited to workspace  '{}'. Register here: {}",
-                        event.getEmail(), event.getWorkspaceName(), inviteUrl);
+                String inviteLink = frontendUrl + "/register?token=" + event.getInviteToken();
+                log.info("Sending workspace invite e-mail to {} for workspace '{}'",
+                        event.getEmail(), event.getWorkspaceName());
 
-                emailService.sendWorkspaceInvite(event.getEmail(), event.getWorkspaceName(), inviteUrl);
+                emailService.sendWorkspaceInvite(event.getEmail(), event.getWorkspaceName(), inviteLink);
             } else {
-                log.info("SENDING PUSH NOTIFICATION TO {}: You have been added to workspace '{}'.",
+                log.info("User {} added to existing workspace '{}'",
                         event.getEmail(), event.getWorkspaceName());
             }
         } catch (MailException e) {
-            log.error("Error while sending email", e);
+            log.error("Error while sending invite email to {}", event.getEmail(), e);
         }
     }
 }

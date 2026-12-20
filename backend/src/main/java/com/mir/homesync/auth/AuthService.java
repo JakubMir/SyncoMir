@@ -8,18 +8,13 @@ import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ConflictException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
 import com.mir.homesync.utils.helpers.AuthUtils;
+import com.mir.homesync.utils.helpers.EmailNormalizer;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestTemplate;
 
 import java.time.Instant;
-import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -28,13 +23,10 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetTokenRepository resetTokenRepository;
 
-    private final BCryptPasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
-
     private final WorkspaceService workspaceService;
-
-    private final RestTemplate restTemplate;
-
+    private final OAuthUserInfoProvider oauthUserInfoProvider;
     private final EmailService emailService;
 
     @Value("${homesync.jwt.refresh-expiration}")
@@ -46,15 +38,24 @@ public class AuthService {
     @Value("${homesync.jwt.reset-password-expiration}")
     private long resetPasswordExpiration;
 
-    @Value("${homesync.cors.allowed-origins}")
+    @Value("${homesync.frontend-url:http://localhost:5173}")
     String frontendUrl;
 
-    public AuthService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository, BCryptPasswordEncoder passwordEncoder, JwtService jwtService, RestTemplate restTemplate, PasswordResetTokenRepository resetTokenRepository, WorkspaceService workspaceService, EmailService emailService) {
+    public AuthService(
+            UserRepository userRepository,
+            RefreshTokenRepository refreshTokenRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService,
+            OAuthUserInfoProvider oauthUserInfoProvider,
+            PasswordResetTokenRepository resetTokenRepository,
+            WorkspaceService workspaceService,
+            EmailService emailService
+    ) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
-        this.restTemplate = restTemplate;
+        this.oauthUserInfoProvider = oauthUserInfoProvider;
         this.resetTokenRepository = resetTokenRepository;
         this.workspaceService = workspaceService;
         this.emailService = emailService;
@@ -62,12 +63,13 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+        String normalizedEmail = EmailNormalizer.normalize(request.getEmail());
+        if (userRepository.findByEmail(normalizedEmail).isPresent()) {
             throw new ConflictException();
         }
 
         String hash = passwordEncoder.encode(request.getPassword());
-        User user = new User(request.getEmail(), hash, request.getName());
+        User user = new User(normalizedEmail, hash, request.getName());
 
         user = userRepository.save(user);
 
@@ -75,102 +77,45 @@ public class AuthService {
             workspaceService.processInviteToken(user, request.getToken());
         }
 
-        String accessToken = jwtService.generateToken(user.getEmail());
-        String refreshTokenStr = UUID.randomUUID().toString();
-
-        saveRefreshToken(user, refreshTokenStr, refreshExpiration);
-
-        return new AuthResponse(
-                user.getId(),
-                user.getEmail(),
-                accessToken,
-                refreshTokenStr,
-                user.getName()
-        );
+        return issueAuthResponse(user, refreshExpiration);
     }
 
     @Transactional
     public AuthResponse login(LoginRequest request) {
-        User user = userRepository.findByEmail(request.getEmail())
+        String normalizedEmail = EmailNormalizer.normalize(request.getEmail());
+        User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(UnauthorizedException::new);
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new UnauthorizedException();
         }
 
-        String accessToken = jwtService.generateToken(user.getEmail());
-        String refreshTokenStr = UUID.randomUUID().toString();
-
         long chosenExpiration = request.isRememberMe()
                 ? refreshRememberExpiration
                 : refreshExpiration;
 
-        saveRefreshToken(user, refreshTokenStr, chosenExpiration);
-
-        return new AuthResponse(
-                user.getId(),
-                user.getEmail(),
-                accessToken,
-                refreshTokenStr,
-                user.getName()
-        );
+        return issueAuthResponse(user, chosenExpiration);
     }
 
     @Transactional
     public AuthResponse loginWithGoogle(GoogleLoginRequest request) {
-        try {
-            // Set up HTTP headers
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(request.getIdToken());
-            HttpEntity<String> entity = new HttpEntity<>("", headers);
+        OAuthUserInfoProvider.OAuthUserInfo userInfo = oauthUserInfoProvider.verifyAndFetchUser(request.getIdToken());
+        String normalizedEmail = EmailNormalizer.normalize(userInfo.email());
 
-            // Call Google auth
-            ResponseEntity<Map> response = restTemplate.exchange(
-                    "https://www.googleapis.com/oauth2/v3/userinfo",
-                    HttpMethod.GET,
-                    entity,
-                    Map.class
-            );
+        // Find existing user or auto-register with a random password (user logs in via Google)
+        User user = userRepository.findByEmail(normalizedEmail).orElseGet(() -> {
+            String randomPassword = UUID.randomUUID().toString();
+            String hash = passwordEncoder.encode(randomPassword);
+            User newUser = new User(normalizedEmail, hash, userInfo.name());
+            return userRepository.save(newUser);
+        });
 
-            // Check response and token validity
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                Map<String, Object> payload = response.getBody();
-
-                String email = (String) payload.get("email");
-                String name = (String) payload.get("name");
-
-                // Find user, otherwise register him
-                User user = userRepository.findByEmail(email).orElseGet(() -> {
-                    // Random password since user will always log in via Google
-                    String randomPassword = UUID.randomUUID().toString();
-                    String hash = passwordEncoder.encode(randomPassword);
-                    User newUser = new User(email, hash, name);
-                    return userRepository.save(newUser);
-                });
-
-                // Generate tokens as for standard user
-                String accessToken = jwtService.generateToken(user.getEmail());
-                String refreshTokenStr = UUID.randomUUID().toString();
-
-                saveRefreshToken(user, refreshTokenStr, refreshExpiration);
-
-                if (request.getToken() != null && !request.getToken().isBlank()) {
-                    workspaceService.processInviteToken(user, request.getToken());
-                }
-
-                return new AuthResponse(
-                        user.getId(),
-                        user.getEmail(),
-                        accessToken,
-                        refreshTokenStr,
-                        user.getName()
-                );
-            } else {
-                throw new UnauthorizedException(); // Token is invalid
-            }
-        } catch (Exception e) {
-            throw new UnauthorizedException(); // Verification failed
+        // Process workspace invite outside any OAuth catch block so Forbidden/NotFound propagate cleanly
+        if (request.getToken() != null && !request.getToken().isBlank()) {
+            workspaceService.processInviteToken(user, request.getToken());
         }
+
+        return issueAuthResponse(user, refreshExpiration);
     }
 
     @Transactional
@@ -195,7 +140,8 @@ public class AuthService {
 
     @Transactional
     public void forgotPassword(ForgotPasswordRequest request) {
-        userRepository.findByEmail(request.getEmail()).ifPresent(user -> {
+        String normalizedEmail = EmailNormalizer.normalize(request.getEmail());
+        userRepository.findByEmail(normalizedEmail).ifPresent(user -> {
             // Delete old unused reset tokens
             resetTokenRepository.deleteByUserId(user.getId());
 
@@ -215,7 +161,8 @@ public class AuthService {
         });
     }
 
-    @Transactional
+    // Avoid rollback on UnauthorizedException so expired reset token deletion persists
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public void resetPassword(ResetPasswordRequest request) {
         String hashedToken = AuthUtils.hashToken(request.getToken());
 
@@ -231,7 +178,23 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
 
+        // Invalidate remaining reset tokens and revoke all active sessions
         resetTokenRepository.deleteByUserId(user.getId());
+        refreshTokenRepository.deleteByUser_Id(user.getId());
+    }
+
+    private AuthResponse issueAuthResponse(User user, long expirationMs) {
+        String accessToken = jwtService.generateToken(user.getEmail());
+        String refreshTokenStr = UUID.randomUUID().toString();
+        saveRefreshToken(user, refreshTokenStr, expirationMs);
+
+        return new AuthResponse(
+                user.getId(),
+                user.getEmail(),
+                accessToken,
+                refreshTokenStr,
+                user.getName()
+        );
     }
 
     private void saveRefreshToken(User user, String token, long expirationMs) {
@@ -257,20 +220,8 @@ public class AuthService {
         }
 
         User user = refreshTokenEntity.getUser();
-
         refreshTokenRepository.delete(refreshTokenEntity);
 
-        String newAccessToken = jwtService.generateToken(user.getEmail());
-        String newRefreshTokenStr = UUID.randomUUID().toString();
-
-        saveRefreshToken(user, newRefreshTokenStr, refreshExpiration);
-
-        return new AuthResponse(
-                user.getId(),
-                user.getEmail(),
-                newAccessToken,
-                newRefreshTokenStr,
-                user.getName()
-        );
+        return issueAuthResponse(user, refreshExpiration);
     }
 }

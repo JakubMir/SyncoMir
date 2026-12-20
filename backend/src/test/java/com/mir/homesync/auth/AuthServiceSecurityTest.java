@@ -1,0 +1,124 @@
+package com.mir.homesync.auth;
+
+import com.mir.homesync.auth.dto.GoogleLoginRequest;
+import com.mir.homesync.auth.dto.LoginRequest;
+import com.mir.homesync.auth.dto.ResetPasswordRequest;
+import com.mir.homesync.domain.user.User;
+import com.mir.homesync.domain.user.UserRepository;
+import com.mir.homesync.domain.workspace.WorkspaceService;
+import com.mir.homesync.utils.exceptions.ForbiddenException;
+import com.mir.homesync.utils.helpers.AuthUtils;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class AuthServiceSecurityTest {
+
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private RefreshTokenRepository refreshTokenRepository;
+    @Mock
+    private PasswordResetTokenRepository resetTokenRepository;
+    @Mock
+    private PasswordEncoder passwordEncoder;
+    @Mock
+    private JwtService jwtService;
+    @Mock
+    private OAuthUserInfoProvider oauthUserInfoProvider;
+    @Mock
+    private WorkspaceService workspaceService;
+    @Mock
+    private EmailService emailService;
+
+    private AuthService authService;
+
+    @BeforeEach
+    void setUp() {
+        authService = new AuthService(
+                userRepository,
+                refreshTokenRepository,
+                passwordEncoder,
+                jwtService,
+                oauthUserInfoProvider,
+                resetTokenRepository,
+                workspaceService,
+                emailService
+        );
+        ReflectionTestUtils.setField(authService, "refreshExpiration", 86400000L);
+        ReflectionTestUtils.setField(authService, "refreshRememberExpiration", 2592000000L);
+        ReflectionTestUtils.setField(authService, "resetPasswordExpiration", 900000L);
+        ReflectionTestUtils.setField(authService, "frontendUrl", "http://localhost:5173");
+    }
+
+    @Test
+    void resetPassword_revokesAllActiveRefreshTokensForUser() {
+        UUID userId = UUID.randomUUID();
+        User user = new User("user@mail.com", "oldHash", "User");
+        ReflectionTestUtils.setField(user, "id", userId);
+
+        String rawToken = "reset-token-123";
+        PasswordResetToken resetToken = PasswordResetToken.builder()
+                .user(user)
+                .token(AuthUtils.hashToken(rawToken))
+                .expiryDate(Instant.now().plus(10, ChronoUnit.MINUTES))
+                .build();
+
+        when(resetTokenRepository.findByToken(AuthUtils.hashToken(rawToken))).thenReturn(Optional.of(resetToken));
+        when(passwordEncoder.encode("NewPassword123")).thenReturn("newHash");
+
+        ResetPasswordRequest request = new ResetPasswordRequest();
+        request.setToken(rawToken);
+        request.setNewPassword("NewPassword123");
+
+        authService.resetPassword(request);
+
+        verify(refreshTokenRepository).deleteByUser_Id(userId);
+    }
+
+    @Test
+    void login_withUppercaseAndWhitespaceEmail_normalizesBeforeLookup() {
+        User user = new User("alice@mail.com", "encodedHash", "Alice");
+        ReflectionTestUtils.setField(user, "id", UUID.randomUUID());
+
+        when(userRepository.findByEmail("alice@mail.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("secret123", "encodedHash")).thenReturn(true);
+        when(jwtService.generateToken("alice@mail.com")).thenReturn("jwt-token");
+
+        var response = authService.login(new LoginRequest("  Alice@Mail.COM  ", "secret123", false));
+
+        assertThat(response.getEmail()).isEqualTo("alice@mail.com");
+    }
+
+    @Test
+    void loginWithGoogle_whenInviteTokenThrowsForbidden_doesNotSwallowIntoUnauthorized() {
+        User user = new User("google@mail.com", "hash", "Google User");
+        ReflectionTestUtils.setField(user, "id", UUID.randomUUID());
+
+        when(oauthUserInfoProvider.verifyAndFetchUser("valid-token"))
+                .thenReturn(new OAuthUserInfoProvider.OAuthUserInfo("google@mail.com", "Google User"));
+        when(userRepository.findByEmail("google@mail.com")).thenReturn(Optional.of(user));
+        doThrow(new ForbiddenException()).when(workspaceService).processInviteToken(user, "wrong-email-invite");
+
+        GoogleLoginRequest req = new GoogleLoginRequest("valid-token", "wrong-email-invite");
+
+        assertThatThrownBy(() -> authService.loginWithGoogle(req))
+                .isInstanceOf(ForbiddenException.class);
+    }
+}

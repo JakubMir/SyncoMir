@@ -8,7 +8,6 @@ import com.mir.homesync.domain.shopitem.dto.ShopItemResponse;
 import com.mir.homesync.domain.task.TaskRepository;
 import com.mir.homesync.domain.task.dto.TaskResponse;
 import com.mir.homesync.domain.workspace.dto.WorkspaceOverviewResponse;
-import com.mir.homesync.utils.exceptions.ForbiddenException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,13 +18,13 @@ import java.util.UUID;
 @Service
 public class WorkspaceOverviewFacade {
 
-    private final WorkspaceRepository workspaceRepository;
+    private final WorkspaceAccessGuard accessGuard;
     private final TaskRepository taskRepository;
     private final ShopItemRepository shopItemRepository;
     private final MealPlanRepository mealPlanRepository;
 
-    public WorkspaceOverviewFacade(WorkspaceRepository workspaceRepository, TaskRepository taskRepository, ShopItemRepository shopItemRepository, MealPlanRepository mealPlanRepository) {
-        this.workspaceRepository = workspaceRepository;
+    public WorkspaceOverviewFacade(WorkspaceAccessGuard accessGuard, TaskRepository taskRepository, ShopItemRepository shopItemRepository, MealPlanRepository mealPlanRepository) {
+        this.accessGuard = accessGuard;
         this.taskRepository = taskRepository;
         this.shopItemRepository = shopItemRepository;
         this.mealPlanRepository = mealPlanRepository;
@@ -33,9 +32,7 @@ public class WorkspaceOverviewFacade {
 
     @Transactional(readOnly = true)
     public WorkspaceOverviewResponse getOverview(UUID workspaceId, LocalDate clientDate, UUID currentUserId) {
-        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
-            throw new ForbiddenException();
-        }
+        accessGuard.requireMember(workspaceId, currentUserId);
 
         LocalDate tomorrow = clientDate.plusDays(1);
 

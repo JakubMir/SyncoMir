@@ -5,13 +5,13 @@ import com.mir.homesync.domain.task.dto.TaskResponse;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
 import com.mir.homesync.domain.workspace.Workspace;
+import com.mir.homesync.domain.workspace.WorkspaceAccessGuard;
 import com.mir.homesync.domain.workspace.WorkspaceRepository;
 import com.mir.homesync.events.ActionType;
 import com.mir.homesync.events.task.TaskBulkDeletedEvent;
 import com.mir.homesync.events.task.TaskUpdatedEvent;
 import com.mir.homesync.events.task.TasksBulkStatusUpdatedEvent;
 import com.mir.homesync.utils.exceptions.BadRequestException;
-import com.mir.homesync.utils.exceptions.ForbiddenException;
 import com.mir.homesync.utils.exceptions.NotFoundException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -24,21 +24,22 @@ import java.util.UUID;
 public class TaskService {
     private final TaskRepository taskRepository;
     private final WorkspaceRepository workspaceRepository;
+    private final WorkspaceAccessGuard accessGuard;
     private final UserRepository userRepository;
 
     private final ApplicationEventPublisher eventPublisher;
 
-    public TaskService(TaskRepository taskRepository, WorkspaceRepository workspaceRepository, UserRepository userRepository, ApplicationEventPublisher eventPublisher) {
+    public TaskService(TaskRepository taskRepository, WorkspaceRepository workspaceRepository, WorkspaceAccessGuard accessGuard, UserRepository userRepository, ApplicationEventPublisher eventPublisher) {
         this.taskRepository = taskRepository;
         this.workspaceRepository = workspaceRepository;
+        this.accessGuard = accessGuard;
         this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
     }
 
     @Transactional
     public Task createTask(UUID workspaceId, TaskRequest request, UUID currentUserId) {
-        Workspace workspace = workspaceRepository.findByIdAndMemberId(workspaceId, currentUserId)
-                .orElseThrow(ForbiddenException::new);
+        Workspace workspace = accessGuard.getWorkspaceForMember(workspaceId, currentUserId);
 
         User assignee = null;
         if (request.getAssigneeId() != null) {
@@ -62,25 +63,17 @@ public class TaskService {
 
     @Transactional(readOnly = true)
     public List<Task> getWorkspaceTasks(UUID workspaceId, UUID currentUserId) {
-        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
-            throw new ForbiddenException();
-        }
+        accessGuard.requireMember(workspaceId, currentUserId);
 
         return taskRepository.findAllByWorkspaceIdSorted(workspaceId);
     }
 
     @Transactional
     public Task toggleTaskCompletion(UUID workspaceId, UUID taskId, UUID currentUserId) {
-        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
-            throw new ForbiddenException();
-        }
+        accessGuard.requireMember(workspaceId, currentUserId);
 
-        Task task = taskRepository.findById(taskId)
+        Task task = taskRepository.findByIdAndWorkspaceId(taskId, workspaceId)
                 .orElseThrow(NotFoundException::new);
-
-        if (!task.getWorkspace().getId().equals(workspaceId)) {
-            throw new NotFoundException();
-        }
 
         task.setCompleted(!task.isCompleted());
         eventPublisher.publishEvent(new TaskUpdatedEvent(this, workspaceId, new TaskResponse(task), ActionType.UPDATED));
@@ -91,9 +84,7 @@ public class TaskService {
 
     @Transactional
     public void markAllAsCompleted(UUID workspaceId, boolean completed, UUID currentUserId) {
-        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
-            throw new ForbiddenException();
-        }
+        accessGuard.requireMember(workspaceId, currentUserId);
         int affectedRows = taskRepository.updateAllCompletionStatus(workspaceId, completed);
         if (affectedRows > 0) {
             eventPublisher.publishEvent(new TasksBulkStatusUpdatedEvent(this, workspaceId, completed));
@@ -102,16 +93,10 @@ public class TaskService {
 
     @Transactional
     public Task updateTask(UUID workspaceId, UUID taskId, TaskRequest request, UUID currentUserId) {
-        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
-            throw new ForbiddenException();
-        }
+        accessGuard.requireMember(workspaceId, currentUserId);
 
-        Task task = taskRepository.findById(taskId)
+        Task task = taskRepository.findByIdAndWorkspaceId(taskId, workspaceId)
                 .orElseThrow(NotFoundException::new);
-
-        if (!task.getWorkspace().getId().equals(workspaceId)) {
-            throw new NotFoundException();
-        }
 
         task.setTitle(request.getTitle());
         task.setDescription(request.getDescription());
@@ -140,16 +125,10 @@ public class TaskService {
 
     @Transactional
     public void deleteTask(UUID workspaceId, UUID taskId, UUID currentUserId) {
-        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
-            throw new ForbiddenException();
-        }
+        accessGuard.requireMember(workspaceId, currentUserId);
 
-        Task task = taskRepository.findById(taskId)
+        Task task = taskRepository.findByIdAndWorkspaceId(taskId, workspaceId)
                 .orElseThrow(NotFoundException::new);
-
-        if (!task.getWorkspace().getId().equals(workspaceId)) {
-            throw new NotFoundException();
-        }
 
         TaskResponse deletedTaskResponse = new TaskResponse(task);
         eventPublisher.publishEvent(new TaskUpdatedEvent(this, workspaceId, deletedTaskResponse, ActionType.DELETED));
@@ -159,9 +138,7 @@ public class TaskService {
 
     @Transactional
     public void deleteTasksBulk(UUID workspaceId, List<UUID> taskIds, UUID currentUserId) {
-        if (!workspaceRepository.existsByIdAndMemberId(workspaceId, currentUserId)) {
-            throw new ForbiddenException();
-        }
+        accessGuard.requireMember(workspaceId, currentUserId);
 
         if (taskIds == null || taskIds.isEmpty()) {
             return;

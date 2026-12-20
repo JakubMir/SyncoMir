@@ -5,9 +5,12 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ShopItemRepository extends JpaRepository<ShopItem, UUID> {
+
+    Optional<ShopItem> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
 
     @Query("SELECT s FROM ShopItem s WHERE s.workspace.id = :workspaceId ORDER BY s.isBought ASC, s.position ASC, s.createdAt DESC")
     List<ShopItem> findAllByWorkspaceIdSorted(UUID workspaceId);

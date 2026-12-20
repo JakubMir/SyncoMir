@@ -49,4 +49,8 @@ public class Recipe {
         ingredients.add(ingredient);
         ingredient.setRecipe(this);
     }
+
+    public boolean isAuthoredBy(UUID userId) {
+        return userId != null && this.author != null && userId.equals(this.author.getId());
+    }
 }

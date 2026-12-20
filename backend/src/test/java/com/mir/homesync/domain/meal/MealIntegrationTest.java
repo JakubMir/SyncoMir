@@ -413,4 +413,23 @@ public class MealIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(403);
     }
+
+    @Test
+    void shouldReturn403WhenAttachingForeignPrivateRecipeToMealPlan() {
+        String privateRecipeId = createRecipeHelper("Private Soup");
+
+        MealPlanRequest request = new MealPlanRequest(
+                Set.of(LocalDate.now()),
+                UUID.fromString(privateRecipeId),
+                null
+        );
+
+        givenAuth(SEED_USER2_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(request)
+                .when()
+                .post("/meals/workspaces/" + SEED_WS1_ID)
+                .then()
+                .statusCode(403);
+    }
 }

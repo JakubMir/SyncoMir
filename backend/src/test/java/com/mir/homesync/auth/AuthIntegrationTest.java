@@ -49,7 +49,7 @@ import static org.mockito.ArgumentMatchers.eq;
 public class AuthIntegrationTest extends BaseIntegrationTest {
 
     @MockitoBean
-    private RestTemplate restTemplate;
+    private OAuthUserInfoProvider oauthUserInfoProvider;
 
     @MockitoBean
     private JavaMailSender mailSender;
@@ -103,10 +103,11 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
         String newEmail = "invited.member@test.com";
         String rawToken = UUID.randomUUID().toString();
 
+        String hashedInviteToken = AuthUtils.hashToken(rawToken);
         WorkspaceInvite invite = WorkspaceInvite.builder()
                 .workspace(workspace)
                 .email(newEmail)
-                .token(rawToken)
+                .token(hashedInviteToken)
                 .expiresAt(Instant.now().plus(1, ChronoUnit.DAYS))
                 .build();
         inviteRepository.save(invite);
@@ -128,7 +129,7 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
         assertThat(savedUser).isNotNull();
 
         // Verify token cleanup
-        assertThat(inviteRepository.findByToken(rawToken)).isEmpty();
+        assertThat(inviteRepository.findByToken(hashedInviteToken)).isEmpty();
 
         // Verify that user was added to the Workspace1
         // Use method with JOIN FETCH to avoid lazy init exception crash
@@ -176,20 +177,8 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldLoginWithGoogleAndCreateNewUser() throws Exception {
-        // Set up mocked Google response
-        Map<String, Object> fakeGoogleResponse = new HashMap<>();
-        fakeGoogleResponse.put("email", TEST_GOOGLE_ACC_EMAIL);
-        fakeGoogleResponse.put("name", TEST_GOOGLE_ACC_NAME);
-
-        ResponseEntity<Map> fakeResponseEntity = new ResponseEntity<>(fakeGoogleResponse, HttpStatus.OK);
-
-        // Return mock response when RestTemplate is called
-        when(restTemplate.exchange(
-                eq("https://www.googleapis.com/oauth2/v3/userinfo"),
-                eq(HttpMethod.GET),
-                any(HttpEntity.class),
-                eq(Map.class)
-        )).thenReturn(fakeResponseEntity);
+        when(oauthUserInfoProvider.verifyAndFetchUser("super-secret-token-from-frontend"))
+                .thenReturn(new OAuthUserInfoProvider.OAuthUserInfo(TEST_GOOGLE_ACC_EMAIL, TEST_GOOGLE_ACC_NAME));
 
         // Mock frontend request
         GoogleLoginRequest request = new GoogleLoginRequest("super-secret-token-from-frontend");

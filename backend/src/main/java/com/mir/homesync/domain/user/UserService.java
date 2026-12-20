@@ -10,8 +10,9 @@ import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ConflictException;
 import com.mir.homesync.utils.exceptions.NotFoundException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
+import com.mir.homesync.utils.helpers.EmailNormalizer;
 
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,12 +26,12 @@ public class UserService {
     private final WorkspaceRepository workspaceRepository;
     private final TaskRepository taskRepository;
 
-    private final BCryptPasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
 
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
 
-    public UserService(UserRepository userRepository, WorkspaceRepository workspaceRepository, TaskRepository taskRepository, BCryptPasswordEncoder passwordEncoder, RefreshTokenRepository refreshTokenRepository, PasswordResetTokenRepository passwordResetTokenRepository) {
+    public UserService(UserRepository userRepository, WorkspaceRepository workspaceRepository, TaskRepository taskRepository, PasswordEncoder passwordEncoder, RefreshTokenRepository refreshTokenRepository, PasswordResetTokenRepository passwordResetTokenRepository) {
         this.userRepository = userRepository;
         this.workspaceRepository = workspaceRepository;
         this.taskRepository = taskRepository;
@@ -46,26 +47,27 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public List<User> getUsersByEmails(List<String> emails) {
-        return userRepository.findAllByEmailIn(emails);
+        return userRepository.findAllByEmailIn(EmailNormalizer.normalizeDistinct(emails));
     }
 
     @Transactional(readOnly = true)
     public Optional<User> getByEmail(String email){
-        return userRepository.findByEmail(email);
+        return userRepository.findByEmail(EmailNormalizer.normalize(email));
     }
 
     @Transactional
     public User updateUser(UUID id, UserUpdateRequest request){
         User user = userRepository.findById(id).orElseThrow(NotFoundException::new);
+        String normalizedEmail = EmailNormalizer.normalize(request.getEmail());
 
         // check if email is taken
-        if (userRepository.findByEmail(request.getEmail()).isPresent() &&
-                !user.getEmail().equals(request.getEmail()) ) {
+        if (userRepository.findByEmail(normalizedEmail).isPresent() &&
+                !user.getEmail().equalsIgnoreCase(normalizedEmail)) {
             throw new ConflictException();
         }
 
         user.setName(request.getName());
-        user.setEmail(request.getEmail());
+        user.setEmail(normalizedEmail);
         return userRepository.save(user);
     }
 
@@ -80,6 +82,7 @@ public class UserService {
 
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
+        refreshTokenRepository.deleteByUser_Id(user.getId());
     }
 
     @Transactional
