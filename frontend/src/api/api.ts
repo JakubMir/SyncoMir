@@ -1,30 +1,72 @@
-import axios from 'axios';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/store/authStore';
+import { queryClient } from '@/lib/query-client';
 
-const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:8090';
+export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8090';
 
 const api = axios.create({
-    baseURL,
+    baseURL: API_BASE_URL,
     headers: {
         'Content-Type': 'application/json',
     },
 });
 
-let isRefreshing = false;
-let failedQueue: Array<{
-    resolve: (value?: string) => void;
-    reject: (reason?: any) => void;
-}> = [];
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+    _retry?: boolean;
+}
 
-const processQueue = (error: any, token: string | null = null) => {
-    failedQueue.forEach((prom) => {
-        if (error) {
-            prom.reject(error);
-        } else {
-            prom.resolve(token as string);
+let refreshPromise: Promise<string | null> | null = null;
+
+const forceLogout = () => {
+    queryClient.clear();
+    useAuthStore.getState().logout();
+};
+
+const setAuthHeader = (config: InternalAxiosRequestConfig, token: string) => {
+    if (config.headers && typeof config.headers.set === 'function') {
+        config.headers.set('Authorization', `Bearer ${token}`);
+    } else if (config.headers) {
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+};
+
+// Single-flight refresh shared by both Axios 401 interceptor and SSE reconnects
+export const refreshAccessToken = async (): Promise<string | null> => {
+    if (refreshPromise) {
+        return refreshPromise;
+    }
+
+    const refreshToken = useAuthStore.getState().refreshToken;
+    if (!refreshToken) {
+        forceLogout();
+        return null;
+    }
+
+    refreshPromise = (async () => {
+        try {
+            const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
+                refreshToken,
+            });
+
+            const newAccessToken: string = response.data.data.accessToken;
+            const newRefreshToken: string = response.data.data.refreshToken;
+
+            const currentUser = useAuthStore.getState().user;
+            if (currentUser) {
+                useAuthStore.getState().setAuth(currentUser, newAccessToken, newRefreshToken);
+            }
+
+            return newAccessToken;
+        } catch {
+            // Logout user and clear cached data if refresh fails
+            forceLogout();
+            return null;
+        } finally {
+            refreshPromise = null;
         }
-    });
-    failedQueue = [];
+    })();
+
+    return refreshPromise;
 };
 
 // TODO maybe refactor token logic and use httpCookie instead of Zustand persist ?
@@ -32,89 +74,44 @@ api.interceptors.request.use(
     (config) => {
         const token = useAuthStore.getState().accessToken;
         if (token) {
-            config.headers.Authorization = `Bearer ${token}`;
+            setAuthHeader(config, token);
         }
         return config;
     },
-    (error) => Promise.reject(error)
+    (error: unknown) => Promise.reject(error)
 );
 
 api.interceptors.response.use(
     (response) => response,
-    async (error) => {
-        const originalRequest = error.config;
+    async (error: unknown) => {
+        if (!axios.isAxiosError(error) || !error.config) {
+            return Promise.reject(error);
+        }
 
-        if (originalRequest.url?.includes('/auth/login') || originalRequest.url?.includes('/auth/refresh')) {
+        const originalRequest = error.config as RetryableRequestConfig;
+        const url = originalRequest.url ?? '';
+
+        // Never trigger refresh retry on auth lifecycle endpoints (prevents logout race condition)
+        if (url.includes('/auth/login') || url.includes('/auth/refresh') || url.includes('/auth/logout')) {
             return Promise.reject(error);
         }
 
         // When 401 and we did not try silent retry
         if (error.response?.status === 401 && !originalRequest._retry) {
-
-            // Add request to queue if token is refreshing
-            if (isRefreshing) {
-                return new Promise(function (resolve, reject) {
-                    failedQueue.push({ resolve, reject });
-                })
-                    .then((token) => {
-                        // Remove zombie signal from queue
-                        if (originalRequest.signal) delete originalRequest.signal;
-
-                        originalRequest.headers.Authorization = `Bearer ${token}`;
-                        return api(originalRequest);
-                    })
-                    .catch((err) => {
-                        return Promise.reject(err);
-                    });
-            }
-
             originalRequest._retry = true;
 
-            const refreshToken = useAuthStore.getState().refreshToken;
-
-            if (!refreshToken) {
-                useAuthStore.getState().logout();
+            const newAccessToken = await refreshAccessToken();
+            if (!newAccessToken) {
                 return Promise.reject(error);
             }
 
-            isRefreshing = true;
-
-            try {
-                const response = await axios.post(`${baseURL}/auth/refresh`, {
-                    refreshToken: refreshToken
-                });
-
-                const newAccessToken = response.data.data.accessToken;
-                const newRefreshToken = response.data.data.refreshToken;
-
-                const currentUser = useAuthStore.getState().user;
-                if (currentUser) {
-                    useAuthStore.getState().setAuth(currentUser, newAccessToken, newRefreshToken);
-                }
-
-                processQueue(null, newAccessToken);
-
-                // Delete AbortSignal - TanStack could have invalidated it
-                if (originalRequest.signal) {
-                    delete originalRequest.signal;
-                }
-
-                // Set headers for new axios
-                if (originalRequest.headers && typeof originalRequest.headers.set === 'function') {
-                    originalRequest.headers.set('Authorization', `Bearer ${newAccessToken}`);
-                } else {
-                    originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-                }
-
-                return await api(originalRequest);
-            } catch (refreshError) {
-                // Logout user if refresh fails
-                processQueue(refreshError, null);
-                useAuthStore.getState().logout();
-                return Promise.reject(refreshError);
-            } finally {
-                isRefreshing = false;
+            // Delete AbortSignal - TanStack could have invalidated it
+            if (originalRequest.signal) {
+                delete originalRequest.signal;
             }
+
+            setAuthHeader(originalRequest, newAccessToken);
+            return api(originalRequest);
         }
 
         return Promise.reject(error);

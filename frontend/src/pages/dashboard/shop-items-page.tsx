@@ -21,6 +21,7 @@ import {cn, isValidUuid} from "@/lib/utils";
 import WorkspaceErrorState from "@/components/workspace/workspace-error-state.tsx";
 import {getPageTitle} from "@/config/routes.ts";
 import {PageHeader} from "@/components/layout/page-header.tsx";
+import {toast} from "sonner";
 
 
 export default function ShopItemsPage() {
@@ -64,40 +65,52 @@ export default function ShopItemsPage() {
         const payload = {
             ...values, description: values.description?.trim() || null
         };
-        await createMutation.mutateAsync(payload);
+        try {
+            await createMutation.mutateAsync(payload);
 
-        if (!values.description) {
-            reset({title: "", description: "", isBought: false});
-        } else {
-            collapseForm();
+            if (!values.description) {
+                reset({title: "", description: "", isBought: false});
+            } else {
+                collapseForm();
+            }
+        } catch {
+            toast.error("Failed to add item");
         }
     };
 
-    const clearCompleted = async () => {
-        const itemIds = boughtItems.map((i: any) => i.id);
+    const clearCompleted = () => {
+        const itemIds = boughtItems.map((i) => i.id);
         if (itemIds.length === 0) return;
-        await deleteBulkMutation.mutateAsync(itemIds);
+        // Use mutate() so clicking Undo does not emit an unhandled promise rejection
+        deleteBulkMutation.mutate(itemIds);
     };
 
     const handleDragEnd = (event: DragEndEvent) => {
         const {active, over} = event;
         if (!over || active.id === over.id) return;
 
-        const oldIndex = activeItems.findIndex((i: any) => i.id === active.id);
-        const newIndex = activeItems.findIndex((i: any) => i.id === over.id);
+        const oldIndex = activeItems.findIndex((i) => i.id === active.id);
+        const newIndex = activeItems.findIndex((i) => i.id === over.id);
 
         const reorderedItems = arrayMove(activeItems, oldIndex, newIndex);
         const prevItem = reorderedItems[newIndex - 1];
         const nextItem = reorderedItems[newIndex + 1];
 
         let newPosition: number;
-        if (!prevItem) newPosition = nextItem.position / 2; else if (!nextItem) newPosition = prevItem.position + 65536.0; else newPosition = (prevItem.position + nextItem.position) / 2;
+        if (!prevItem) {
+            // Avoid position collision when nextItem.position is <= 0 or underflows toward 0
+            newPosition = nextItem.position > 1 ? nextItem.position / 2 : nextItem.position - 65536.0;
+        } else if (!nextItem) {
+            newPosition = prevItem.position + 65536.0;
+        } else {
+            newPosition = (prevItem.position + nextItem.position) / 2;
+        }
 
         updatePositionMutation.mutate({itemId: active.id.toString(), position: newPosition});
     };
 
-    const activeItems = items.filter((i: any) => !i.isBought).sort((a: any, b: any) => a.position - b.position);
-    const boughtItems = items.filter((i: any) => i.isBought).sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    const activeItems = items.filter((i) => !i.isBought).sort((a, b) => a.position - b.position);
+    const boughtItems = items.filter((i) => i.isBought).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     const isPending = isSubmitting || createMutation.isPending;
 
     const headerAction = activeItems.length > 0 ? (
@@ -167,18 +180,13 @@ export default function ShopItemsPage() {
             </form>)}
         </div>
 
-        {isError && (
-            <div className="p-3 bg-destructive/10 text-destructive rounded-lg border border-destructive/20 text-sm">
-                Failed to load items.
-            </div>)}
-
         {/* DRAGGABLE ITEMS */}
         {activeItems.length > 0 && (
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}
                         modifiers={[restrictToVerticalAxis, restrictToParentElement]}>
-                <SortableContext items={activeItems.map((i: any) => i.id)} strategy={verticalListSortingStrategy}>
+                <SortableContext items={activeItems.map((i) => i.id)} strategy={verticalListSortingStrategy}>
                     <div className="space-y-2">
-                        {activeItems.map((item: any) => (
+                        {activeItems.map((item) => (
                             <ShopItem key={item.id} item={item} workspaceId={safeWorkspaceId}
                                       isDraggable={activeItems.length > 1}/>))}
                     </div>
@@ -188,12 +196,12 @@ export default function ShopItemsPage() {
         {/* BOUGHT ITEMS WITH BULK DELETE */}
         {boughtItems.length > 0 && (<div className="pt-6">
             <div className="h-7 flex items-center justify-between mb-3 px-1">
-                <button onClick={() => setShowCompleted(!showCompleted)}
+                <button type="button" onClick={() => setShowCompleted(!showCompleted)}
                         className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                     <ChevronRight
                         className={cn("w-4 h-4 transition-transform duration-200", showCompleted && "rotate-90")}/>
                     Purchased <span
-                    className="bg-muted px-2 py-0.5 rounded-full text-xs">{boughtItems.length}</span>
+                    className="bg-muted px-2 py-0.5 rounded-full text-xs tabular-nums">{boughtItems.length}</span>
                 </button>
                 {showCompleted && (<Button
                     variant="ghost"
@@ -206,7 +214,7 @@ export default function ShopItemsPage() {
                 </Button>)}
             </div>
             {showCompleted && (<div className="space-y-2 opacity-70">
-                {boughtItems.map((item: any) => (<ShopItem key={item.id} item={item} workspaceId={safeWorkspaceId}
+                {boughtItems.map((item) => (<ShopItem key={item.id} item={item} workspaceId={safeWorkspaceId}
                                                            isDraggable={false}/>))}
             </div>)}
         </div>)}

@@ -50,7 +50,7 @@ function AppSidebar() {
         try {
             const newWorkspace = await createMutation.mutateAsync(values);
             setIsCreateDialogOpen(false);
-            navigate(buildRoute.workspaceTasks(newWorkspace.id));
+            navigate(buildRoute.workspaceOverview(newWorkspace.id));
         } catch (error) {
             console.error("Failed to create workspace", error);
         }

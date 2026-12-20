@@ -10,7 +10,7 @@ import {useAuthStore} from "@/store/authStore.ts";
 
 function DashboardLayout({children}: { children: React.ReactNode }) {
     useUserRealtimeSync();
-    const {user} = useAuthStore();
+    const user = useAuthStore((state) => state.user);
 
     return (<TooltipProvider delayDuration={0}>
         <SidebarProvider>

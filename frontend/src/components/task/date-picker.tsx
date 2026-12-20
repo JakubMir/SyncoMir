@@ -1,5 +1,5 @@
 import { Calendar as CalendarIcon } from "lucide-react";
-import { format, startOfToday } from "date-fns";
+import { format, parseISO, startOfToday } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ function DatePicker({ value, disabled = false, onChange }: DatePickerProps) {
                     disabled={disabled}
                 >
                     <CalendarIcon className="w-3.5 h-3.5" />
-                    {value ? format(new Date(value), "d. M. yyyy") : "Due date"}
+                    {value ? format(parseISO(value), "d. M. yyyy") : "Due date"}
                 </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="start">
@@ -31,7 +31,7 @@ function DatePicker({ value, disabled = false, onChange }: DatePickerProps) {
                     fixedWeeks
                     weekStartsOn={1}
                     startMonth={startOfToday()}
-                    selected={value ? new Date(value) : undefined}
+                    selected={value ? parseISO(value) : undefined}
                     onSelect={(date) => onChange(date ? format(date, "yyyy-MM-dd") : null)}
                     disabled={(date) => date < startOfToday()}
                 />

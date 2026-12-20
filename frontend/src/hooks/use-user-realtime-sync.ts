@@ -1,42 +1,48 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { fetchEventSource } from '@microsoft/fetch-event-source';
+import { fetchEventSource, EventStreamContentType } from '@microsoft/fetch-event-source';
+import { API_BASE_URL, refreshAccessToken } from '@/api/api';
 import { useAuthStore } from '@/store/authStore';
 import { taskKeys } from '@/hooks/use-tasks';
 import { shopItemKeys } from '@/hooks/use-shop-items';
 import { mealKeys } from '@/hooks/use-meals';
-import { WORKSPACES_QUERY_KEY } from '@/hooks/use-workspaces';
+import { WORKSPACES_QUERY_KEY, workspaceKeys } from '@/hooks/use-workspaces';
 import { ROUTES } from '@/config/routes';
 import type { TaskResponse } from '@/types/api/task/TaskResponse';
 import type { WorkspaceMemberResponse } from '@/types/api/workspace/WorkspaceMemberResponse';
 import type { ShopItem, Workspace } from '@/types';
 
+class FatalSseError extends Error {}
+
 export function useUserRealtimeSync() {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const token = useAuthStore((state) => state.accessToken);
-    const user = useAuthStore((state) => state.user);
+    // Subscribe to primitive userId so unrelated user object updates never reconnect SSE
+    const userId = useAuthStore((state) => state.user?.id);
 
     useEffect(() => {
-        if (!token || !user) return;
+        if (!token || !userId) return;
 
         const ctrl = new AbortController();
 
         const handleWorkspaceEviction = async (evictedWorkspaceId: string) => {
-            // Cancel all current or planned refetch (prevent 403 due to race condition)
-            await queryClient.cancelQueries({ queryKey: ['workspace', evictedWorkspaceId] });
-            await queryClient.cancelQueries({ queryKey: taskKeys.list(evictedWorkspaceId) });
-            await queryClient.cancelQueries({ queryKey: shopItemKeys.list(evictedWorkspaceId) });
-            await queryClient.cancelQueries({ queryKey: mealKeys.list(evictedWorkspaceId) });
-            await queryClient.cancelQueries({ queryKey: [...WORKSPACES_QUERY_KEY, evictedWorkspaceId, 'overview'] });
+            // Cancel all current or planned refetches in parallel (prevent 403 due to race condition)
+            await Promise.all([
+                queryClient.cancelQueries({ queryKey: workspaceKeys.detail(evictedWorkspaceId) }),
+                queryClient.cancelQueries({ queryKey: taskKeys.list(evictedWorkspaceId) }),
+                queryClient.cancelQueries({ queryKey: shopItemKeys.list(evictedWorkspaceId) }),
+                queryClient.cancelQueries({ queryKey: mealKeys.list(evictedWorkspaceId) }),
+                queryClient.cancelQueries({ queryKey: workspaceKeys.overview(evictedWorkspaceId) }),
+            ]);
 
             // Clear cache
-            queryClient.removeQueries({ queryKey: ['workspace', evictedWorkspaceId] });
+            queryClient.removeQueries({ queryKey: workspaceKeys.detail(evictedWorkspaceId) });
             queryClient.removeQueries({ queryKey: taskKeys.list(evictedWorkspaceId) });
             queryClient.removeQueries({ queryKey: shopItemKeys.list(evictedWorkspaceId) });
             queryClient.removeQueries({ queryKey: mealKeys.list(evictedWorkspaceId) });
-            queryClient.removeQueries({ queryKey: [...WORKSPACES_QUERY_KEY, evictedWorkspaceId, 'overview'] });
+            queryClient.removeQueries({ queryKey: workspaceKeys.overview(evictedWorkspaceId) });
 
             // Invalidate only global list of workspaces (for sidebar etc.)
             queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
@@ -48,11 +54,11 @@ export function useUserRealtimeSync() {
         };
 
         const invalidateOverview = (wsId: string) => {
-            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, wsId, 'overview'] });
+            queryClient.invalidateQueries({ queryKey: workspaceKeys.overview(wsId) });
         };
 
         const connectSse = async () => {
-            const url = `${import.meta.env.VITE_API_URL}/users/me/events`;
+            const url = `${API_BASE_URL}/users/me/events`;
 
             await fetchEventSource(url, {
                 method: 'GET',
@@ -61,10 +67,30 @@ export function useUserRealtimeSync() {
                     'Accept': 'text/event-stream',
                 },
                 signal: ctrl.signal,
+                async onopen(response) {
+                    const contentType = response.headers.get('content-type') ?? '';
+                    if (response.ok && contentType.includes(EventStreamContentType)) {
+                        return;
+                    }
+                    // On 401 refresh token once via shared single-flight helper; updated token triggers effect reconnect
+                    if (response.status === 401) {
+                        await refreshAccessToken();
+                        throw new FatalSseError('SSE unauthorized, refreshing token');
+                    }
+                    if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+                        throw new FatalSseError(`SSE client error: ${response.status}`);
+                    }
+                    throw new Error(`SSE unexpected response: ${response.status}`);
+                },
                 onmessage(event) {
                     if (!event.data || event.event === 'INIT') return;
 
-                    const parsed = JSON.parse(event.data);
+                    let parsed: { workspaceId: string; data: unknown };
+                    try {
+                        parsed = JSON.parse(event.data);
+                    } catch {
+                        return;
+                    }
                     const workspaceId = parsed.workspaceId;
                     const payload = parsed.data;
 
@@ -101,7 +127,7 @@ export function useUserRealtimeSync() {
                         const removedIds = Array.isArray(rawPayload) ? rawPayload : [rawPayload];
                         const removedSet = new Set(removedIds);
 
-                        if (user?.id && removedSet.has(user.id)) {
+                        if (userId && removedSet.has(userId)) {
                             handleWorkspaceEviction(workspaceId);
                             return;
                         }
@@ -179,10 +205,10 @@ export function useUserRealtimeSync() {
                     }
 
                     if (event.event === 'TASKS_BULK_DELETED') {
-                        const deletedIds = payload as string[];
+                        const deletedSet = new Set(payload as string[]);
                         queryClient.setQueryData<TaskResponse[]>(
                             taskKeys.list(workspaceId),
-                            (oldTasks) => oldTasks ? oldTasks.filter(t => !deletedIds.includes(t.id)) : oldTasks
+                            (oldTasks) => oldTasks ? oldTasks.filter(t => !deletedSet.has(t.id)) : oldTasks
                         );
                         invalidateOverview(workspaceId);
                     }
@@ -248,10 +274,10 @@ export function useUserRealtimeSync() {
                     }
 
                     if (event.event === 'SHOP_ITEMS_BULK_DELETED') {
-                        const deletedIds = payload as string[];
+                        const deletedSet = new Set(payload as string[]);
                         queryClient.setQueryData<ShopItem[]>(
                             shopItemKeys.list(workspaceId),
-                            (oldItems) => oldItems ? oldItems.filter(t => !deletedIds.includes(t.id)) : oldItems
+                            (oldItems) => oldItems ? oldItems.filter(i => !deletedSet.has(i.id)) : oldItems
                         );
                         invalidateOverview(workspaceId);
                     }
@@ -270,18 +296,27 @@ export function useUserRealtimeSync() {
                     }
                 },
                 onerror(err) {
-                    if (err instanceof DOMException && err.name === 'AbortError') return;
-                    if (err.message && err.message.includes('content-type')) return;
-                    console.error('SSE Error:', err);
-                    throw err;
+                    if (err instanceof DOMException && err.name === 'AbortError') {
+                        throw err; // Stop retrying on intentional abort
+                    }
+                    if (err instanceof FatalSseError) {
+                        throw err; // Stop retrying on 401 (effect reconnects with new token) or 4xx
+                    }
+                    console.error('SSE Error, will retry:', err);
+                    // Return retry interval in ms for transient network / 5xx errors
+                    return 3000;
                 }
             });
         };
 
-        connectSse();
+        connectSse().catch((err) => {
+            if (!(err instanceof FatalSseError) && !(err instanceof DOMException && err.name === 'AbortError')) {
+                console.error('SSE connection closed:', err);
+            }
+        });
 
         return () => {
             ctrl.abort();
         };
-    }, [token, user, queryClient, navigate]);
+    }, [token, userId, queryClient, navigate]);
 }

@@ -23,15 +23,15 @@ function WorkspaceDangerZone({workspace, isOwner}: {workspace: Workspace, isOwne
     const removeMembersMutation = useRemoveMembers(workspace.id!);
 
     const handleDelete = async () => {
-        navigate(ROUTES.DASHBOARD);
-        await deleteMutation.mutateAsync(workspace.id!)
+        await deleteMutation.mutateAsync(workspace.id!);
+        navigate(ROUTES.DASHBOARD, { replace: true });
 
     };
 
     const handleLeaveWorkspace = async () => {
         if (currentUser?.email) {
-            navigate(ROUTES.DASHBOARD);
             await removeMembersMutation.mutateAsync([currentUser.email]);
+            navigate(ROUTES.DASHBOARD, { replace: true });
         }
     };
 

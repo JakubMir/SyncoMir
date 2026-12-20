@@ -7,7 +7,7 @@ import UserDropdown from "@/components/layout/user-dropdown";
 
 function NavUser() {
     const { isMobile } = useSidebar();
-    const { user } = useAuthStore();
+    const user = useAuthStore((state) => state.user);
 
     if (!user) return null;
 

@@ -1,8 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { shopItemService } from '../services/shopItemService';
-import type {ShopItem, ShopItemRequest, TaskResponse} from "@/types";
-import {isValidUuid} from "@/lib/utils.ts";
+import type {ShopItem, ShopItemRequest} from "@/types";
+import {isValidUuid, withUndo} from "@/lib/utils.ts";
 import {WORKSPACES_QUERY_KEY} from "@/hooks/use-workspaces.ts";
+import {toast} from "sonner";
 
 export const shopItemKeys = {
     list: (workspaceId: string) => ['workspace', workspaceId, 'shop-items'] as const,
@@ -17,15 +18,39 @@ export function useShopItems(workspaceId: string) {
 }
 
 export function useCreateShopItem(workspaceId: string) {
+    const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (data: ShopItemRequest) => shopItemService.createItem(workspaceId, data),
+        // Update cache immediately as fallback when SSE is disconnected (deduplicated by id)
+        onSuccess: (newItem) => {
+            queryClient.setQueryData<ShopItem[]>(
+                shopItemKeys.list(workspaceId),
+                (oldItems) => {
+                    if (!oldItems) return [newItem];
+                    if (oldItems.some((i) => i.id === newItem.id)) return oldItems;
+                    return [...oldItems, newItem].sort((a, b) => a.position - b.position);
+                }
+            );
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'overview'] });
+        },
     });
 }
 
 export function useUpdateShopItem(workspaceId: string) {
+    const queryClient = useQueryClient();
     return useMutation({
         mutationFn: ({ itemId, data }: { itemId: string; data: ShopItemRequest }) =>
             shopItemService.updateItem(workspaceId, itemId, data),
+        // Update cache immediately as fallback when SSE is disconnected
+        onSuccess: (updatedItem) => {
+            queryClient.setQueryData<ShopItem[]>(
+                shopItemKeys.list(workspaceId),
+                (oldItems) => oldItems
+                    ? oldItems.map((i) => (i.id === updatedItem.id ? updatedItem : i)).sort((a, b) => a.position - b.position)
+                    : oldItems
+            );
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'overview'] });
+        },
     });
 }
 
@@ -86,25 +111,54 @@ export function useCompleteAllShopItems(workspaceId: string) {
 export function useDeleteShopItem(workspaceId: string) {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (itemId: string) => shopItemService.deleteItem(workspaceId, itemId),
-        onSuccess: (_, itemId) => {
-            queryClient.setQueryData<TaskResponse[]>(
-                shopItemKeys.list(workspaceId),
-                (oldItems) => oldItems ? oldItems.filter(t => t.id !== itemId) : oldItems
-            );
+        mutationFn: withUndo<string>((itemId) => shopItemService.deleteItem(workspaceId, itemId), "Item deleted"),
+        onMutate: async (itemId: string) => {
+            await queryClient.cancelQueries({queryKey: shopItemKeys.list(workspaceId)});
+            const previousItems = queryClient.getQueryData<ShopItem[]>(shopItemKeys.list(workspaceId));
+
+            if (previousItems) {
+                queryClient.setQueryData<ShopItem[]>(shopItemKeys.list(workspaceId), previousItems.filter(i => i.id !== itemId));
+            }
+            return {previousItems};
         },
+        onError: (err, _itemId, context) => {
+            if (context?.previousItems) {
+                queryClient.setQueryData(shopItemKeys.list(workspaceId), context.previousItems);
+            }
+            if (err.message !== "UNDO_ACTION") {
+                toast.error("Failed to delete item");
+            }
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'overview']});
+        }
     });
 }
 
 export function useDeleteBulkShopItem(workspaceId: string) {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (itemIds: string[]) => shopItemService.deleteItemsBulk(workspaceId, itemIds),
-        onSuccess: (_, itemIds) => {
-            queryClient.setQueryData<TaskResponse[]>(
-                shopItemKeys.list(workspaceId),
-                (oldItems) => oldItems ? oldItems.filter(t => !itemIds.includes(t.id)) : oldItems
-            );
+        mutationFn: withUndo<string[]>((itemIds) => shopItemService.deleteItemsBulk(workspaceId, itemIds), "Purchased items cleared"),
+        onMutate: async (itemIds: string[]) => {
+            await queryClient.cancelQueries({queryKey: shopItemKeys.list(workspaceId)});
+            const previousItems = queryClient.getQueryData<ShopItem[]>(shopItemKeys.list(workspaceId));
+
+            if (previousItems) {
+                const deletedSet = new Set(itemIds);
+                queryClient.setQueryData<ShopItem[]>(shopItemKeys.list(workspaceId), previousItems.filter(i => !deletedSet.has(i.id)));
+            }
+            return {previousItems};
         },
+        onError: (err, _itemIds, context) => {
+            if (context?.previousItems) {
+                queryClient.setQueryData(shopItemKeys.list(workspaceId), context.previousItems);
+            }
+            if (err.message !== "UNDO_ACTION") {
+                toast.error("Failed to clear items");
+            }
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'overview']});
+        }
     });
 }

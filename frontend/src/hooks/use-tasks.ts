@@ -1,8 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { parseISO } from 'date-fns';
 import { taskService } from '@/services/taskService';
 import type {TaskRequest, TaskResponse} from "@/types";
-import {isValidUuid} from "@/lib/utils.ts";
+import {isValidUuid, withUndo} from "@/lib/utils.ts";
 import {WORKSPACES_QUERY_KEY} from "@/hooks/use-workspaces.ts";
+import {toast} from "sonner";
 
 export const taskKeys = {
     all: ['tasks'] as const,
@@ -16,8 +18,8 @@ const sortTasks = (a: TaskResponse, b: TaskResponse) => {
     if (a.dueDate || b.dueDate) {
         if (!a.dueDate) return 1;
         if (!b.dueDate) return -1;
-        const dateA = new Date(a.dueDate).getTime();
-        const dateB = new Date(b.dueDate).getTime();
+        const dateA = parseISO(a.dueDate).getTime();
+        const dateB = parseISO(b.dueDate).getTime();
         if (dateA !== dateB) return dateA - dateB;
     }
 
@@ -124,25 +126,54 @@ export function useUpdateTask(workspaceId: string) {
 export function useDeleteTask(workspaceId: string) {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (taskId: string) => taskService.deleteTask(workspaceId, taskId),
-        onSuccess: (_, taskId) => {
-            queryClient.setQueryData<TaskResponse[]>(
-                taskKeys.list(workspaceId),
-                (oldTasks) => oldTasks ? oldTasks.filter(t => t.id !== taskId) : oldTasks
-            );
+        mutationFn: withUndo<string>((taskId) => taskService.deleteTask(workspaceId, taskId), "Task deleted"),
+        onMutate: async (taskId: string) => {
+            await queryClient.cancelQueries({queryKey: taskKeys.list(workspaceId)});
+            const previousTasks = queryClient.getQueryData<TaskResponse[]>(taskKeys.list(workspaceId));
+
+            if (previousTasks) {
+                queryClient.setQueryData<TaskResponse[]>(taskKeys.list(workspaceId), previousTasks.filter(t => t.id !== taskId));
+            }
+            return {previousTasks};
         },
+        onError: (err, _taskId, context) => {
+            if (context?.previousTasks) {
+                queryClient.setQueryData(taskKeys.list(workspaceId), context.previousTasks);
+            }
+            if (err.message !== "UNDO_ACTION") {
+                toast.error("Failed to delete task");
+            }
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'overview']});
+        }
     });
 }
 
 export function useDeleteBulkTasks(workspaceId: string) {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (taskIds: string[]) => taskService.deleteTasksBulk(workspaceId, taskIds),
-        onSuccess: (_, taskIds) => {
-            queryClient.setQueryData<TaskResponse[]>(
-                taskKeys.list(workspaceId),
-                (oldTasks) => oldTasks ? oldTasks.filter(t => !taskIds.includes(t.id)) : oldTasks
-            );
+        mutationFn: withUndo<string[]>((taskIds) => taskService.deleteTasksBulk(workspaceId, taskIds), "Completed tasks cleared"),
+        onMutate: async (taskIds: string[]) => {
+            await queryClient.cancelQueries({queryKey: taskKeys.list(workspaceId)});
+            const previousTasks = queryClient.getQueryData<TaskResponse[]>(taskKeys.list(workspaceId));
+
+            if (previousTasks) {
+                const deletedSet = new Set(taskIds);
+                queryClient.setQueryData<TaskResponse[]>(taskKeys.list(workspaceId), previousTasks.filter(t => !deletedSet.has(t.id)));
+            }
+            return {previousTasks};
         },
+        onError: (err, _taskIds, context) => {
+            if (context?.previousTasks) {
+                queryClient.setQueryData(taskKeys.list(workspaceId), context.previousTasks);
+            }
+            if (err.message !== "UNDO_ACTION") {
+                toast.error("Failed to clear tasks");
+            }
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'overview']});
+        }
     });
 }

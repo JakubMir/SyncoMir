@@ -25,6 +25,13 @@ export const useAuthStore = create<AuthState>()(
         }),
         {
             name: 'homesync-auth',
+            version: 1,
+            partialize: (state) => ({
+                user: state.user,
+                accessToken: state.accessToken,
+                refreshToken: state.refreshToken,
+                isAuthenticated: state.isAuthenticated,
+            }),
         }
     )
 );

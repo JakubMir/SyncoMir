@@ -1,7 +1,7 @@
 import {useMemo, useState} from "react";
 import {useParams} from "react-router-dom";
 import {
-    addDays, addWeeks, format, isAfter, isBefore, isToday, startOfToday, startOfWeek, subDays, subWeeks
+    addDays, addWeeks, format, isAfter, isBefore, isToday, parseISO, startOfToday, startOfWeek, subDays, subWeeks
 } from "date-fns";
 import {ChevronLeft, ChevronRight, Loader2} from "lucide-react";
 import {Button} from "@/components/ui/button";
@@ -22,7 +22,7 @@ export default function MealsPage() {
     const safeWorkspaceId = workspaceId ?? "";
     const isValidId = isValidUuid(safeWorkspaceId);
 
-    const [currentDate, setCurrentDate] = useState(new Date());
+    const [currentDate, setCurrentDate] = useState(() => new Date());
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [dialogMode, setDialogMode] = useState<"create" | "edit">("create");
     const [editingMeal, setEditingMeal] = useState<MealPlan | null>(null);
@@ -39,8 +39,18 @@ export default function MealsPage() {
     const updateMealPlanMutation = useUpdateMealPlan(safeWorkspaceId);
     const deleteMutation = useDeleteMealPlan(safeWorkspaceId);
 
-    const meals = useMemo(() => {
-        return [...rawMeals].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    const { meals, mealsByDate } = useMemo(() => {
+        const sorted = [...rawMeals].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+        const byDate = new Map<string, MealPlan[]>();
+        for (const meal of sorted) {
+            const list = byDate.get(meal.date);
+            if (list) {
+                list.push(meal);
+            } else {
+                byDate.set(meal.date, [meal]);
+            }
+        }
+        return { meals: sorted, mealsByDate: byDate };
     }, [rawMeals]);
 
     const sensors = useSensors(useSensor(PointerSensor, {activationConstraint: {distance: 8}}), useSensor(KeyboardSensor));
@@ -68,7 +78,8 @@ export default function MealsPage() {
 
         updateMealPlanMutation.mutate({
             mealPlanId: draggedMealId, data: {
-                dates: [new Date(targetDateStr)],
+                // Parse YYYY-MM-DD in local time to prevent UTC timezone off-by-one shift
+                dates: [parseISO(targetDateStr)],
                 recipeId: currentMeal.recipe?.id ?? null,
                 customName: currentMeal.customName ?? null
             }
@@ -88,8 +99,9 @@ export default function MealsPage() {
         setIsDialogOpen(true);
     };
 
-    const handleDeleteMeal = async (id: string) => {
-        await deleteMutation.mutateAsync(id);
+    const handleDeleteMeal = (id: string) => {
+        // Use mutate() instead of unhandled mutateAsync() so clicking Undo never causes an unhandled rejection
+        deleteMutation.mutate(id);
     };
 
     const handleDialogSubmit = async (values: MealPlanFormValues) => {
@@ -137,13 +149,13 @@ export default function MealsPage() {
                 </nav>
             </header>
 
-            <main>
+            <div>
                 <ul className="flex flex-col border border-border/60 rounded-xl overflow-hidden bg-card shadow-sm divide-y divide-border/40"
                     role="list">
                     {weekDays.map((day) => {
                         const isCurrentDay = isToday(day);
                         const dateStr = format(day, "yyyy-MM-dd");
-                        const dailyMeals = meals.filter(meal => meal.date === dateStr);
+                        const dailyMeals = mealsByDate.get(dateStr) ?? [];
 
                         return (<DroppableDayRow
                             key={day.toISOString()}
@@ -156,7 +168,7 @@ export default function MealsPage() {
                             workspaceId={safeWorkspaceId}/>);
                     })}
                 </ul>
-            </main>
+            </div>
         </div>
 
         <MealPlanDialog
@@ -166,7 +178,7 @@ export default function MealsPage() {
             onOpenChange={setIsDialogOpen}
             initialDate={selectedDateForDialog}
             initialValues={dialogMode === "edit" && editingMeal ? {
-                dates: [new Date(editingMeal.date)],
+                dates: [parseISO(editingMeal.date)],
                 customName: editingMeal.customName || "",
                 recipeId: editingMeal.recipe?.id || null
             } : undefined}

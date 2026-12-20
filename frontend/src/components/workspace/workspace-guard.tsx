@@ -9,12 +9,13 @@ function WorkspaceGuard() {
     const safeWorkspaceId = workspaceId ?? "";
     const isValidId = isValidUuid(safeWorkspaceId);
 
+    // Always call hook unconditionally before any early return (React Rules of Hooks)
+    // Single auth request to backend for all sub-pages (disabled automatically when id is invalid)
+    const { data: workspace, isLoading, isError } = useWorkspace(isValidId ? safeWorkspaceId : undefined);
+
     if (!isValidId) {
         return <WorkspaceErrorState />;
     }
-
-    // Single auth request to backend for all sub-pages
-    const { data: workspace, isLoading, isError } = useWorkspace(safeWorkspaceId);
 
     if (isLoading) {
         return (

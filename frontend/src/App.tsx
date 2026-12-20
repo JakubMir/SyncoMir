@@ -1,26 +1,38 @@
-import {BrowserRouter, Navigate, Outlet, Route, Routes} from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import Navbar from "@/components/layout/navbar.tsx";
 import LandingPage from "@/pages/landing-page.tsx";
 import LoginPage from "@/pages/login-page.tsx";
-import {ROUTES} from "@/config/routes.ts";
+import { ROUTES } from "@/config/routes.ts";
 import RegisterPage from "@/pages/register-page.tsx";
-import {ProtectedRoute} from "@/components/auth/protected-route.tsx";
-import {PublicRoute} from "@/components/auth/public-route.tsx";
-import ForgotPasswordPage from "@/pages/forgot-password-page.tsx";
-import ResetPasswordPage from "@/pages/reset-password-page.tsx";
-import OverviewPage from "@/pages/dashboard/overview-page.tsx";
+import { ProtectedRoute } from "@/components/auth/protected-route.tsx";
+import { PublicRoute } from "@/components/auth/public-route.tsx";
 import DashboardLayout from "@/components/layout/dashboard-layout.tsx";
-import ComingSoonPage from "@/pages/coming-soon-page.tsx";
-import {QueryClientProvider} from "@tanstack/react-query";
-import WorkspaceSettingsPage from "@/pages/dashboard/workspace-settings-page.tsx";
-import {queryClient} from "@/lib/query-client.ts";
-import TasksPage from "@/pages/dashboard/tasks-page.tsx";
-import ShopItemsPage from "@/pages/dashboard/shop-items-page.tsx";
-import MealsPage from "@/pages/dashboard/meals-page.tsx";
-import RecipesPage from "@/pages/dashboard/recipes-page.tsx";
-import RecipeEditorPage from "@/pages/dashboard/recipe-editor-page.tsx";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/lib/query-client.ts";
 import WorkspaceGuard from "@/components/workspace/workspace-guard.tsx";
-import WorkspaceOverviewPage from "./pages/dashboard/workspace-overview-page";
+import { Toaster } from "sonner";
+import { useTheme } from "@/components/theme-provider.tsx";
+
+// Code-split heavier dashboard and secondary routes (bundle-dynamic-imports)
+const ForgotPasswordPage = lazy(() => import("@/pages/forgot-password-page.tsx"));
+const ResetPasswordPage = lazy(() => import("@/pages/reset-password-page.tsx"));
+const ComingSoonPage = lazy(() => import("@/pages/coming-soon-page.tsx"));
+const OverviewPage = lazy(() => import("@/pages/dashboard/overview-page.tsx"));
+const WorkspaceOverviewPage = lazy(() => import("@/pages/dashboard/workspace-overview-page"));
+const WorkspaceSettingsPage = lazy(() => import("@/pages/dashboard/workspace-settings-page.tsx"));
+const TasksPage = lazy(() => import("@/pages/dashboard/tasks-page.tsx"));
+const ShopItemsPage = lazy(() => import("@/pages/dashboard/shop-items-page.tsx"));
+const MealsPage = lazy(() => import("@/pages/dashboard/meals-page.tsx"));
+const RecipesPage = lazy(() => import("@/pages/dashboard/recipes-page.tsx"));
+const RecipeEditorPage = lazy(() => import("@/pages/dashboard/recipe-editor-page.tsx"));
+
+const RouteFallback = () => (
+    <div className="flex justify-center items-center min-h-[60vh]">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+    </div>
+);
 
 const PublicLayout = () => (<>
     <Navbar/>
@@ -29,50 +41,70 @@ const PublicLayout = () => (<>
 
 const ProtectedDashboardLayout = () => (
     <DashboardLayout>
-        <Outlet />
+        <Suspense fallback={<RouteFallback />}>
+            <Outlet />
+        </Suspense>
     </DashboardLayout>
 );
 
 function App() {
+    const { theme } = useTheme();
     return (<QueryClientProvider client={queryClient}>
             <BrowserRouter>
                 <div className="flex flex-col min-h-screen bg-background text-foreground antialiased">
-                    <main className="flex-1 flex flex-col">
-                        <Routes>
-                            <Route path='*' element={<Navigate to={ROUTES.HOME} replace/>}/>
-                            <Route path={ROUTES.COMING_SOON} element={<ComingSoonPage/>}/>
+                    <div className="flex-1 flex flex-col">
+                        <Suspense fallback={<RouteFallback />}>
+                            <Routes>
+                                <Route path='*' element={<Navigate to={ROUTES.HOME} replace/>}/>
+                                <Route path={ROUTES.COMING_SOON} element={<ComingSoonPage/>}/>
 
-                            {/*PUBLIC ROUTES*/}
-                            <Route element={<PublicRoute/>}>
-                                <Route element={<PublicLayout/>}>
-                                    <Route path={ROUTES.HOME} element={<LandingPage/>}/>
-                                    <Route path={ROUTES.LOGIN} element={<LoginPage/>}/>
-                                    <Route path={ROUTES.REGISTER} element={<RegisterPage/>}/>
-                                    <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage/>}/>
-                                    <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage/>}/>
-                                </Route>
-                            </Route>
-
-                            {/*PROTECTED ROUTES*/}
-                            <Route element={<ProtectedRoute/>}>
-                                <Route element={<ProtectedDashboardLayout/>}>
-                                    <Route path={ROUTES.DASHBOARD} element={<OverviewPage/>} />
-                                    <Route path={ROUTES.RECIPES} element={<RecipesPage />} />
-                                    <Route path={ROUTES.RECIPES_NEW} element={<RecipeEditorPage />} />
-                                    <Route path={ROUTES.RECIPES_EDIT} element={<RecipeEditorPage />} />
-                                    
-                                    <Route element={<WorkspaceGuard/>}>
-                                        <Route path={ROUTES.WORKSPACE_OVERVIEW} element={<WorkspaceOverviewPage />} />
-                                        <Route path={ROUTES.WORKSPACE_SETTINGS} element={<WorkspaceSettingsPage/>} />
-                                        <Route path={ROUTES.WORKSPACE_TASKS} element={<TasksPage/>} />
-                                        <Route path={ROUTES.WORKSPACE_SHOP_ITEMS} element={<ShopItemsPage/>} />
-                                        <Route path={ROUTES.WORKSPACE_MEALS} element={<MealsPage/>} />
+                                {/*PUBLIC ROUTES*/}
+                                <Route element={<PublicRoute/>}>
+                                    <Route element={<PublicLayout/>}>
+                                        <Route path={ROUTES.HOME} element={<LandingPage/>}/>
+                                        <Route path={ROUTES.LOGIN} element={<LoginPage/>}/>
+                                        <Route path={ROUTES.REGISTER} element={<RegisterPage/>}/>
+                                        <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage/>}/>
+                                        <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage/>}/>
                                     </Route>
                                 </Route>
-                            </Route>
-                        </Routes>
-                    </main>
+
+                                {/*PROTECTED ROUTES*/}
+                                <Route element={<ProtectedRoute/>}>
+                                    <Route element={<ProtectedDashboardLayout/>}>
+                                        <Route path={ROUTES.DASHBOARD} element={<OverviewPage/>} />
+                                        <Route path={ROUTES.RECIPES} element={<RecipesPage />} />
+                                        <Route path={ROUTES.RECIPES_NEW} element={<RecipeEditorPage />} />
+                                        <Route path={ROUTES.RECIPES_EDIT} element={<RecipeEditorPage />} />
+
+                                        <Route element={<WorkspaceGuard/>}>
+                                            <Route path={ROUTES.WORKSPACE_OVERVIEW} element={<WorkspaceOverviewPage />} />
+                                            <Route path={ROUTES.WORKSPACE_SETTINGS} element={<WorkspaceSettingsPage/>} />
+                                            <Route path={ROUTES.WORKSPACE_TASKS} element={<TasksPage/>} />
+                                            <Route path={ROUTES.WORKSPACE_SHOP_ITEMS} element={<ShopItemsPage/>} />
+                                            <Route path={ROUTES.WORKSPACE_MEALS} element={<MealsPage/>} />
+                                        </Route>
+                                    </Route>
+                                </Route>
+                            </Routes>
+                        </Suspense>
+                    </div>
                 </div>
+
+                {/* Must use !important to apply tailwind styles correctly as said in Sonner docs */}
+                <Toaster
+                    position="top-center"
+                    theme={theme}
+                    swipeDirections={["right"]}
+                    toastOptions={{
+                        classNames: {
+                            toast: "!bg-card !text-card-foreground !border !border-border !shadow-lg font-sans",
+                            description: "!text-muted-foreground",
+                            actionButton: "!bg-primary !text-white font-medium !border-none hover:!bg-primary/90 transition-colors cursor-pointer",
+                            cancelButton: "!bg-muted !text-muted-foreground font-medium !border-none hover:!bg-muted/80 transition-colors cursor-pointer",
+                        }
+                    }}
+                />
             </BrowserRouter>
         </QueryClientProvider>)
 }

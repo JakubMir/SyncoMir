@@ -19,7 +19,7 @@ interface UserDropdownProps {
 }
 
 function UserDropdown({ trigger, side = "bottom", align = "end" }: UserDropdownProps) {
-    const { user } = useAuthStore();
+    const user = useAuthStore((state) => state.user);
     const { theme, setTheme } = useTheme();
     const navigate = useNavigate();
 

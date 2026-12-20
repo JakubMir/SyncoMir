@@ -15,6 +15,7 @@ import DatePicker from "@/components/task/date-picker.tsx";
 import WorkspaceErrorState from "@/components/workspace/workspace-error-state.tsx";
 import {getPageTitle} from "@/config/routes.ts";
 import {PageHeader} from "@/components/layout/page-header.tsx";
+import {toast} from "sonner";
 
 export default function TasksPage() {
     const {workspaceId} = useParams<{ workspaceId: string }>();
@@ -58,19 +59,25 @@ export default function TasksPage() {
         const payload = {
             ...values, description: values.description?.trim() || null
         };
-        await createMutation.mutateAsync(payload);
+        try {
+            await createMutation.mutateAsync(payload);
+            collapseForm();
+        } catch {
+            toast.error("Failed to create task");
+        }
     };
 
-    const clearCompleted = async () => {
-        const taskIds = completedTasks.map((t: any) => t.id);
+    const clearCompleted = () => {
+        const taskIds = completedTasks.map((t) => t.id);
 
         if (taskIds.length === 0) return;
 
-        await deleteBulkMutation.mutateAsync(taskIds);
+        // Use mutate() so clicking Undo does not emit an unhandled promise rejection
+        deleteBulkMutation.mutate(taskIds);
     };
 
-    const activeTasks = tasks.filter((t: any) => !t.completed);
-    const completedTasks = tasks.filter((t: any) => t.completed);
+    const activeTasks = tasks.filter((t) => !t.completed);
+    const completedTasks = tasks.filter((t) => t.completed);
     const isPending = isSubmitting || createMutation.isPending;
 
     const headerAction = activeTasks.length > 0 ? (
@@ -152,24 +159,20 @@ export default function TasksPage() {
             </form>)}
         </div>
 
-        {isError && (<div
-            className="p-3 bg-destructive/10 text-destructive rounded-lg border border-destructive/20 text-sm">Failed
-            to load tasks.</div>)}
-
         {/* Active Tasks List */}
         {activeTasks.length > 0 && (<div className="space-y-2">
-            {activeTasks.map((task: any) => (<TaskItem key={task.id} task={task} workspaceId={safeWorkspaceId}/>))}
+            {activeTasks.map((task) => (<TaskItem key={task.id} task={task} workspaceId={safeWorkspaceId}/>))}
         </div>)}
 
         {/* Completed Tasks */}
         {completedTasks.length > 0 && (<div className="pt-6">
             <div className="h-7 flex items-center justify-between mb-3 px-1">
-                <button onClick={() => setShowCompleted(!showCompleted)}
+                <button type="button" onClick={() => setShowCompleted(!showCompleted)}
                         className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                     <ChevronRight
                         className={cn("w-4 h-4 transition-transform duration-200", showCompleted && "rotate-90")}/>
                     Completed <span
-                    className="bg-muted px-2 py-0.5 rounded-full text-xs">{completedTasks.length}</span>
+                    className="bg-muted px-2 py-0.5 rounded-full text-xs tabular-nums">{completedTasks.length}</span>
                 </button>
                 {showCompleted && (<Button
                     variant="ghost"
@@ -182,7 +185,7 @@ export default function TasksPage() {
                 </Button>)}
             </div>
             {showCompleted && (<div className="space-y-2 opacity-70">
-                {completedTasks.map((task: any) => (
+                {completedTasks.map((task) => (
                     <TaskItem key={task.id} task={task} workspaceId={safeWorkspaceId}/>))}
             </div>)}
         </div>)}

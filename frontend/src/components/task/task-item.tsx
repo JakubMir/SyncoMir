@@ -13,7 +13,7 @@ import {taskSchema, type TaskValues} from "@/lib/validations/task-schema.ts";
 
 import {useDeleteTask, useToggleTask, useUpdateTask} from "@/hooks/use-tasks";
 import {cn, getInitials} from "@/lib/utils";
-import {differenceInDays, format, isPast, isToday, isTomorrow} from "date-fns";
+import {differenceInDays, format, isPast, isToday, isTomorrow, parseISO, startOfToday} from "date-fns";
 import type {TaskResponse} from "@/types";
 import InputField from "@/components/auth/input-field";
 import AssigneePicker from "@/components/task/assignee-picker.tsx";
@@ -77,8 +77,9 @@ function TaskItem({task, workspaceId, onEdit, compact = false}: TaskItemProps) {
 
     const getDueDateConfig = (dateString?: string | null) => {
         if (!dateString) return null;
-        const date = new Date(dateString);
-        const days = differenceInDays(date, new Date());
+        // Parse YYYY-MM-DD in local time so western timezones do not shift dates back by 1 day
+        const date = parseISO(dateString);
+        const days = differenceInDays(date, startOfToday());
 
         if (isPast(date) && !isToday(date)) return {
             text: format(date, "d. M."), cls: "text-destructive", strip: "bg-destructive"

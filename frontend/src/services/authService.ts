@@ -66,7 +66,7 @@ export const authService = {
     },
 
     validateResetToken: async (token: string) => {
-        await api.get(`/auth/reset-password?token=${token}`);
+        await api.get('/auth/reset-password', { params: { token } });
     },
 
     resetPassword: async (token: string, newPassword: string) => {
@@ -77,7 +77,7 @@ export const authService = {
     },
 
     verifyInvite: async (token: string): Promise<VerifyInviteResponse> => {
-        const response = await api.get(`/auth/verify-invite?token=${token}`);
+        const response = await api.get('/auth/verify-invite', { params: { token } });
         return response.data.data;
     },
 };
