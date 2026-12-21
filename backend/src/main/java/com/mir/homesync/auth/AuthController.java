@@ -1,10 +1,9 @@
 package com.mir.homesync.auth;
 
 import com.mir.homesync.auth.dto.*;
-import com.mir.homesync.domain.workspace.WorkspaceService;
+import com.mir.homesync.domain.workspace.WorkspaceInviteService;
 import com.mir.homesync.utils.response.ObjectResponse;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,12 +11,17 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("auth")
 public class AuthController {
     private final AuthService authService;
-    private final WorkspaceService workspaceService;
+    private final PasswordResetService passwordResetService;
+    private final WorkspaceInviteService workspaceInviteService;
 
-    @Autowired
-    public AuthController(AuthService authService, WorkspaceService workspaceService) {
+    public AuthController(
+            AuthService authService,
+            PasswordResetService passwordResetService,
+            WorkspaceInviteService workspaceInviteService
+    ) {
         this.authService = authService;
-        this.workspaceService = workspaceService;
+        this.passwordResetService = passwordResetService;
+        this.workspaceInviteService = workspaceInviteService;
     }
 
     @PostMapping("/register")
@@ -48,19 +52,19 @@ public class AuthController {
     @GetMapping("/reset-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void validateResetToken(@RequestParam String token) {
-        authService.validateResetToken(token);
+        passwordResetService.validateResetToken(token);
     }
 
     @PostMapping("/forgot-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void forgotPassword(@RequestBody @Valid ForgotPasswordRequest request) {
-        authService.forgotPassword(request);
+        passwordResetService.forgotPassword(request);
     }
 
     @PostMapping("/reset-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resetPassword(@RequestBody @Valid ResetPasswordRequest request) {
-        authService.resetPassword(request);
+        passwordResetService.resetPassword(request);
     }
 
     @PostMapping("/refresh")
@@ -71,7 +75,7 @@ public class AuthController {
 
     @GetMapping("/verify-invite")
     public ObjectResponse<InviteVerifyResponse> verifyInvite(@RequestParam String token) {
-        InviteVerifyResponse response = workspaceService.verifyInviteToken(token);
+        InviteVerifyResponse response = workspaceInviteService.verifyInviteToken(token);
         return ObjectResponse.of(response);
     }
 }

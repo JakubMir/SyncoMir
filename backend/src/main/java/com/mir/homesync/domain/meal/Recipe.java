@@ -50,6 +50,22 @@ public class Recipe {
         ingredient.setRecipe(this);
     }
 
+    // Clears existing ingredients (triggering orphan removal) and attaches the replacement set
+    public void replaceIngredients(List<RecipeIngredient> newIngredients) {
+        this.ingredients.clear();
+        for (RecipeIngredient ingredient : newIngredients) {
+            addIngredient(ingredient);
+        }
+    }
+
+    public Recipe cloneFor(User newAuthor) {
+        Recipe cloned = new Recipe(this.name, newAuthor);
+        for (RecipeIngredient origIngredient : this.ingredients) {
+            cloned.addIngredient(new RecipeIngredient(origIngredient.getName(), origIngredient.getAmount()));
+        }
+        return cloned;
+    }
+
     public boolean isAuthoredBy(UUID userId) {
         return userId != null && this.author != null && userId.equals(this.author.getId());
     }

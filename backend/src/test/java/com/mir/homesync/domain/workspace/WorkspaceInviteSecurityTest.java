@@ -15,6 +15,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,12 +41,22 @@ class WorkspaceInviteSecurityTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
+    private WorkspaceInviteService inviteService;
     private WorkspaceService workspaceService;
 
     @BeforeEach
     void setUp() {
         WorkspaceAccessGuard accessGuard = new WorkspaceAccessGuard(workspaceRepository);
-        workspaceService = new WorkspaceService(workspaceRepository, accessGuard, userService, taskRepository, shopItemRepository, inviteRepository, eventPublisher);
+        inviteService = new WorkspaceInviteService(inviteRepository, workspaceRepository, eventPublisher);
+        workspaceService = new WorkspaceService(
+                workspaceRepository,
+                accessGuard,
+                userService,
+                taskRepository,
+                shopItemRepository,
+                inviteService,
+                eventPublisher
+        );
     }
 
     @Test
@@ -87,12 +99,12 @@ class WorkspaceInviteSecurityTest {
                 .workspace(workspace)
                 .email("guest@mail.com")
                 .token(hashedToken)
-                .expiresAt(java.time.Instant.now().plus(1, java.time.temporal.ChronoUnit.DAYS))
+                .expiresAt(Instant.now().plus(1, ChronoUnit.DAYS))
                 .build();
 
         when(inviteRepository.findByToken(hashedToken)).thenReturn(Optional.of(invite));
 
-        var response = workspaceService.verifyInviteToken(rawToken);
+        var response = inviteService.verifyInviteToken(rawToken);
 
         assertThat(response.getEmail()).isEqualTo("guest@mail.com");
         assertThat(response.getWorkspaceName()).isEqualTo("Family");

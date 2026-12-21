@@ -35,7 +35,7 @@ class WorkspaceServiceTest {
     @Mock
     private ShopItemRepository shopItemRepository;
     @Mock
-    private WorkspaceInviteRepository inviteRepository;
+    private WorkspaceInviteService inviteService;
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
@@ -44,7 +44,7 @@ class WorkspaceServiceTest {
     @BeforeEach
     void setUp() {
         WorkspaceAccessGuard accessGuard = new WorkspaceAccessGuard(workspaceRepository);
-        workspaceService = new WorkspaceService(workspaceRepository, accessGuard, userService, taskRepository, shopItemRepository, inviteRepository, eventPublisher);
+        workspaceService = new WorkspaceService(workspaceRepository, accessGuard, userService, taskRepository, shopItemRepository, inviteService, eventPublisher);
     }
 
     @Test

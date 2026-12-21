@@ -30,7 +30,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class MealServiceTest {
+class MealPlanServiceTest {
 
     @Mock
     private RecipeRepository recipeRepository;
@@ -45,12 +45,25 @@ class MealServiceTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
-    private MealService mealService;
+    private MealPlanService mealPlanService;
 
     @BeforeEach
     void setUp() {
         WorkspaceAccessGuard accessGuard = new WorkspaceAccessGuard(workspaceRepository);
-        mealService = new MealService(recipeRepository, mealPlanRepository, accessGuard, userRepository, shopItemService, eventPublisher);
+        RecipeService recipeService = new RecipeService(
+                recipeRepository,
+                mealPlanRepository,
+                accessGuard,
+                userRepository,
+                eventPublisher
+        );
+        mealPlanService = new MealPlanService(
+                mealPlanRepository,
+                recipeService,
+                accessGuard,
+                shopItemService,
+                eventPublisher
+        );
     }
 
     @Test
@@ -78,7 +91,7 @@ class MealServiceTest {
         when(recipeRepository.findById(victimRecipeId)).thenReturn(Optional.of(privateRecipe));
         when(mealPlanRepository.existsByWorkspaceIdAndRecipeId(workspaceId, victimRecipeId)).thenReturn(false);
 
-        assertThatThrownBy(() -> mealService.createMealPlans(workspaceId, request, attackerId))
+        assertThatThrownBy(() -> mealPlanService.createMealPlans(workspaceId, request, attackerId))
                 .isInstanceOf(ForbiddenException.class);
 
         verify(mealPlanRepository, never()).saveAllAndFlush(any());
@@ -113,7 +126,7 @@ class MealServiceTest {
         when(recipeRepository.findById(victimRecipeId)).thenReturn(Optional.of(privateRecipe));
         when(mealPlanRepository.existsByWorkspaceIdAndRecipeId(workspaceId, victimRecipeId)).thenReturn(false);
 
-        assertThatThrownBy(() -> mealService.updateMealPlan(workspaceId, mealPlanId, request, attackerId))
+        assertThatThrownBy(() -> mealPlanService.updateMealPlan(workspaceId, mealPlanId, request, attackerId))
                 .isInstanceOf(ForbiddenException.class);
 
         verify(mealPlanRepository, never()).saveAndFlush(any());
@@ -146,7 +159,7 @@ class MealServiceTest {
         when(mealPlanRepository.existsByWorkspaceIdAndRecipeId(workspaceId, sharedRecipeId)).thenReturn(true);
         when(mealPlanRepository.saveAllAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        List<MealPlan> result = mealService.createMealPlans(workspaceId, request, memberId);
+        List<MealPlan> result = mealPlanService.createMealPlans(workspaceId, request, memberId);
 
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().getRecipe()).isEqualTo(sharedRecipe);

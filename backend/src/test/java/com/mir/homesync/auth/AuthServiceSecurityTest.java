@@ -2,15 +2,17 @@ package com.mir.homesync.auth;
 
 import com.mir.homesync.auth.dto.GoogleLoginRequest;
 import com.mir.homesync.auth.dto.LoginRequest;
+import com.mir.homesync.auth.dto.RefreshTokenRequest;
 import com.mir.homesync.auth.dto.ResetPasswordRequest;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
-import com.mir.homesync.domain.workspace.WorkspaceService;
+import com.mir.homesync.domain.workspace.WorkspaceInviteService;
 import com.mir.homesync.utils.exceptions.ForbiddenException;
 import com.mir.homesync.utils.helpers.AuthUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
@@ -44,11 +46,12 @@ class AuthServiceSecurityTest {
     @Mock
     private OAuthUserInfoProvider oauthUserInfoProvider;
     @Mock
-    private WorkspaceService workspaceService;
+    private WorkspaceInviteService workspaceInviteService;
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
     private AuthService authService;
+    private PasswordResetService passwordResetService;
 
     @BeforeEach
     void setUp() {
@@ -58,13 +61,19 @@ class AuthServiceSecurityTest {
                 passwordEncoder,
                 jwtService,
                 oauthUserInfoProvider,
-                resetTokenRepository,
-                workspaceService,
-                eventPublisher
+                workspaceInviteService
         );
         ReflectionTestUtils.setField(authService, "refreshExpiration", 86400000L);
         ReflectionTestUtils.setField(authService, "refreshRememberExpiration", 2592000000L);
-        ReflectionTestUtils.setField(authService, "resetPasswordExpiration", 900000L);
+
+        passwordResetService = new PasswordResetService(
+                userRepository,
+                resetTokenRepository,
+                refreshTokenRepository,
+                passwordEncoder,
+                eventPublisher
+        );
+        ReflectionTestUtils.setField(passwordResetService, "resetPasswordExpiration", 900000L);
     }
 
     @Test
@@ -87,7 +96,7 @@ class AuthServiceSecurityTest {
         request.setToken(rawToken);
         request.setNewPassword("NewPassword123");
 
-        authService.resetPassword(request);
+        passwordResetService.resetPassword(request);
 
         verify(refreshTokenRepository).deleteByUser_Id(userId);
     }
@@ -115,7 +124,7 @@ class AuthServiceSecurityTest {
         when(oauthUserInfoProvider.verifyAndFetchUser("valid-token"))
                 .thenReturn(new OAuthUserInfoProvider.OAuthUserInfo("google@mail.com", "Google User"));
         when(userRepository.findByEmail("google@mail.com")).thenReturn(Optional.of(user));
-        doThrow(new ForbiddenException()).when(workspaceService).processInviteToken(user, "wrong-email-invite");
+        doThrow(new ForbiddenException()).when(workspaceInviteService).processInviteToken(user, "wrong-email-invite");
 
         GoogleLoginRequest req = new GoogleLoginRequest("valid-token", "wrong-email-invite");
 
@@ -140,10 +149,10 @@ class AuthServiceSecurityTest {
         when(refreshTokenRepository.findByToken(AuthUtils.hashToken(rawRefresh))).thenReturn(Optional.of(existing));
         when(jwtService.generateToken(userId)).thenReturn("new-jwt");
 
-        com.mir.homesync.auth.dto.RefreshTokenRequest req = new com.mir.homesync.auth.dto.RefreshTokenRequest();
+        RefreshTokenRequest req = new RefreshTokenRequest();
         req.setRefreshToken(rawRefresh);
 
-        org.mockito.ArgumentCaptor<RefreshToken> savedCaptor = org.mockito.ArgumentCaptor.forClass(RefreshToken.class);
+        ArgumentCaptor<RefreshToken> savedCaptor = ArgumentCaptor.forClass(RefreshToken.class);
         authService.refreshToken(req);
 
         verify(refreshTokenRepository).save(savedCaptor.capture());
