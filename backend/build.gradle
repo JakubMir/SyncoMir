@@ -27,6 +27,10 @@ dependencies {
 	// spring framework
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+	// rate limiting
+	implementation 'com.bucket4j:bucket4j_jdk17-core:8.23.0'
 
 	// development helpers
 	compileOnly 'org.projectlombok:lombok'
