@@ -3,6 +3,7 @@ import {zodResolver} from "@hookform/resolvers/zod";
 import {requestResetSchema, type RequestResetValues} from "@/lib/validations/auth/request-reset-schema.ts";
 import {useState} from "react";
 import {authService} from "@/services/authService.ts";
+import {getAuthErrorMessage} from "@/lib/auth-errors.ts";
 import AuthCard from "@/components/auth/auth-card.tsx";
 import {Link} from "react-router-dom";
 import {ROUTES} from "@/config/routes.ts";
@@ -26,8 +27,11 @@ function ForgotPasswordPage() {
         try {
             await authService.forgotPassword(data.email);
             setIsSuccess(true);
-        } catch {
-            setError("root", { message: "Failed to send email." });
+        } catch (error) {
+            setError("root", {
+                type: "server",
+                message: getAuthErrorMessage(error, "Failed to send email."),
+            });
         }
     };
 

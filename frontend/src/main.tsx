@@ -16,3 +16,12 @@ createRoot(document.getElementById('root')!).render(
       </ThemeProvider>
   </StrictMode>,
 )
+
+// Register PWA service worker in production builds only (avoids interfering with Vite HMR)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {
+            // Ignore registration failures in unsupported/private contexts
+        })
+    })
+}

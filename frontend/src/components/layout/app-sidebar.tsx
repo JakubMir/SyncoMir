@@ -101,13 +101,13 @@ function WorkspaceMenuItem({workspace, pathname, isMobile, onCloseMobile}: Works
                 "absolute right-1.5 top-1/2 -translate-y-1/2 items-center justify-center rounded-md border border-border bg-background/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 "hover:bg-accent hover:text-accent-foreground group-data-[collapsible=icon]:hidden!",
                 "flex md:hidden md:group-hover/ws-row:flex md:focus-visible:flex [@media(pointer:coarse)]:flex",
-                "h-7 w-7 md:h-6 md:w-6 shrink-0",
+                "h-7 w-7 shrink-0",
                 (isActive || pathname === settingsUrl) && "flex md:flex"
             )}
         >
             <AppIcon
                 icon={{type: "iconify", icon: "mdi:settings"}}
-                className="h-4 w-4 md:h-3 md:w-3 text-muted-foreground p-0.5"
+                className="h-4.5 w-4.5 text-muted-foreground"
             />
         </Link>
     </SidebarMenuItem>);

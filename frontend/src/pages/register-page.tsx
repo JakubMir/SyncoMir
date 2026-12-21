@@ -4,7 +4,7 @@ import {Link, useNavigate, useSearchParams} from "react-router-dom";
 import {useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {authService} from "@/services/authService.ts";
-import api from "axios";
+import {getAuthErrorMessage} from "@/lib/auth-errors.ts";
 import {registerSchema, type RegisterValues} from "@/lib/validations/auth/register-schema.ts";
 import {ROUTES} from "@/config/routes.ts";
 import {Alert, AlertTitle} from "@/components/ui/alert";
@@ -68,11 +68,12 @@ function RegisterPage() {
             await authService.register(payload);
             navigate(ROUTES.DASHBOARD, {replace: true});
         } catch (error) {
-            if (api.isAxiosError(error) && error.response?.status === 409) {
-                setError("root", {type: "server", message: "This email is already registered."});
-            } else {
-                setError("root", {type: "server", message: "Something went wrong. Try again."});
-            }
+            setError("root", {
+                type: "server",
+                message: getAuthErrorMessage(error, "Something went wrong. Try again.", {
+                    409: "This email is already registered.",
+                }),
+            });
         }
     };
 

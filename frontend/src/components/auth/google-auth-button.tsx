@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useGoogleLogin } from "@react-oauth/google";
 import { authService } from "@/services/authService";
+import { getAuthErrorMessage } from "@/lib/auth-errors";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
 
@@ -24,7 +25,11 @@ export function GoogleAuthButton({ onError, inviteToken }: GoogleAuthButtonProps
                 navigate(redirectTo, { replace: true });
             } catch (error) {
                 console.error("Google login failed on backend", error);
-                onError("Google authorization failed. Please try again.");
+                onError(
+                    getAuthErrorMessage(error, "Google authorization failed. Please try again.", {
+                        403: "This invitation belongs to a different email address.",
+                    })
+                );
                 setIsLoading(false);
             }
         },

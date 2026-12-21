@@ -6,6 +6,7 @@ import {zodResolver} from "@hookform/resolvers/zod";
 import {passwordResetSchema, type PasswordResetValues} from "@/lib/validations/auth/password-reset-schema.ts";
 import InputField from "@/components/auth/input-field.tsx";
 import {authService} from "@/services/authService.ts";
+import {getAuthErrorMessage} from "@/lib/auth-errors.ts";
 import {AlertCircleIcon, CheckCircle2, Loader2} from "lucide-react";
 import {Button} from "@/components/ui/button.tsx";
 import {ROUTES} from "@/config/routes.ts";
@@ -63,8 +64,11 @@ function ResetPasswordPage() {
         try {
             await authService.resetPassword(token!, data.newPassword)
             setIsSuccess(true);
-        } catch {
-            setError("root", { message: "Token expired or invalid." });
+        } catch (error) {
+            setError("root", {
+                type: "server",
+                message: getAuthErrorMessage(error, "Token expired or invalid."),
+            });
         }
     }
 
