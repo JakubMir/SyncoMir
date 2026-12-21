@@ -1,0 +1,108 @@
+# Production Docker Compose stack (single-origin HTTPS via Caddy, internal-only DB & backend, automated PG backups)
+# Usage: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+
+services:
+  homesync-db:
+    image: postgres:16-alpine
+    container_name: homesync-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-homesync}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB:-homesync}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    volumes:
+      - homesync_pg_data:/var/lib/postgresql/data
+    networks:
+      - internal
+
+  # Automated daily compressed pg_dump with rotation (7 daily, 4 weekly, 6 monthly)
+  homesync-db-backup:
+    image: prodrigestivill/postgres-backup-local:16-alpine
+    container_name: homesync-db-backup
+    restart: unless-stopped
+    depends_on:
+      homesync-db:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: homesync-db
+      POSTGRES_DB: ${POSTGRES_DB:-homesync}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      SCHEDULE: ${BACKUP_SCHEDULE:-@daily}
+      BACKUP_KEEP_DAYS: 7
+      BACKUP_KEEP_WEEKS: 4
+      BACKUP_KEEP_MONTHS: 6
+      HEALTHCHECK_PORT: 8080
+    volumes:
+      - ./backups:/backups
+    networks:
+      - internal
+
+  homesync-backend:
+    build: ./backend
+    container_name: homesync-backend
+    restart: unless-stopped
+    depends_on:
+      homesync-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://homesync-db:5432/${POSTGRES_DB:-homesync}
+      DB_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      CORS_ORIGINS: https://${DOMAIN:?DOMAIN is required}
+      FRONTEND_URL: https://${DOMAIN:?DOMAIN is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?GOOGLE_CLIENT_ID is required}
+      EMAIL_FROM: ${EMAIL_FROM:?EMAIL_FROM is required}
+      EMAIL_HOST: ${EMAIL_HOST:?EMAIL_HOST is required}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_USERNAME: ${EMAIL_USERNAME:?EMAIL_USERNAME is required}
+      EMAIL_PASSWORD: ${EMAIL_PASSWORD:?EMAIL_PASSWORD is required}
+      COOKIE_SECURE: "true"
+      COOKIE_SAMESITE: Lax
+      COOKIE_PATH: /api/auth
+      RATE_LIMIT_ENABLED: "true"
+      RATE_LIMIT_TRUST_PROXY: "true"
+    networks:
+      - internal
+
+  # Public edge: automatic Let's Encrypt TLS + static React SPA + /api/* reverse proxy
+  homesync-edge:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        VITE_API_URL: /api
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?GOOGLE_CLIENT_ID is required}
+    container_name: homesync-edge
+    restart: unless-stopped
+    depends_on:
+      homesync-backend:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN is required}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - internal
+
+volumes:
+  homesync_pg_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:
+    driver: bridge

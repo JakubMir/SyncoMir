@@ -12,6 +12,15 @@ RUN ./gradlew bootJar -x test --no-daemon
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
-COPY --from=build /app/build/libs/*.jar app.jar
+# Run JVM as a dedicated non-root user
+RUN addgroup -S app && adduser -S app -G app
+
+COPY --from=build --chown=app:app /app/build/libs/*.jar app.jar
+
+USER app
 EXPOSE 8090
-ENTRYPOINT ["java", "-jar", "app.jar"]
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD wget -qO- http://localhost:8090/actuator/health | grep -q '"status":"UP"' || exit 1
+
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]

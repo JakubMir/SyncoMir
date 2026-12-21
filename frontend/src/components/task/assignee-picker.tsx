@@ -47,7 +47,7 @@ function AssigneePicker({workspaceId, value, disabled = false, onChange}: Assign
                             <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">No member
                                 found.</CommandEmpty>}
                         <CommandGroup>
-                            {members.map((member: any) => (<CommandItem
+                            {members.map((member) => (<CommandItem
                                     key={member.id}
                                     value={member.name}
                                     data-checked={value === member.id}
