@@ -1,62 +1,96 @@
-import {useState} from "react";
-import {Checkbox} from "@/components/ui/checkbox";
-import {Avatar, AvatarFallback} from "@/components/ui/avatar";
-import {Button} from "@/components/ui/button";
-import {Edit2, EllipsisVertical, Loader2, Trash2} from "lucide-react";
+import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Edit2, EllipsisVertical, Loader2, Trash2 } from "lucide-react";
+import { differenceInDays, format, isPast, isToday, isTomorrow, parseISO, startOfToday } from "date-fns";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
-    DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-import {useForm} from "react-hook-form";
-import {zodResolver} from "@hookform/resolvers/zod";
-import {taskSchema, type TaskValues} from "@/lib/validations/task-schema.ts";
-
-import {useDeleteTask, useToggleTask, useUpdateTask} from "@/hooks/use-tasks";
-import {cn, getInitials} from "@/lib/utils";
-import {differenceInDays, format, isPast, isToday, isTomorrow, parseISO, startOfToday} from "date-fns";
-import type {TaskResponse} from "@/types";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import InputField from "@/components/auth/input-field";
-import AssigneePicker from "@/components/task/assignee-picker.tsx";
-import DatePicker from "@/components/task/date-picker.tsx";
-import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip.tsx";
+import AssigneePicker from "@/components/task/assignee-picker";
+import DatePicker from "@/components/task/date-picker";
+import { useDeleteTask, useToggleTask, useUpdateTask } from "@/hooks/use-tasks";
+import { cn, getInitials } from "@/lib/utils";
+import { taskSchema, type TaskValues } from "@/lib/validations/task-schema";
+import type { TaskResponse } from "@/types";
 
-interface TaskItemProps {
-    task: TaskResponse & { description?: string | null };
-    workspaceId: string;
-    onEdit?: (task: TaskResponse) => void;
-    compact?: boolean;
+type TaskWithDescription = TaskResponse & { description?: string | null };
+
+interface DueDateConfig {
+    text: string;
+    cls: string;
+    strip: string;
 }
 
-function TaskItem({task, workspaceId, onEdit, compact = false}: TaskItemProps) {
-    const toggleMutation = useToggleTask(workspaceId);
-    const deleteMutation = useDeleteTask(workspaceId);
+function getDueDateConfig(dateString?: string | null): DueDateConfig | null {
+    if (!dateString) return null;
+    // Parse YYYY-MM-DD in local time so western timezones do not shift dates back by 1 day
+    const date = parseISO(dateString);
+    const days = differenceInDays(date, startOfToday());
+
+    if (isPast(date) && !isToday(date)) {
+        return { text: format(date, "d. M."), cls: "text-destructive", strip: "bg-destructive" };
+    }
+    if (isToday(date)) {
+        return { text: "Today", cls: "text-destructive", strip: "bg-destructive" };
+    }
+    if (isTomorrow(date)) {
+        return { text: "Tomorrow", cls: "text-amber-500", strip: "bg-amber-500" };
+    }
+    if (days <= 3) {
+        return { text: format(date, "d. M."), cls: "text-amber-500", strip: "bg-amber-500" };
+    }
+    return { text: format(date, "d. M."), cls: "text-muted-foreground", strip: "" };
+}
+
+interface TaskInlineEditFormProps {
+    task: TaskWithDescription;
+    workspaceId: string;
+    onClose: () => void;
+}
+
+// Mounted only while editing so read-only rows do not allocate react-hook-form state
+function TaskInlineEditForm({ task, workspaceId, onClose }: TaskInlineEditFormProps) {
     const updateMutation = useUpdateTask(workspaceId);
-
-    const [isEditing, setIsEditing] = useState(false);
-
-    const {register, handleSubmit, setValue, watch, reset, formState: {errors, isSubmitting}} = useForm<TaskValues>({
-        resolver: zodResolver(taskSchema), values: {
+    const {
+        register,
+        control,
+        handleSubmit,
+        setValue,
+        reset,
+        formState: { errors, isSubmitting },
+    } = useForm<TaskValues>({
+        resolver: zodResolver(taskSchema),
+        values: {
             title: task.title,
             description: task.description || "",
             completed: task.completed,
             dueDate: task.dueDate || null,
             assigneeId: task.assignee?.id || null,
-        }
+        },
     });
 
-    const editDate = watch("dueDate");
-    const editAssigneeId = watch("assigneeId");
+    const editDate = useWatch({ control, name: "dueDate" });
+    const editAssigneeId = useWatch({ control, name: "assigneeId" });
 
     const onSave = async (values: TaskValues) => {
         try {
-            // Block thread until result is saved - only simple fix I could come up with lol
             await updateMutation.mutateAsync({
-                taskId: task.id, data: {
-                    ...values, description: values.description?.trim() || null
-                }
+                taskId: task.id,
+                data: {
+                    ...values,
+                    description: values.description?.trim() || null,
+                },
             });
-
-            setIsEditing(false);
+            onClose();
         } catch (error) {
             console.error("Failed to save task:", error);
         }
@@ -64,39 +98,11 @@ function TaskItem({task, workspaceId, onEdit, compact = false}: TaskItemProps) {
 
     const handleCancel = () => {
         reset();
-        setIsEditing(false);
+        onClose();
     };
 
-    const handleEditClick = () => {
-        if (onEdit) {
-            onEdit(task);
-        } else {
-            setIsEditing(true);
-        }
-    };
-
-    const getDueDateConfig = (dateString?: string | null) => {
-        if (!dateString) return null;
-        // Parse YYYY-MM-DD in local time so western timezones do not shift dates back by 1 day
-        const date = parseISO(dateString);
-        const days = differenceInDays(date, startOfToday());
-
-        if (isPast(date) && !isToday(date)) return {
-            text: format(date, "d. M."), cls: "text-destructive", strip: "bg-destructive"
-        };
-        if (isToday(date)) return {text: "Today", cls: "text-destructive", strip: "bg-destructive"};
-        if (isTomorrow(date)) return {text: "Tomorrow", cls: "text-amber-500", strip: "bg-amber-500"};
-        if (days <= 3) return {text: format(date, "d. M."), cls: "text-amber-500", strip: "bg-amber-500"};
-        return {text: format(date, "d. M."), cls: "text-muted-foreground", strip: ""};
-    };
-
-    const dateConfig = getDueDateConfig(task.dueDate);
-
-    if (!task) return null; // If someone deletes task when current user is in edit mode
-
-    // EDIT MODE
-    if (isEditing) {
-        return (<div className="bg-card w-full min-w-0 border rounded-xl p-4 shadow-sm ring-1 ring-border/50">
+    return (
+        <div className="bg-card w-full min-w-0 border rounded-xl p-4 shadow-sm ring-1 ring-border/50">
             <form onSubmit={handleSubmit(onSave)} className="flex flex-col gap-4">
                 <div className="space-y-3">
                     <InputField
@@ -133,89 +139,240 @@ function TaskItem({task, workspaceId, onEdit, compact = false}: TaskItemProps) {
                         />
                     </div>
                     <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto shrink-0">
-                        <Button type="button" variant="ghost" size="sm" onClick={handleCancel} disabled={isSubmitting}
-                                className="h-8 text-xs mobile-outline">Cancel</Button>
-                        <Button type="submit" disabled={isSubmitting} size="sm"
-                                className="h-8 text-xs primary-btn-text">{isSubmitting ?
-                            <Loader2 className="w-3.5 h-3.5 animate-spin mr-2"/> : "Save"}</Button>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleCancel}
+                            disabled={isSubmitting}
+                            className="h-8 text-xs mobile-outline"
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="submit"
+                            disabled={isSubmitting}
+                            size="sm"
+                            className="h-8 text-xs primary-btn-text"
+                        >
+                            {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : "Save"}
+                        </Button>
                     </div>
                 </div>
             </form>
-        </div>);
+        </div>
+    );
+}
+
+interface TaskActionsMenuProps {
+    taskTitle: string;
+    onEdit: () => void;
+    onDelete: () => void;
+}
+
+function TaskActionsMenu({ taskTitle, onEdit, onDelete }: TaskActionsMenuProps) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger
+                aria-label={`Task options for ${taskTitle}`}
+                className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg text-muted-foreground hover:text-foreground"
+            >
+                <EllipsisVertical className="size-4" aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-40">
+                <DropdownMenuItem onClick={onEdit} className="cursor-pointer gap-2">
+                    <Edit2 className="size-4" /> Edit
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                    onClick={onDelete}
+                    className="cursor-pointer gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
+                >
+                    <Trash2 className="size-4" /> Delete
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+interface TaskAssigneeAvatarProps {
+    name: string;
+    sizeClass: string;
+    textClass: string;
+}
+
+function TaskAssigneeAvatar({ name, sizeClass, textClass }: TaskAssigneeAvatarProps) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Avatar className={cn("border border-border/50", sizeClass)}>
+                    <AvatarFallback className={cn("bg-muted text-muted-foreground font-medium", textClass)}>
+                        {getInitials(name)}
+                    </AvatarFallback>
+                </Avatar>
+            </TooltipTrigger>
+            <TooltipContent className="text-xs px-2 py-1">{name}</TooltipContent>
+        </Tooltip>
+    );
+}
+
+interface TaskItemProps {
+    task: TaskWithDescription;
+    workspaceId: string;
+}
+
+/** Standard task list item with inline editing. */
+export function TaskItem({ task, workspaceId }: TaskItemProps) {
+    const toggleMutation = useToggleTask(workspaceId);
+    const deleteMutation = useDeleteTask(workspaceId);
+    const [isEditing, setIsEditing] = useState(false);
+
+    if (!task) return null;
+    if (isEditing) {
+        return <TaskInlineEditForm task={task} workspaceId={workspaceId} onClose={() => setIsEditing(false)} />;
     }
 
-    // READ MODE
-    return (<div
-        className={cn("group relative flex items-start gap-2.5 sm:gap-3 w-full min-w-0 rounded-xl border transition-colors duration-200", compact ? "p-2.5 bg-card/60 border-border/40" : "p-3.5 sm:p-4 bg-card border-border/50 hover:border-border hover:shadow-sm", task.completed ? "bg-muted/10 border-border/30" : "")}>
-        {!task.completed && dateConfig?.strip && (
-            <div className={cn("absolute left-0 top-3 bottom-3 w-1 rounded-r-full", dateConfig.strip)}/>)}
+    const dateConfig = getDueDateConfig(task.dueDate);
 
-        <div className="flex items-center shrink-0 self-start h-6">
-            <Checkbox
-                checked={task.completed}
-                aria-label={`Mark ${task.title} as completed`}
-                onCheckedChange={() => toggleMutation.mutate(task.id)}
-                disabled={toggleMutation.isPending}
-                className="size-4.5 rounded-[5px]"
-            />
-        </div>
+    return (
+        <div
+            className={cn(
+                "group relative flex items-start gap-2.5 sm:gap-3 w-full min-w-0 rounded-xl border transition-colors duration-200 p-3.5 sm:p-4 bg-card border-border/50 hover:border-border hover:shadow-sm",
+                task.completed && "bg-muted/10 border-border/30"
+            )}
+        >
+            {!task.completed && dateConfig?.strip && (
+                <div className={cn("absolute left-0 top-3 bottom-3 w-1 rounded-r-full", dateConfig.strip)} />
+            )}
 
-        <div className="flex-1 min-w-0">
-            <span
-                className={cn("font-medium leading-6 transition-colors block min-w-0 [overflow-wrap:anywhere]", compact ? "text-sm line-clamp-2" : "text-[15px]", task.completed ? "line-through text-muted-foreground" : "text-foreground")}>
-                {task.title}
-            </span>
-            {task.description && (
-                <p className={cn("text-muted-foreground leading-relaxed block min-w-0 [overflow-wrap:anywhere] mt-0.5", compact ? "text-xs line-clamp-1" : "text-sm line-clamp-2")}>
-                    {task.description}
-                </p>)}
-            {compact && dateConfig && (<div className="flex items-center gap-2 mt-1">
-                    <span
-                        className={cn("text-[10px] font-medium px-1.5 py-0.2 rounded border bg-muted/30", dateConfig.cls)}>
+            <div className="flex items-center shrink-0 self-start h-6">
+                <Checkbox
+                    checked={task.completed}
+                    aria-label={`Mark ${task.title} as completed`}
+                    onCheckedChange={() => toggleMutation.mutate(task.id)}
+                    disabled={toggleMutation.isPending}
+                    className="size-4.5 rounded-[5px]"
+                />
+            </div>
+
+            <div className="flex-1 min-w-0">
+                <span
+                    className={cn(
+                        "font-medium leading-6 transition-colors block min-w-0 [overflow-wrap:anywhere] text-[15px]",
+                        task.completed ? "line-through text-muted-foreground" : "text-foreground"
+                    )}
+                >
+                    {task.title}
+                </span>
+                {task.description && (
+                    <p className="text-muted-foreground leading-relaxed block min-w-0 [overflow-wrap:anywhere] mt-0.5 text-sm line-clamp-2">
+                        {task.description}
+                    </p>
+                )}
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 self-start h-6">
+                {!task.completed && dateConfig && (
+                    <span className={cn("text-xs font-medium px-2 py-0.5 rounded-md bg-muted/50 border", dateConfig.cls)}>
                         {dateConfig.text}
                     </span>
-                </div>)}
+                )}
+
+                {task.assignee && (
+                    <TaskAssigneeAvatar name={task.assignee.name} sizeClass="size-6" textClass="text-[10px]" />
+                )}
+
+                {!task.completed && (
+                    <TaskActionsMenu
+                        taskTitle={task.title}
+                        onEdit={() => setIsEditing(true)}
+                        onDelete={() => deleteMutation.mutate(task.id)}
+                    />
+                )}
+            </div>
         </div>
+    );
+}
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 self-start h-6">
-            {!compact && !task.completed && dateConfig && (
-                <span className={cn("text-xs font-medium px-2 py-0.5 rounded-md bg-muted/50 border", dateConfig.cls)}>
-                    {dateConfig.text}
-                </span>)}
+interface CompactTaskItemProps {
+    task: TaskWithDescription;
+    workspaceId: string;
+    onEdit: (task: TaskResponse) => void;
+}
 
-            {task.assignee && (<Tooltip>
-                        <TooltipTrigger asChild>
-                            <Avatar className={cn("border border-border/50", compact ? "size-5" : "size-6")}>
-                                <AvatarFallback
-                                    className={cn("bg-muted text-muted-foreground font-medium", compact ? "text-[8px]" : "text-[10px]")}>
-                                    {getInitials(task.assignee.name)}
-                                </AvatarFallback>
-                            </Avatar>
-                        </TooltipTrigger>
-                        <TooltipContent className="text-xs px-2 py-1">
-                            {task.assignee.name}
-                        </TooltipContent>
-                    </Tooltip>)}
+/** Compact overview card task item (delegates editing to an external dialog, zero form overhead). */
+export function CompactTaskItem({ task, workspaceId, onEdit }: CompactTaskItemProps) {
+    const toggleMutation = useToggleTask(workspaceId);
+    const deleteMutation = useDeleteTask(workspaceId);
 
-            {!task.completed && (<DropdownMenu>
-                    <DropdownMenuTrigger
-                        aria-label={`Task options for ${task.title}`}
-                        className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg text-muted-foreground hover:text-foreground">
-                        <EllipsisVertical className="size-4" aria-hidden="true"/>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40">
-                        <DropdownMenuItem onClick={handleEditClick} className="cursor-pointer gap-2">
-                            <Edit2 className="size-4"/> Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator/>
-                        <DropdownMenuItem onClick={() => deleteMutation.mutate(task.id)}
-                                          className="cursor-pointer gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive">
-                            <Trash2 className="size-4"/> Delete
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>)}
+    if (!task) return null;
+
+    const dateConfig = getDueDateConfig(task.dueDate);
+
+    return (
+        <div
+            className={cn(
+                "group relative flex items-start gap-2.5 sm:gap-3 w-full min-w-0 rounded-xl border transition-colors duration-200 p-2.5 bg-card/60 border-border/40",
+                task.completed && "bg-muted/10 border-border/30"
+            )}
+        >
+            {!task.completed && dateConfig?.strip && (
+                <div className={cn("absolute left-0 top-3 bottom-3 w-1 rounded-r-full", dateConfig.strip)} />
+            )}
+
+            <div className="flex items-center shrink-0 self-start h-6">
+                <Checkbox
+                    checked={task.completed}
+                    aria-label={`Mark ${task.title} as completed`}
+                    onCheckedChange={() => toggleMutation.mutate(task.id)}
+                    disabled={toggleMutation.isPending}
+                    className="size-4.5 rounded-[5px]"
+                />
+            </div>
+
+            <div className="flex-1 min-w-0">
+                <span
+                    className={cn(
+                        "font-medium leading-6 transition-colors block min-w-0 [overflow-wrap:anywhere] text-sm line-clamp-2",
+                        task.completed ? "line-through text-muted-foreground" : "text-foreground"
+                    )}
+                >
+                    {task.title}
+                </span>
+                {task.description && (
+                    <p className="text-muted-foreground leading-relaxed block min-w-0 [overflow-wrap:anywhere] mt-0.5 text-xs line-clamp-1">
+                        {task.description}
+                    </p>
+                )}
+                {dateConfig && (
+                    <div className="flex items-center gap-2 mt-1">
+                        <span
+                            className={cn(
+                                "text-[10px] font-medium px-1.5 py-0.2 rounded border bg-muted/30",
+                                dateConfig.cls
+                            )}
+                        >
+                            {dateConfig.text}
+                        </span>
+                    </div>
+                )}
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 self-start h-6">
+                {task.assignee && (
+                    <TaskAssigneeAvatar name={task.assignee.name} sizeClass="size-5" textClass="text-[8px]" />
+                )}
+
+                {!task.completed && (
+                    <TaskActionsMenu
+                        taskTitle={task.title}
+                        onEdit={() => onEdit(task)}
+                        onDelete={() => deleteMutation.mutate(task.id)}
+                    />
+                )}
+            </div>
         </div>
-    </div>);
+    );
 }
 
 export default TaskItem;

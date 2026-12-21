@@ -14,27 +14,23 @@ function NavUser() {
     return (
         <SidebarMenu>
             <SidebarMenuItem>
-                <UserDropdown
-                    side={isMobile ? "bottom" : "right"}
-                    align="end"
-                    trigger={
-                        <SidebarMenuButton
-                            size="lg"
-                            className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground outline-none"
-                        >
-                            <Avatar className="h-8 w-8">
-                                <AvatarFallback className="bg-primary text-white text-xs font-medium">
-                                    {getInitials(user.name)}
-                                </AvatarFallback>
-                            </Avatar>
-                            <div className="grid flex-1 text-left text-sm leading-tight">
-                                <span className="truncate font-semibold">{user.name}</span>
-                                <span className="truncate text-xs text-muted-foreground">{user.email}</span>
-                            </div>
-                            <ChevronsUpDown className="ml-auto size-4" />
-                        </SidebarMenuButton>
-                    }
-                />
+                <UserDropdown side={isMobile ? "bottom" : "right"} align="end">
+                    <SidebarMenuButton
+                        size="lg"
+                        className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground outline-none"
+                    >
+                        <Avatar className="h-8 w-8">
+                            <AvatarFallback className="bg-primary text-white text-xs font-medium">
+                                {getInitials(user.name)}
+                            </AvatarFallback>
+                        </Avatar>
+                        <div className="grid flex-1 text-left text-sm leading-tight">
+                            <span className="truncate font-semibold">{user.name}</span>
+                            <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+                        </div>
+                        <ChevronsUpDown className="ml-auto size-4" />
+                    </SidebarMenuButton>
+                </UserDropdown>
             </SidebarMenuItem>
         </SidebarMenu>
     );

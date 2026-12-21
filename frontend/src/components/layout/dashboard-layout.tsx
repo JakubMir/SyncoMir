@@ -27,10 +27,8 @@ function DashboardLayout({children}: { children: React.ReactNode }) {
                         <h1 className="text-md font-semibold tracking-tight truncate">{getPageTitle(pathname)}</h1>
                     </div>
                     <div className="flex items-center justify-end w-12 shrink-0">
-                        <UserDropdown
-                            side="bottom"
-                            align="end"
-                            trigger={<button
+                        <UserDropdown side="bottom" align="end">
+                            <button
                                 type="button"
                                 aria-label="User menu"
                                 className="outline-none rounded-full ring-2 ring-transparent ring-offset-2 ring-offset-background focus-visible:ring-primary transition-shadow cursor-pointer">
@@ -40,8 +38,8 @@ function DashboardLayout({children}: { children: React.ReactNode }) {
                                         {user?.name ? getInitials(user.name) : "U"}
                                     </AvatarFallback>
                                 </Avatar>
-                            </button>}
-                        />
+                            </button>
+                        </UserDropdown>
                     </div>
                 </header>
                 <div className="flex-1 p-4 md:p-6 lg:p-8">

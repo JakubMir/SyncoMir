@@ -9,7 +9,7 @@ import {buildRoute} from "@/config/routes";
 import OverviewTaskDialog from "./overview-task-dialog";
 import {useCreateTask, useUpdateTask} from "@/hooks/use-tasks";
 import type {TaskResponse} from "@/types";
-import TaskItem from "@/components/task/task-item.tsx";
+import {CompactTaskItem} from "@/components/task/task-item.tsx";
 
 interface OverviewTasksCardProps {
     workspaceId: string;
@@ -81,12 +81,11 @@ function OverviewTasksCard({workspaceId, tasks}: OverviewTasksCardProps) {
 
                 <div className="flex-1 overflow-y-auto space-y-2">
                     {topTasks.length > 0 ? (<>
-                        {topTasks.map((task) => (<TaskItem
+                        {topTasks.map((task) => (<CompactTaskItem
                             key={task.id}
                             task={task}
                             workspaceId={workspaceId}
                             onEdit={handleOpenEdit}
-                            compact={true}
                         />))}
                         {openTasks.length > 4 && (<Link
                             to={buildRoute.workspaceTasks(workspaceId)}

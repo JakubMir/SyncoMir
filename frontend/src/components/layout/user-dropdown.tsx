@@ -13,12 +13,12 @@ import { getInitials } from "@/lib/utils";
 import React from "react";
 
 interface UserDropdownProps {
-    trigger: React.ReactNode;
+    children: React.ReactNode;
     side?: "top" | "bottom" | "left" | "right";
     align?: "start" | "center" | "end";
 }
 
-function UserDropdown({ trigger, side = "bottom", align = "end" }: UserDropdownProps) {
+function UserDropdown({ children, side = "bottom", align = "end" }: UserDropdownProps) {
     const user = useAuthStore((state) => state.user);
     const { resolvedTheme, setTheme } = useTheme();
     const navigate = useNavigate();
@@ -33,7 +33,7 @@ function UserDropdown({ trigger, side = "bottom", align = "end" }: UserDropdownP
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                {trigger}
+                {children}
             </DropdownMenuTrigger>
             <DropdownMenuContent
                 className="w-56 rounded-lg"

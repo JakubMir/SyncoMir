@@ -1,8 +1,11 @@
 import { Edit2, EllipsisVertical, Loader2, Trash2 } from "lucide-react";
-import type { FieldErrors, UseFormRegister, UseFormWatch } from "react-hook-form";
-
+import { useFormContext, useWatch } from "react-hook-form";
 import {
-    DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import InputField from "@/components/auth/input-field";
@@ -11,30 +14,29 @@ import type { RecipeFormValues } from "@/lib/validations/recipe-schema";
 interface IngredientItemProps {
     index: number;
     isEditing: boolean;
-    register: UseFormRegister<RecipeFormValues>;
-    errors: FieldErrors<RecipeFormValues>;
-    watch: UseFormWatch<RecipeFormValues>;
     onStartEdit: () => void;
     onSave: () => void;
     onCancel: () => void;
     onRemove: () => void;
-    isSubmitting: boolean;
 }
 
+// Consumes RecipeFormValues via react-hook-form FormProvider instead of drilling form props
 function IngredientItem({
-                            index,
-                            isEditing,
-                            register,
-                            errors,
-                            watch,
-                            onStartEdit,
-                            onSave,
-                            onCancel,
-                            onRemove,
-                            isSubmitting
-                        }: IngredientItemProps) {
-    const currentName = watch(`ingredients.${index}.name`);
-    const currentAmount = watch(`ingredients.${index}.amount`);
+    index,
+    isEditing,
+    onStartEdit,
+    onSave,
+    onCancel,
+    onRemove,
+}: IngredientItemProps) {
+    const {
+        register,
+        control,
+        formState: { errors, isSubmitting },
+    } = useFormContext<RecipeFormValues>();
+
+    const currentName = useWatch({ control, name: `ingredients.${index}.name` });
+    const currentAmount = useWatch({ control, name: `ingredients.${index}.amount` });
 
     if (isEditing) {
         return (
@@ -79,11 +81,7 @@ function IngredientItem({
                         size="sm"
                         className="h-8 text-xs primary-btn-text"
                     >
-                        {isSubmitting ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />
-                        ) : (
-                            "Done"
-                        )}
+                        {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : "Done"}
                     </Button>
                 </div>
             </div>
@@ -97,9 +95,7 @@ function IngredientItem({
                     {currentName || "Unnamed ingredient"}
                 </span>
                 {currentAmount && (
-                    <span className="text-xs text-muted-foreground break-all mt-0.5">
-                        {currentAmount}
-                    </span>
+                    <span className="text-xs text-muted-foreground break-all mt-0.5">{currentAmount}</span>
                 )}
             </div>
             <DropdownMenu>

@@ -4,7 +4,10 @@ import { useAuthStore } from "@/store/authStore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {Loader2} from "lucide-react";
 import WorkspaceSettingsGeneral from "@/components/workspace/workspace-settings-general.tsx";
-import WorkspaceDangerZone from "@/components/workspace/workspace-danger-zone.tsx";
+import {
+    DeleteWorkspaceDangerZone,
+    LeaveWorkspaceDangerZone,
+} from "@/components/workspace/workspace-danger-zone";
 import WorkspaceSettingsMembers from "@/components/workspace/workspace-settings-members.tsx";
 import {isValidUuid} from "@/lib/utils.ts";
 import WorkspaceErrorState from "@/components/workspace/workspace-error-state.tsx";
@@ -50,7 +53,11 @@ function WorkspaceSettingsPage() {
 
                 <TabsContent value="general" className="space-y-4 mt-4">
                     <WorkspaceSettingsGeneral workspace={workspace} isOwner={isOwner} />
-                    <WorkspaceDangerZone workspace={workspace} isOwner={isOwner} />
+                    {isOwner ? (
+                        <DeleteWorkspaceDangerZone workspace={workspace} />
+                    ) : (
+                        <LeaveWorkspaceDangerZone workspace={workspace} />
+                    )}
                 </TabsContent>
                 
                 <TabsContent value="members" className="mt-4">

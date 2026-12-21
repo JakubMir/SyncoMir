@@ -1,6 +1,6 @@
 import {useEffect, useRef} from "react";
 import {Link, useNavigate, useParams} from "react-router-dom";
-import {useFieldArray, useForm} from "react-hook-form";
+import {FormProvider, useFieldArray, useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {ArrowLeft, Loader2} from "lucide-react";
 import {toast} from "sonner";
@@ -28,9 +28,7 @@ function RecipeEditorPage() {
 
     const pendingNewEditRef = useRef<boolean>(!isEditMode);
 
-    const {
-        register, control, handleSubmit, watch, trigger, formState: {errors, isSubmitting}
-    } = useForm<RecipeFormValues>({
+    const form = useForm<RecipeFormValues>({
         resolver: zodResolver(recipeSchema), values: existingRecipe ? {
             name: existingRecipe.name, ingredients: existingRecipe.ingredients.map(ing => ({
                 name: ing.name, amount: ing.amount || ""
@@ -39,6 +37,10 @@ function RecipeEditorPage() {
             name: "", ingredients: [{name: "", amount: ""}]
         }
     });
+
+    const {
+        register, control, handleSubmit, getValues, trigger, formState: {errors, isSubmitting}
+    } = form;
 
     const {fields, prepend, remove} = useFieldArray({
         control, name: "ingredients"
@@ -87,7 +89,7 @@ function RecipeEditorPage() {
     };
 
     const handleCancelIngredient = (index: number) => {
-        const currentName = watch(`ingredients.${index}.name`);
+        const currentName = getValues(`ingredients.${index}.name`);
         if (!currentName || currentName.trim() === "") {
             remove(index);
         }
@@ -150,81 +152,79 @@ function RecipeEditorPage() {
                 </h1>
             </div>
 
-            <form onSubmit={handleSubmit(handleFormSubmit)} onKeyDown={preventSubmitOnEnterKey}>
-                <Card className="border-border/60 shadow-sm">
-                    <CardContent className="space-y-6 pt-6">
-                        <InputField
-                            label="Recipe Name"
-                            id="name"
-                            type="text"
-                            placeholder="e.g. Spaghetti Bolognese"
-                            registration={register("name")}
-                            error={errors.name}
-                            minLength={1}
-                            maxLength={50}
-                            disabled={isSubmitting}
-                            autoFocus
-                        />
+            <FormProvider {...form}>
+                <form onSubmit={handleSubmit(handleFormSubmit)} onKeyDown={preventSubmitOnEnterKey}>
+                    <Card className="border-border/60 shadow-sm">
+                        <CardContent className="space-y-6 pt-6">
+                            <InputField
+                                label="Recipe Name"
+                                id="name"
+                                type="text"
+                                placeholder="e.g. Spaghetti Bolognese"
+                                registration={register("name")}
+                                error={errors.name}
+                                minLength={1}
+                                maxLength={50}
+                                disabled={isSubmitting}
+                                autoFocus
+                            />
 
-                        <div className="space-y-4 pt-2">
-                            <div className="flex items-center justify-between border-b border-border/50 pb-2">
-                                <div>
-                                    <h2 className="text-sm font-medium tabular-nums">Ingredients ({fields.length}/50)</h2>
+                            <div className="space-y-4 pt-2">
+                                <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                                    <div>
+                                        <h2 className="text-sm font-medium tabular-nums">Ingredients ({fields.length}/50)</h2>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleAddIngredient}
+                                        disabled={isSubmitting || fields.length >= 50}
+                                        className="gap-1 text-xs cursor-pointer"
+                                    >
+                                        Add Ingredient
+                                    </Button>
                                 </div>
+
+                                {errors.ingredients?.root && (
+                                    <p className="text-sm text-destructive font-medium">{errors.ingredients.root.message}</p>)}
+
+                                <div className="space-y-3">
+                                    {fields.map((field, index) => (<IngredientItem
+                                            key={field.id}
+                                            index={index}
+                                            isEditing={isEditing(field.id)}
+                                            onStartEdit={() => handleStartEdit(field.id)}
+                                            onSave={() => handleSaveIngredient(index)}
+                                            onCancel={() => handleCancelIngredient(index)}
+                                            onRemove={() => {
+                                                if (isEditing(field.id)) stopEditing();
+                                                remove(index);
+                                            }}
+                                        />))}
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 sm:flex sm:flex-row sm:justify-end gap-3 pt-4 border-t border-border/50">
                                 <Button
                                     type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={handleAddIngredient}
-                                    disabled={isSubmitting || fields.length >= 50}
-                                    className="gap-1 text-xs cursor-pointer"
+                                    variant="ghost"
+                                    onClick={() => navigate(ROUTES.RECIPES)}
+                                    disabled={isSubmitting}
+                                    className="cursor-pointer mobile-outline"
                                 >
-                                    Add Ingredient
+                                    Cancel
+                                </Button>
+                                <Button type="submit" className="primary-btn-text gap-2 cursor-pointer"
+                                        disabled={isSubmitting}>
+                                    {isSubmitting ? (<Loader2
+                                            className="w-4 h-4 animate-spin"/>) : isEditMode ? ("Save Changes") : ("Create Recipe")}
                                 </Button>
                             </div>
-
-                            {errors.ingredients?.root && (
-                                <p className="text-sm text-destructive font-medium">{errors.ingredients.root.message}</p>)}
-
-                            <div className="space-y-3">
-                                {fields.map((field, index) => (<IngredientItem
-                                        key={field.id}
-                                        index={index}
-                                        isEditing={isEditing(field.id)}
-                                        register={register}
-                                        errors={errors}
-                                        watch={watch}
-                                        onStartEdit={() => handleStartEdit(field.id)}
-                                        onSave={() => handleSaveIngredient(index)}
-                                        onCancel={() => handleCancelIngredient(index)}
-                                        onRemove={() => {
-                                            if (isEditing(field.id)) stopEditing();
-                                            remove(index);
-                                        }}
-                                        isSubmitting={isSubmitting}
-                                    />))}
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 sm:flex sm:flex-row sm:justify-end gap-3 pt-4 border-t border-border/50">
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                onClick={() => navigate(ROUTES.RECIPES)}
-                                disabled={isSubmitting}
-                                className="cursor-pointer mobile-outline"
-                            >
-                                Cancel
-                            </Button>
-                            <Button type="submit" className="primary-btn-text gap-2 cursor-pointer"
-                                    disabled={isSubmitting}>
-                                {isSubmitting ? (<Loader2
-                                        className="w-4 h-4 animate-spin"/>) : isEditMode ? ("Save Changes") : ("Create Recipe")}
-                            </Button>
-                        </div>
-                    </CardContent>
-                </Card>
-            </form>
+                        </CardContent>
+                    </Card>
+                </form>
+            </FormProvider>
         </div>);
 }
 

@@ -1,58 +1,58 @@
-import {useSortable} from '@dnd-kit/sortable';
-import {CSS} from '@dnd-kit/utilities';
-import {Edit2, EllipsisVertical, GripVertical, Loader2, Trash2} from 'lucide-react';
-import {Checkbox} from "@/components/ui/checkbox";
-import {useDeleteShopItem, useUpdateShopItem} from "@/hooks/use-shop-items";
-import {cn} from "@/lib/utils";
-import type {ShopItem as ShopItemType} from "@/types";
-import {useState} from "react";
-import {shopItemSchema, type ShopItemValues} from "@/lib/validations/shop-item-schema.ts";
-import {useForm} from "react-hook-form";
-import {zodResolver} from "@hookform/resolvers/zod";
-import InputField from "@/components/auth/input-field.tsx";
-import {Button} from "@/components/ui/button.tsx";
+import type { CSSProperties, ReactNode } from "react";
+import { useState } from "react";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { Edit2, EllipsisVertical, GripVertical, Loader2, Trash2 } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
 import {
-    DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger
-} from "@/components/ui/dropdown-menu.tsx";
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import InputField from "@/components/auth/input-field";
+import { useDeleteShopItem, useUpdateShopItem } from "@/hooks/use-shop-items";
+import { cn } from "@/lib/utils";
+import { shopItemSchema, type ShopItemValues } from "@/lib/validations/shop-item-schema";
+import type { ShopItem as ShopItemType } from "@/types";
 
-interface ShopItemProps {
+interface ShopItemInlineEditFormProps {
     item: ShopItemType;
     workspaceId: string;
-    isDraggable?: boolean;
-    onEdit?: (item: ShopItemType) => void;
-    compact?: boolean;
+    onClose: () => void;
 }
 
-function ShopItem({item, workspaceId, isDraggable = true, onEdit, compact = false}: ShopItemProps) {
+// Mounted only while editing so read-only rows do not allocate react-hook-form state
+function ShopItemInlineEditForm({ item, workspaceId, onClose }: ShopItemInlineEditFormProps) {
     const updateMutation = useUpdateShopItem(workspaceId);
-    const deleteMutation = useDeleteShopItem(workspaceId);
-
-    const [isEditing, setIsEditing] = useState(false);
-
-    const {register, handleSubmit, reset, formState: {errors, isSubmitting}} = useForm<ShopItemValues>({
-        resolver: zodResolver(shopItemSchema), values: {
-            title: item.title, description: item.description || "", isBought: item.isBought,
+    const {
+        register,
+        handleSubmit,
+        reset,
+        formState: { errors, isSubmitting },
+    } = useForm<ShopItemValues>({
+        resolver: zodResolver(shopItemSchema),
+        values: {
+            title: item.title,
+            description: item.description || "",
+            isBought: item.isBought,
         },
     });
-
-    const {attributes, listeners, setNodeRef, transform, transition, isDragging} = useSortable({
-        id: item.id, disabled: !isDraggable || isEditing
-    });
-
-    // Inline styles required for real-time dynamic transforms and dnd-kit transition logic
-    const style = {
-        transform: CSS.Transform.toString(transform), transition
-    };
 
     const onSave = async (values: ShopItemValues) => {
         try {
             await updateMutation.mutateAsync({
-                itemId: item.id, data: {
-                    ...values, description: values.description?.trim() || null
-                }
+                itemId: item.id,
+                data: {
+                    ...values,
+                    description: values.description?.trim() || null,
+                },
             });
-
-            setIsEditing(false);
+            onClose();
         } catch (error) {
             console.error("Failed to save shop item:", error);
         }
@@ -60,22 +60,11 @@ function ShopItem({item, workspaceId, isDraggable = true, onEdit, compact = fals
 
     const handleCancel = () => {
         reset();
-        setIsEditing(false);
+        onClose();
     };
 
-    const handleEditClick = () => {
-        if (onEdit) {
-            onEdit(item);
-        } else {
-            setIsEditing(true);
-        }
-    };
-
-    if (!item) return null; // If someone deletes item when current user is in edit mode
-
-    // EDIT MODE
-    if (isEditing) {
-        return (<div className="bg-card w-full min-w-0 border rounded-xl p-4 shadow-sm ring-1 ring-border/50">
+    return (
+        <div className="bg-card w-full min-w-0 border rounded-xl p-4 shadow-sm ring-1 ring-border/50">
             <form onSubmit={handleSubmit(onSave)} className="flex flex-col gap-4">
                 <div className="space-y-3">
                     <InputField
@@ -98,85 +87,230 @@ function ShopItem({item, workspaceId, isDraggable = true, onEdit, compact = fals
                 </div>
 
                 <div className="grid grid-cols-2 sm:flex sm:flex-row gap-2 sm:justify-end">
-                    <Button type="button" variant="ghost" size="sm" onClick={handleCancel}
-                            className="h-8 text-xs mobile-outline">Cancel</Button>
-                    <Button type="submit" disabled={isSubmitting} size="sm"
-                            className="h-8 text-xs primary-btn-text">{isSubmitting ?
-                        <Loader2 className="w-3.5 h-3.5 animate-spin mr-2"/> : "Save"}</Button>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleCancel}
+                        className="h-8 text-xs mobile-outline"
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        type="submit"
+                        disabled={isSubmitting}
+                        size="sm"
+                        className="h-8 text-xs primary-btn-text"
+                    >
+                        {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : "Save"}
+                    </Button>
                 </div>
             </form>
-        </div>);
+        </div>
+    );
+}
+
+interface ShopItemRowProps {
+    item: ShopItemType;
+    workspaceId: string;
+    onEditClick: () => void;
+    leading?: ReactNode;
+    containerRef?: (node: HTMLElement | null) => void;
+    containerStyle?: CSSProperties;
+    className?: string;
+    titleClassName?: string;
+    descriptionClassName?: string;
+}
+
+function ShopItemRow({
+    item,
+    workspaceId,
+    onEditClick,
+    leading,
+    containerRef,
+    containerStyle,
+    className,
+    titleClassName,
+    descriptionClassName,
+}: ShopItemRowProps) {
+    const updateMutation = useUpdateShopItem(workspaceId);
+    const deleteMutation = useDeleteShopItem(workspaceId);
+
+    return (
+        <div
+            ref={containerRef}
+            style={containerStyle}
+            className={cn(
+                "group flex items-start gap-2.5 sm:gap-3 w-full min-w-0 rounded-xl border transition-colors duration-200",
+                className,
+                item.isBought && "bg-muted/10 border-border/30"
+            )}
+        >
+            <div className="flex items-center gap-1 shrink-0 self-start h-6">
+                {leading}
+
+                <Checkbox
+                    checked={item.isBought}
+                    aria-label={`Mark ${item.title} as bought`}
+                    onCheckedChange={(checked) =>
+                        updateMutation.mutate({
+                            itemId: item.id,
+                            data: {
+                                title: item.title,
+                                description: item.description ?? null,
+                                isBought: !!checked,
+                            },
+                        })
+                    }
+                    disabled={updateMutation.isPending}
+                    className="size-4.5 rounded-[5px]"
+                />
+            </div>
+
+            <div className="flex-1 min-w-0">
+                <span
+                    className={cn(
+                        "font-medium leading-6 transition-colors block min-w-0 [overflow-wrap:anywhere]",
+                        titleClassName,
+                        item.isBought ? "line-through text-muted-foreground" : "text-foreground"
+                    )}
+                >
+                    {item.title}
+                </span>
+                {item.description && (
+                    <p
+                        className={cn(
+                            "text-muted-foreground leading-relaxed block min-w-0 [overflow-wrap:anywhere] mt-0.5",
+                            descriptionClassName
+                        )}
+                    >
+                        {item.description}
+                    </p>
+                )}
+            </div>
+
+            <div className="flex items-center shrink-0 self-start h-6">
+                {!item.isBought && (
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            aria-label={`Item options for ${item.title}`}
+                            className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg text-muted-foreground hover:text-foreground"
+                        >
+                            <EllipsisVertical className="size-4" aria-hidden="true" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-40">
+                            <DropdownMenuItem onClick={onEditClick} className="cursor-pointer gap-2">
+                                <Edit2 className="size-4" /> Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                                onClick={() => deleteMutation.mutate(item.id)}
+                                disabled={deleteMutation.isPending}
+                                className="cursor-pointer gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
+                            >
+                                <Trash2 className="size-4" /> Delete
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                )}
+            </div>
+        </div>
+    );
+}
+
+interface ShopItemProps {
+    item: ShopItemType;
+    workspaceId: string;
+}
+
+/** Standard shopping list item with inline editing (no drag-and-drop overhead). */
+export function ShopItem({ item, workspaceId }: ShopItemProps) {
+    const [isEditing, setIsEditing] = useState(false);
+
+    if (!item) return null;
+    if (isEditing) {
+        return <ShopItemInlineEditForm item={item} workspaceId={workspaceId} onClose={() => setIsEditing(false)} />;
     }
 
-    // READ MODE
-    return (<div
-        ref={isDraggable ? setNodeRef : undefined}
-        style={isDraggable ? style : undefined}
-        className={cn("group flex items-start gap-2.5 sm:gap-3 w-full min-w-0 rounded-xl border transition-colors duration-200", compact ? "p-2.5 bg-card/60 border-border/40" : "p-3.5 sm:p-4 bg-card border-border/50 hover:border-border hover:shadow-xs", item.isBought && "bg-muted/10 border-border/30", isDragging && "opacity-50 z-50 ring-2 ring-primary/20")}
-    >
-        <div className="flex items-center gap-1 shrink-0 self-start h-6">
-            {isDraggable ? (<button
+    return (
+        <ShopItemRow
+            item={item}
+            workspaceId={workspaceId}
+            onEditClick={() => setIsEditing(true)}
+            className="p-3.5 sm:p-4 bg-card border-border/50 hover:border-border hover:shadow-xs"
+            titleClassName="text-[15px]"
+            descriptionClassName="text-sm line-clamp-2"
+        />
+    );
+}
+
+/** Sortable shopping list item with dnd-kit drag handle and inline editing. */
+export function SortableShopItem({ item, workspaceId }: ShopItemProps) {
+    const [isEditing, setIsEditing] = useState(false);
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+        id: item.id,
+        disabled: isEditing,
+    });
+
+    if (!item) return null;
+    if (isEditing) {
+        return <ShopItemInlineEditForm item={item} workspaceId={workspaceId} onClose={() => setIsEditing(false)} />;
+    }
+
+    // Inline styles required for real-time dynamic transforms and dnd-kit transition logic
+    const style: CSSProperties = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+    };
+
+    return (
+        <ShopItemRow
+            item={item}
+            workspaceId={workspaceId}
+            onEditClick={() => setIsEditing(true)}
+            containerRef={setNodeRef}
+            containerStyle={style}
+            className={cn(
+                "p-3.5 sm:p-4 bg-card border-border/50 hover:border-border hover:shadow-xs",
+                isDragging && "opacity-50 z-50 ring-2 ring-primary/20"
+            )}
+            titleClassName="text-[15px]"
+            descriptionClassName="text-sm line-clamp-2"
+            leading={
+                <button
                     {...attributes}
                     {...listeners}
                     type="button"
                     aria-label={`Reorder ${item.title}`}
                     className="flex items-center justify-center -ml-1 h-6 w-5 rounded text-muted-foreground/60 hover:text-foreground cursor-grab active:cursor-grabbing touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                    <GripVertical size={16} aria-hidden="true"/>
-                </button>) : null}
+                    <GripVertical size={16} aria-hidden="true" />
+                </button>
+            }
+        />
+    );
+}
 
-            <Checkbox
-                checked={item.isBought}
-                aria-label={`Mark ${item.title} as bought`}
-                onCheckedChange={(checked) => updateMutation.mutate({
-                    itemId: item.id,
-                    data: {
-                        title: item.title,
-                        description: item.description ?? null,
-                        isBought: !!checked,
-                    }
-                })}
-                disabled={updateMutation.isPending}
-                className="size-4.5 rounded-[5px]"
-            />
-        </div>
+interface CompactShopItemProps {
+    item: ShopItemType;
+    workspaceId: string;
+    onEdit: (item: ShopItemType) => void;
+}
 
-        <div className="flex-1 min-w-0">
-                <span
-                    className={cn("font-medium leading-6 transition-colors block min-w-0 [overflow-wrap:anywhere]", compact ? "text-sm line-clamp-2" : "text-[15px]", item.isBought ? "line-through text-muted-foreground" : "text-foreground")}
-                >
-                    {item.title}
-                </span>
-            {item.description && (
-                <p className={cn("text-muted-foreground leading-relaxed block min-w-0 [overflow-wrap:anywhere] mt-0.5", compact ? "text-xs line-clamp-1" : "text-sm line-clamp-2")}>
-                    {item.description}
-                </p>)}
-        </div>
+/** Compact overview shopping card item (delegates editing to an external dialog, zero dnd/form overhead). */
+export function CompactShopItem({ item, workspaceId, onEdit }: CompactShopItemProps) {
+    if (!item) return null;
 
-        <div className="flex items-center shrink-0 self-start h-6">
-            {!item.isBought && (<DropdownMenu>
-                    <DropdownMenuTrigger
-                        aria-label={`Item options for ${item.title}`}
-                        className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg text-muted-foreground hover:text-foreground"
-                    >
-                        <EllipsisVertical className="size-4" aria-hidden="true"/>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40">
-                        <DropdownMenuItem onClick={handleEditClick} className="cursor-pointer gap-2">
-                            <Edit2 className="size-4"/> Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator/>
-                        <DropdownMenuItem
-                            onClick={() => deleteMutation.mutate(item.id)}
-                            disabled={deleteMutation.isPending}
-                            className="cursor-pointer gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
-                        >
-                            <Trash2 className="size-4"/> Delete
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>)}
-        </div>
-    </div>);
+    return (
+        <ShopItemRow
+            item={item}
+            workspaceId={workspaceId}
+            onEditClick={() => onEdit(item)}
+            className="p-2.5 bg-card/60 border-border/40"
+            titleClassName="text-sm line-clamp-2"
+            descriptionClassName="text-xs line-clamp-1"
+        />
+    );
 }
 
 export default ShopItem;

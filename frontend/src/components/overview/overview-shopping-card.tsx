@@ -9,7 +9,7 @@ import {buildRoute} from "@/config/routes";
 import OverviewShopDialog from "./overview-shop-dialog";
 import {useCreateShopItem, useUpdateShopItem} from "@/hooks/use-shop-items";
 import type {ShopItem as ShopItemType} from "@/types";
-import ShopItem from "../shop-item/shop-item";
+import {CompactShopItem} from "../shop-item/shop-item";
 
 interface OverviewShoppingCardProps {
     workspaceId: string;
@@ -84,13 +84,11 @@ function OverviewShoppingCard({workspaceId, items}: OverviewShoppingCardProps) {
 
                 <div className="flex-1 overflow-y-auto space-y-2">
                     {topItems.length > 0 ? (<>
-                        {topItems.map((item) => (<ShopItem
+                        {topItems.map((item) => (<CompactShopItem
                             key={item.id}
                             item={item}
                             workspaceId={workspaceId}
-                            isDraggable={false}
                             onEdit={handleOpenEdit}
-                            compact={true}
                         />))}
                         {activeItems.length > 4 && (<Link
                             to={buildRoute.workspaceShopItems(workspaceId)}

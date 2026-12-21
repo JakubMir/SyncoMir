@@ -16,7 +16,7 @@ import {
 import {shopItemSchema, type ShopItemValues} from "@/lib/validations/shop-item-schema";
 import {Button} from "@/components/ui/button";
 import InputField from "@/components/auth/input-field";
-import ShopItem from "@/components/shop-item/shop-item";
+import ShopItem, {SortableShopItem} from "@/components/shop-item/shop-item";
 import {cn, isValidUuid} from "@/lib/utils";
 import WorkspaceErrorState from "@/components/workspace/workspace-error-state.tsx";
 import {getPageTitle} from "@/config/routes.ts";
@@ -186,9 +186,13 @@ export default function ShopItemsPage() {
                         modifiers={[restrictToVerticalAxis, restrictToParentElement]}>
                 <SortableContext items={activeItems.map((i) => i.id)} strategy={verticalListSortingStrategy}>
                     <div className="space-y-2">
-                        {activeItems.map((item) => (
-                            <ShopItem key={item.id} item={item} workspaceId={safeWorkspaceId}
-                                      isDraggable={activeItems.length > 1}/>))}
+                        {activeItems.map((item) =>
+                            activeItems.length > 1 ? (
+                                <SortableShopItem key={item.id} item={item} workspaceId={safeWorkspaceId}/>
+                            ) : (
+                                <ShopItem key={item.id} item={item} workspaceId={safeWorkspaceId}/>
+                            )
+                        )}
                     </div>
                 </SortableContext>
             </DndContext>)}
@@ -214,8 +218,7 @@ export default function ShopItemsPage() {
                 </Button>)}
             </div>
             {showCompleted && (<div className="space-y-2 opacity-70">
-                {boughtItems.map((item) => (<ShopItem key={item.id} item={item} workspaceId={safeWorkspaceId}
-                                                           isDraggable={false}/>))}
+                {boughtItems.map((item) => (<ShopItem key={item.id} item={item} workspaceId={safeWorkspaceId}/>))}
             </div>)}
         </div>)}
     </div>);
