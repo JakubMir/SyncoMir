@@ -32,6 +32,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-123}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       JWT_SECRET: ${JWT_SECRET}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       EMAIL_FROM: ${EMAIL_FROM:-noreply@syncomir.local}
@@ -45,6 +46,8 @@ services:
     container_name: homesync-frontend
     ports:
       - "5173:5173"
+    environment:
+      VITE_PROXY_TARGET: http://homesync-backend:8090
     volumes:
       - ./frontend:/app
       - /app/node_modules

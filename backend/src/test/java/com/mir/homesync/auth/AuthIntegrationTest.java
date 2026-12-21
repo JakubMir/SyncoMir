@@ -8,26 +8,21 @@ import com.mir.homesync.domain.workspace.Workspace;
 import com.mir.homesync.domain.workspace.WorkspaceInvite;
 import com.mir.homesync.domain.workspace.WorkspaceInviteRepository;
 import com.mir.homesync.domain.workspace.WorkspaceRepository;
-import com.mir.homesync.utils.TestConstants;
 import com.mir.homesync.utils.helpers.AuthUtils;
 import io.restassured.http.ContentType;
+import io.restassured.response.Response;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
-import org.springframework.web.client.RestTemplate;
-
-import static com.mir.homesync.utils.TestConstants.*;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.UUID;
 
 import static com.mir.homesync.utils.TestConstants.*;
@@ -36,13 +31,6 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 
 @Sql("/test-data/cleanup.sql")
 @Sql("/test-data/base-data.sql")
@@ -70,7 +58,7 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
     private WorkspaceInviteRepository inviteRepository;
 
     @Test
-    void shouldRegisterAndThenLogin() {
+    void shouldRegisterAndThenLoginWithHttpOnlyRefreshCookie() {
         RegisterRequest regRequest = new RegisterRequest("test@mail.com", "Test User", TEST_PASSWORD);
 
         // Register
@@ -80,7 +68,13 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
                 .when()
                 .post("/auth/register")
                 .then()
-                .statusCode(201);
+                .statusCode(201)
+                .header(HttpHeaders.SET_COOKIE, allOf(
+                        containsString(RefreshCookieService.COOKIE_NAME + "="),
+                        containsString("HttpOnly"),
+                        containsString("SameSite=Lax")
+                ))
+                .body("data.refreshToken", nullValue());
 
         // Login
         LoginRequest loginRequest = new LoginRequest("test@mail.com", TEST_PASSWORD, false);
@@ -92,7 +86,13 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(200)
                 .body("data.accessToken", notNullValue())
-                .body("data.email", is("test@mail.com"));
+                .body("data.email", is("test@mail.com"))
+                .body("data.refreshToken", nullValue())
+                .header(HttpHeaders.SET_COOKIE, allOf(
+                        containsString(RefreshCookieService.COOKIE_NAME + "="),
+                        containsString("HttpOnly"),
+                        containsString("SameSite=Lax")
+                ));
     }
 
     @Test
@@ -141,7 +141,7 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldLogoutAndDeleteTokenFromDb(){
+    void shouldLogoutDeleteTokenFromDbAndClearCookie() {
         RegisterRequest regRequest = new RegisterRequest("logout.test@mail.com", "Logout Tester", TEST_PASSWORD);
         given()
                 .contentType(ContentType.JSON)
@@ -157,30 +157,28 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(200)
                 .extract()
-                .path("data.refreshToken");
+                .cookie(RefreshCookieService.COOKIE_NAME);
 
         String hashedTokenForDb = AuthUtils.hashToken(refreshToken);
-
         assertThat(refreshTokenRepository.findByToken(hashedTokenForDb)).isPresent();
 
-        LogoutRequest logoutRequest = new LogoutRequest(refreshToken);
         given()
-                .contentType(ContentType.JSON)
-                .body(logoutRequest)
+                .header(RefreshCookieService.CSRF_HEADER_NAME, "XMLHttpRequest")
+                .cookie(RefreshCookieService.COOKIE_NAME, refreshToken)
                 .when()
                 .post("/auth/logout")
                 .then()
-                .statusCode(204);
+                .statusCode(204)
+                .header(HttpHeaders.SET_COOKIE, containsString("Max-Age=0"));
 
         assertThat(refreshTokenRepository.findByToken(hashedTokenForDb)).isEmpty();
     }
 
     @Test
-    void shouldLoginWithGoogleAndCreateNewUser() throws Exception {
+    void shouldLoginWithGoogleAndCreateNewUser() {
         when(oauthUserInfoProvider.verifyAndFetchUser("super-secret-token-from-frontend"))
                 .thenReturn(new OAuthUserInfoProvider.OAuthUserInfo(TEST_GOOGLE_ACC_EMAIL, TEST_GOOGLE_ACC_NAME));
 
-        // Mock frontend request
         GoogleLoginRequest request = new GoogleLoginRequest("super-secret-token-from-frontend");
 
         given()
@@ -190,14 +188,15 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
                 .post("/auth/google")
                 .then()
                 .statusCode(200)
-                // Verify that response matches mock token data
                 .body("data.email", is(TEST_GOOGLE_ACC_EMAIL))
                 .body("data.name", is(TEST_GOOGLE_ACC_NAME))
-                // Check token swap and internal token generation
                 .body("data.accessToken", notNullValue())
-                .body("data.refreshToken", notNullValue());
+                .body("data.refreshToken", nullValue())
+                .header(HttpHeaders.SET_COOKIE, allOf(
+                        containsString(RefreshCookieService.COOKIE_NAME + "="),
+                        containsString("HttpOnly")
+                ));
 
-        // User must exist in DB
         assertThat(userRepository.findByEmail(TEST_GOOGLE_ACC_EMAIL)).isPresent();
     }
 
@@ -255,7 +254,7 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldRefreshTokenAndRotateIt() {
+    void shouldRefreshTokenAndRotateCookie() {
         LoginRequest loginRequest = new LoginRequest(SEED_USER1_EMAIL, TEST_PASSWORD, false);
 
         String originalRefreshToken = given()
@@ -266,50 +265,62 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(200)
                 .extract()
-                .path("data.refreshToken");
+                .cookie(RefreshCookieService.COOKIE_NAME);
 
-        // Check if original token is in db
         String hashedOldToken = AuthUtils.hashToken(originalRefreshToken);
         assertThat(refreshTokenRepository.findByToken(hashedOldToken)).isPresent();
 
-        // Ask for new token via original token
-        RefreshTokenRequest refreshReq = new RefreshTokenRequest();
-        refreshReq.setRefreshToken(originalRefreshToken);
-
-        String newRefreshToken = given()
-                .contentType(ContentType.JSON)
-                .body(refreshReq)
+        Response refreshResponse = given()
+                .header(RefreshCookieService.CSRF_HEADER_NAME, "XMLHttpRequest")
+                .cookie(RefreshCookieService.COOKIE_NAME, originalRefreshToken)
                 .when()
                 .post("/auth/refresh")
                 .then()
                 .statusCode(200)
-                // Check we have new access and refresh token
                 .body("data.accessToken", notNullValue())
-                .body("data.refreshToken", notNullValue())
-                // New token cannot be same as old token
-                .body("data.refreshToken", not(equalTo(originalRefreshToken)))
+                .body("data.refreshToken", nullValue())
                 .extract()
-                .path("data.refreshToken");
+                .response();
 
-        // Verify token rotation in db
-        // Old token must be deleted
+        String newRefreshToken = refreshResponse.getCookie(RefreshCookieService.COOKIE_NAME);
+        assertThat(newRefreshToken).isNotNull();
+        assertThat(newRefreshToken).isNotEqualTo(originalRefreshToken);
+
+        // Verify token rotation in db: old token deleted, new token saved
         assertThat(refreshTokenRepository.findByToken(hashedOldToken)).isEmpty();
-
-        // New token must be saved
-        String hashedNewToken = AuthUtils.hashToken(newRefreshToken);
-        assertThat(refreshTokenRepository.findByToken(hashedNewToken)).isPresent();
+        assertThat(refreshTokenRepository.findByToken(AuthUtils.hashToken(newRefreshToken))).isPresent();
     }
 
     @Test
-    void shouldFailRefreshWithInvalidToken() {
-        // Create request with invalid token
-        RefreshTokenRequest refreshReq = new RefreshTokenRequest();
-        refreshReq.setRefreshToken("fake-or-manipulated-token-12345");
-
-        // Backend must throw 401 Unauthorized exception
+    void shouldRejectRefreshAndLogoutWithoutCsrfHeader() {
         given()
-                .contentType(ContentType.JSON)
-                .body(refreshReq)
+                .cookie(RefreshCookieService.COOKIE_NAME, "any-token")
+                .when()
+                .post("/auth/refresh")
+                .then()
+                .statusCode(403);
+
+        given()
+                .cookie(RefreshCookieService.COOKIE_NAME, "any-token")
+                .when()
+                .post("/auth/logout")
+                .then()
+                .statusCode(403);
+    }
+
+    @Test
+    void shouldFailRefreshWithInvalidOrMissingCookieAndClearCookie() {
+        given()
+                .header(RefreshCookieService.CSRF_HEADER_NAME, "XMLHttpRequest")
+                .cookie(RefreshCookieService.COOKIE_NAME, "fake-or-manipulated-token-12345")
+                .when()
+                .post("/auth/refresh")
+                .then()
+                .statusCode(401)
+                .header(HttpHeaders.SET_COOKIE, containsString("Max-Age=0"));
+
+        given()
+                .header(RefreshCookieService.CSRF_HEADER_NAME, "XMLHttpRequest")
                 .when()
                 .post("/auth/refresh")
                 .then()
@@ -318,7 +329,6 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void shouldFailRefreshAndCleanupExpiredToken() {
-        // Get existing user
         User user = userRepository.findByEmail(SEED_USER2_EMAIL).orElseThrow();
 
         // Create expired token (expired 1 day ago)
@@ -332,17 +342,14 @@ public class AuthIntegrationTest extends BaseIntegrationTest {
                 .build();
         refreshTokenRepository.save(expiredToken);
 
-        // Use expired token
-        RefreshTokenRequest refreshReq = new RefreshTokenRequest();
-        refreshReq.setRefreshToken(rawToken);
-
         given()
-                .contentType(ContentType.JSON)
-                .body(refreshReq)
+                .header(RefreshCookieService.CSRF_HEADER_NAME, "XMLHttpRequest")
+                .cookie(RefreshCookieService.COOKIE_NAME, rawToken)
                 .when()
                 .post("/auth/refresh")
                 .then()
-                .statusCode(401);
+                .statusCode(401)
+                .header(HttpHeaders.SET_COOKIE, containsString("Max-Age=0"));
 
         // Check that expired token is deleted from db
         assertThat(refreshTokenRepository.findByToken(hashedToken)).isEmpty();

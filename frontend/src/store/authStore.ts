@@ -1,37 +1,32 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 import type { User } from '@/types';
+
+// Clean up any legacy persisted tokens from earlier versions (refresh token now lives in an HttpOnly cookie)
+try {
+    if (typeof window !== 'undefined') {
+        window.localStorage.removeItem('homesync-auth');
+    }
+} catch {
+    // Ignore storage errors in restricted environments
+}
 
 interface AuthState {
     user: User | null;
     accessToken: string | null;
-    refreshToken: string | null;
     isAuthenticated: boolean;
-    setAuth: (user: User, accessToken: string, refreshToken: string) => void;
+    isAuthInitialized: boolean;
+    setAuth: (user: User, accessToken: string) => void;
     logout: () => void;
 }
 
-export const useAuthStore = create<AuthState>()(
-    persist(
-        (set) => ({
-            user: null,
-            accessToken: null,
-            refreshToken: null,
-            isAuthenticated: false,
-            setAuth: (user, accessToken, refreshToken) =>
-                set({ user, accessToken, refreshToken, isAuthenticated: true }),
-            logout: () =>
-                set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false }),
-        }),
-        {
-            name: 'homesync-auth',
-            version: 1,
-            partialize: (state) => ({
-                user: state.user,
-                accessToken: state.accessToken,
-                refreshToken: state.refreshToken,
-                isAuthenticated: state.isAuthenticated,
-            }),
-        }
-    )
-);
+// Keep access token strictly in memory (never persisted to localStorage) to mitigate XSS token theft
+export const useAuthStore = create<AuthState>()((set) => ({
+    user: null,
+    accessToken: null,
+    isAuthenticated: false,
+    isAuthInitialized: false,
+    setAuth: (user, accessToken) =>
+        set({ user, accessToken, isAuthenticated: true, isAuthInitialized: true }),
+    logout: () =>
+        set({ user: null, accessToken: null, isAuthenticated: false, isAuthInitialized: true }),
+}));

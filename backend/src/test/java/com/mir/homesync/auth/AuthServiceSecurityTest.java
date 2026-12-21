@@ -2,7 +2,6 @@ package com.mir.homesync.auth;
 
 import com.mir.homesync.auth.dto.GoogleLoginRequest;
 import com.mir.homesync.auth.dto.LoginRequest;
-import com.mir.homesync.auth.dto.RefreshTokenRequest;
 import com.mir.homesync.auth.dto.ResetPasswordRequest;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
@@ -111,9 +110,10 @@ class AuthServiceSecurityTest {
         when(passwordEncoder.matches("secret123", "encodedHash")).thenReturn(true);
         when(jwtService.generateToken(userId)).thenReturn("jwt-token");
 
-        var response = authService.login(new LoginRequest("  Alice@Mail.COM  ", "secret123", false));
+        var session = authService.login(new LoginRequest("  Alice@Mail.COM  ", "secret123", false));
 
-        assertThat(response.getEmail()).isEqualTo("alice@mail.com");
+        assertThat(session.response().getEmail()).isEqualTo("alice@mail.com");
+        assertThat(session.refreshToken()).isNotBlank();
     }
 
     @Test
@@ -149,14 +149,12 @@ class AuthServiceSecurityTest {
         when(refreshTokenRepository.findByToken(AuthUtils.hashToken(rawRefresh))).thenReturn(Optional.of(existing));
         when(jwtService.generateToken(userId)).thenReturn("new-jwt");
 
-        RefreshTokenRequest req = new RefreshTokenRequest();
-        req.setRefreshToken(rawRefresh);
-
         ArgumentCaptor<RefreshToken> savedCaptor = ArgumentCaptor.forClass(RefreshToken.class);
-        authService.refreshToken(req);
+        AuthSessionResult result = authService.refreshToken(rawRefresh);
 
         verify(refreshTokenRepository).save(savedCaptor.capture());
         // Must be > 20 days in the future (rememberMe = 30d), not 24h
         assertThat(savedCaptor.getValue().getExpiryDate()).isAfter(Instant.now().plus(20, ChronoUnit.DAYS));
+        assertThat(result.refreshExpirationMs()).isEqualTo(2592000000L);
     }
 }

@@ -1,6 +1,8 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
+import { refreshAccessToken } from '@/api/api';
+import { useAuthStore } from '@/store/authStore';
 import Navbar from "@/components/layout/navbar.tsx";
 import LandingPage from "@/pages/landing-page.tsx";
 import LoginPage from "@/pages/login-page.tsx";
@@ -50,6 +52,14 @@ const ProtectedDashboardLayout = () => (
 
 function App() {
     const { theme } = useTheme();
+
+    // Restore in-memory session once on initial page load using the HttpOnly refresh cookie
+    useEffect(() => {
+        if (!useAuthStore.getState().isAuthInitialized) {
+            void refreshAccessToken();
+        }
+    }, []);
+
     return (<ErrorBoundary><QueryClientProvider client={queryClient}>
             <BrowserRouter>
                 <div className="flex flex-col min-h-screen bg-background text-foreground antialiased">

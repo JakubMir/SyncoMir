@@ -1,16 +1,15 @@
 import api from '@/api/api.ts';
 import { useAuthStore } from '@/store/authStore';
 import type { LoginValues } from '@/lib/validations/auth/login-schema';
-import type {AuthResponseDTO} from "@/types";
-import type {RegisterRequest} from "@/types/api/auth/RegisterRequest.ts";
-import {queryClient} from "@/lib/query-client.ts";
+import type { AuthResponseDTO } from "@/types";
+import type { RegisterRequest } from "@/types/api/auth/RegisterRequest.ts";
+import { queryClient } from "@/lib/query-client.ts";
 
 const handleAuthSuccess = (authData: AuthResponseDTO) => {
-    const { userId, email, name, accessToken, refreshToken } = authData;
-
+    const { userId, email, name, accessToken } = authData;
     const user = { id: userId, email, name };
 
-    useAuthStore.getState().setAuth(user, accessToken, refreshToken);
+    useAuthStore.getState().setAuth(user, accessToken);
 
     return authData;
 };
@@ -47,14 +46,10 @@ export const authService = {
     },
 
     logout: async () => {
-        const { refreshToken } = useAuthStore.getState();
-
-        if (refreshToken) {
-            try {
-                await api.post('/auth/logout', { refreshToken });
-            } catch (error) {
-                console.error("Failed to logout on backend", error);
-            }
+        try {
+            await api.post('/auth/logout');
+        } catch (error) {
+            console.error("Failed to logout on backend", error);
         }
 
         queryClient.clear();
@@ -62,7 +57,7 @@ export const authService = {
     },
 
     forgotPassword: async (email: string) => {
-        await api.post("/auth/forgot-password", {email});
+        await api.post("/auth/forgot-password", { email });
     },
 
     validateResetToken: async (token: string) => {
@@ -73,7 +68,7 @@ export const authService = {
         await api.post("/auth/reset-password", {
             token: token,
             newPassword: newPassword
-        })
+        });
     },
 
     verifyInvite: async (token: string): Promise<VerifyInviteResponse> => {

@@ -48,7 +48,7 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
+    public AuthSessionResult register(RegisterRequest request) {
         String normalizedEmail = EmailNormalizer.normalize(request.getEmail());
         if (userRepository.findByEmail(normalizedEmail).isPresent()) {
             throw new ConflictException();
@@ -63,11 +63,11 @@ public class AuthService {
             workspaceInviteService.processInviteToken(user, request.getToken());
         }
 
-        return issueAuthResponse(user, refreshExpiration, false);
+        return issueSession(user, refreshExpiration, false);
     }
 
     @Transactional
-    public AuthResponse login(LoginRequest request) {
+    public AuthSessionResult login(LoginRequest request) {
         String normalizedEmail = EmailNormalizer.normalize(request.getEmail());
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(UnauthorizedException::new);
@@ -81,11 +81,11 @@ public class AuthService {
                 ? refreshRememberExpiration
                 : refreshExpiration;
 
-        return issueAuthResponse(user, chosenExpiration, rememberMe);
+        return issueSession(user, chosenExpiration, rememberMe);
     }
 
     @Transactional
-    public AuthResponse loginWithGoogle(GoogleLoginRequest request) {
+    public AuthSessionResult loginWithGoogle(GoogleLoginRequest request) {
         OAuthUserInfoProvider.OAuthUserInfo userInfo = oauthUserInfoProvider.verifyAndFetchUser(request.getIdToken());
         String normalizedEmail = EmailNormalizer.normalize(userInfo.email());
 
@@ -102,11 +102,14 @@ public class AuthService {
             workspaceInviteService.processInviteToken(user, request.getToken());
         }
 
-        return issueAuthResponse(user, refreshExpiration, false);
+        return issueSession(user, refreshExpiration, false);
     }
 
     @Transactional
     public void logout(String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return;
+        }
         String hashedToken = AuthUtils.hashToken(refreshToken);
 
         refreshTokenRepository.findByToken(hashedToken)
@@ -115,8 +118,12 @@ public class AuthService {
 
     // Avoid rollback on UnauthorizedException -> expired token must be deleted
     @Transactional(noRollbackFor = UnauthorizedException.class)
-    public AuthResponse refreshToken(RefreshTokenRequest request) {
-        String hashedToken = AuthUtils.hashToken(request.getRefreshToken());
+    public AuthSessionResult refreshToken(String rawRefreshToken) {
+        if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+            throw new UnauthorizedException();
+        }
+
+        String hashedToken = AuthUtils.hashToken(rawRefreshToken);
 
         RefreshToken refreshTokenEntity = refreshTokenRepository.findByToken(hashedToken)
                 .orElseThrow(UnauthorizedException::new);
@@ -131,21 +138,21 @@ public class AuthService {
         refreshTokenRepository.delete(refreshTokenEntity);
 
         long nextExpiration = rememberMe ? refreshRememberExpiration : refreshExpiration;
-        return issueAuthResponse(user, nextExpiration, rememberMe);
+        return issueSession(user, nextExpiration, rememberMe);
     }
 
-    private AuthResponse issueAuthResponse(User user, long expirationMs, boolean rememberMe) {
+    private AuthSessionResult issueSession(User user, long expirationMs, boolean rememberMe) {
         String accessToken = jwtService.generateToken(user.getId());
         String refreshTokenStr = UUID.randomUUID().toString();
         saveRefreshToken(user, refreshTokenStr, expirationMs, rememberMe);
 
-        return new AuthResponse(
+        AuthResponse response = new AuthResponse(
                 user.getId(),
                 user.getEmail(),
                 accessToken,
-                refreshTokenStr,
                 user.getName()
         );
+        return new AuthSessionResult(response, refreshTokenStr, expirationMs);
     }
 
     private void saveRefreshToken(User user, String token, long expirationMs, boolean rememberMe) {

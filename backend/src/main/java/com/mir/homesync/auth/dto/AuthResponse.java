@@ -23,7 +23,5 @@ public class AuthResponse implements ResponseDto {
 
     String accessToken;
 
-    String refreshToken;
-
     String name;
 }

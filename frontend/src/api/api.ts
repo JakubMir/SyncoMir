@@ -1,13 +1,19 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/store/authStore';
 import { queryClient } from '@/lib/query-client';
+import type { AuthResponseDTO } from '@/types';
 
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8090';
+// Default to same-origin /api (proxied by Vite in dev and Caddy in production) so HttpOnly cookies stay first-party
+export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+const CSRF_HEADER = { 'X-Requested-With': 'XMLHttpRequest' };
 
 const api = axios.create({
     baseURL: API_BASE_URL,
+    withCredentials: true,
     headers: {
         'Content-Type': 'application/json',
+        ...CSRF_HEADER,
     },
 });
 
@@ -30,35 +36,29 @@ const setAuthHeader = (config: InternalAxiosRequestConfig, token: string) => {
     }
 };
 
-// Single-flight refresh shared by both Axios 401 interceptor and SSE reconnects
+// Single-flight refresh shared by initial app bootstrap, Axios 401 interceptor, and SSE reconnects
 export const refreshAccessToken = async (): Promise<string | null> => {
     if (refreshPromise) {
         return refreshPromise;
     }
 
-    const refreshToken = useAuthStore.getState().refreshToken;
-    if (!refreshToken) {
-        forceLogout();
-        return null;
-    }
-
     refreshPromise = (async () => {
         try {
-            const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-                refreshToken,
-            });
+            const response = await axios.post<{ data: AuthResponseDTO }>(
+                `${API_BASE_URL}/auth/refresh`,
+                null,
+                {
+                    withCredentials: true,
+                    headers: CSRF_HEADER,
+                }
+            );
 
-            const newAccessToken: string = response.data.data.accessToken;
-            const newRefreshToken: string = response.data.data.refreshToken;
+            const { userId, email, name, accessToken } = response.data.data;
+            useAuthStore.getState().setAuth({ id: userId, email, name }, accessToken);
 
-            const currentUser = useAuthStore.getState().user;
-            if (currentUser) {
-                useAuthStore.getState().setAuth(currentUser, newAccessToken, newRefreshToken);
-            }
-
-            return newAccessToken;
+            return accessToken;
         } catch {
-            // Logout user and clear cached data if refresh fails
+            // Logout user and clear cached data if refresh cookie is missing, expired, or revoked
             forceLogout();
             return null;
         } finally {
@@ -69,7 +69,6 @@ export const refreshAccessToken = async (): Promise<string | null> => {
     return refreshPromise;
 };
 
-// TODO maybe refactor token logic and use httpCookie instead of Zustand persist ?
 api.interceptors.request.use(
     (config) => {
         const token = useAuthStore.getState().accessToken;
@@ -96,7 +95,7 @@ api.interceptors.response.use(
             return Promise.reject(error);
         }
 
-        // When 401 and we did not try silent retry
+        // When 401 and we did not try silent retry yet
         if (error.response?.status === 401 && !originalRequest._retry) {
             originalRequest._retry = true;
 
@@ -105,7 +104,7 @@ api.interceptors.response.use(
                 return Promise.reject(error);
             }
 
-            // Delete AbortSignal - TanStack could have invalidated it
+            // Delete AbortSignal - TanStack Query could have invalidated it
             if (originalRequest.signal) {
                 delete originalRequest.signal;
             }
