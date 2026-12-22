@@ -1,4 +1,5 @@
 import axios from "axios";
+import i18n from "@/i18n";
 
 /**
  * Formats auth API errors consistently, with dedicated handling for 429 rate-limit responses.
@@ -14,9 +15,9 @@ export function getAuthErrorMessage(
             const retryAfter = error.response?.headers?.["retry-after"];
             const seconds = retryAfter ? Number.parseInt(String(retryAfter), 10) : Number.NaN;
             if (Number.isFinite(seconds) && seconds > 0) {
-                return `Too many attempts. Please try again in ${seconds}s.`;
+                return i18n.t("errors.tooManyAttemptsWithSeconds", { seconds });
             }
-            return "Too many attempts. Please wait a minute and try again.";
+            return i18n.t("errors.tooManyAttempts");
         }
         if (status && statusOverrides?.[status]) {
             return statusOverrides[status]!;

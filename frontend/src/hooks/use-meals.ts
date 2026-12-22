@@ -5,6 +5,7 @@ import {isValidUuid, withUndo} from "@/lib/utils.ts";
 import type {MealPlanResponse} from "@/types";
 import {toast} from "sonner";
 import {WORKSPACES_QUERY_KEY} from "@/hooks/use-workspaces.ts";
+import i18n from "@/i18n";
 
 export const mealKeys = {
     all: ['meals'] as const,
@@ -28,6 +29,7 @@ export function useCreateMealPlans(workspaceId: string) {
         mutationFn: (data: MealPlanFormValues) => mealService.createMealPlans(workspaceId, data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: mealKeys.list(workspaceId) });
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'overview'] });
         },
     });
 }
@@ -39,6 +41,7 @@ export function useUpdateMealPlan(workspaceId: string) {
             mealService.updateMealPlan(workspaceId, mealPlanId, data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: mealKeys.list(workspaceId) });
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'overview'] });
         },
     });
 }
@@ -46,7 +49,7 @@ export function useUpdateMealPlan(workspaceId: string) {
 export function useDeleteMealPlan(workspaceId: string) {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: withUndo<string>((mealId) => mealService.deleteMealPlan(workspaceId, mealId), "Meal plan removed"),
+        mutationFn: withUndo<string>((mealId) => mealService.deleteMealPlan(workspaceId, mealId), () => i18n.t("meals.removedToast")),
         onMutate: async (mealId: string) => {
             await queryClient.cancelQueries({queryKey: mealKeys.list(workspaceId)});
 
@@ -68,7 +71,7 @@ export function useDeleteMealPlan(workspaceId: string) {
                 });
             }
             if (err.message !== "UNDO_ACTION") {
-                toast.error("Failed to remove meal plan");
+                toast.error(i18n.t("meals.failedRemove"));
             }
         },
         onSettled: () => {

@@ -12,8 +12,10 @@ import {Button} from "@/components/ui/button.tsx";
 import {ROUTES} from "@/config/routes.ts";
 import {FieldGroup, FieldSet} from "@/components/ui/field.tsx";
 import {Alert, AlertTitle} from "@/components/ui/alert.tsx";
+import {useTranslation} from "react-i18next";
 
 function ResetPasswordPage() {
+    const {t} = useTranslation();
     const [searchParams] = useSearchParams();
     const token = searchParams.get("token");
 
@@ -67,17 +69,17 @@ function ResetPasswordPage() {
         } catch (error) {
             setError("root", {
                 type: "server",
-                message: getAuthErrorMessage(error, "Token expired or invalid."),
+                message: getAuthErrorMessage(error, t("auth.tokenExpiredOrInvalid")),
             });
         }
     }
 
     if (isValidating) {
         return (
-            <AuthCard title="Checking Link…">
+            <AuthCard title={t("auth.checkingLink")}>
                 <div className="flex flex-col items-center justify-center py-8">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    <p className="text-muted-foreground mt-4">Verifying your secure link…</p>
+                    <p className="text-muted-foreground mt-4">{t("auth.verifyingSecureLink")}</p>
                 </div>
             </AuthCard>
         );
@@ -85,17 +87,17 @@ function ResetPasswordPage() {
 
     if (!isTokenValid) {
         return (
-            <AuthCard title="Invalid Link">
+            <AuthCard title={t("auth.invalidLinkTitle")}>
                 <div className="py-6 space-y-4">
                     <Alert variant="destructive" className="flex text-left">
                         <AlertCircleIcon className="h-4 w-4" />
-                        <AlertTitle>This password reset link is invalid or has expired.</AlertTitle>
+                        <AlertTitle>{t("auth.invalidResetLinkMessage")}</AlertTitle>
                     </Alert>
                     <p className="text-muted-foreground text-sm">
-                        For security reasons, links expire after 15 minutes or after they have been used.
+                        {t("auth.resetLinkExpiryHint")}
                     </p>
                     <Button asChild className="primary-btn-text w-full mt-4">
-                        <Link to={ROUTES.FORGOT_PASSWORD}>Request New Link</Link>
+                        <Link to={ROUTES.FORGOT_PASSWORD}>{t("auth.requestNewLink")}</Link>
                     </Button>
                 </div>
             </AuthCard>
@@ -104,12 +106,12 @@ function ResetPasswordPage() {
 
     if (isSuccess) {
         return (
-            <AuthCard title="New Password">
+            <AuthCard title={t("auth.newPasswordTitle")}>
                 <div className="py-6 space-y-4">
                     <CheckCircle2 className="w-16 h-16 text-green-500 mx-auto" />
-                    <p className="text-muted-foreground">Password changed successfully.</p>
+                    <p className="text-muted-foreground">{t("auth.passwordChangedSuccess")}</p>
                     <Button asChild className="primary-btn-text w-full">
-                        <Link to={ROUTES.LOGIN}>Sign In</Link>
+                        <Link to={ROUTES.LOGIN}>{t("auth.signInTitle")}</Link>
                     </Button>
                 </div>
             </AuthCard>
@@ -117,7 +119,7 @@ function ResetPasswordPage() {
     }
 
     return (<AuthCard
-        title="New Password"
+        title={t("auth.newPasswordTitle")}
     >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-left">
             {errors.root && (<Alert variant="destructive">
@@ -128,15 +130,14 @@ function ResetPasswordPage() {
             </Alert>)}
             <FieldSet>
                 <FieldGroup>
-                    <InputField label="New Password" id="password" type="password" autoComplete="new-password" maxLength={72} placeholder="••••••••"
+                    <InputField label={t("auth.newPasswordLabel")} id="password" type="password" autoComplete="new-password" maxLength={72} placeholder="••••••••"
                                 registration={register("newPassword")}
                                 error={errors.newPassword} disabled={isSubmitting}/>
-                    <InputField label="Confirm Password" id="confirm" type="password" autoComplete="new-password" maxLength={72} placeholder="••••••••"
+                    <InputField label={t("auth.confirmPasswordLabel")} id="confirm" type="password" autoComplete="new-password" maxLength={72} placeholder="••••••••"
                                 registration={register("confirmPassword")}
                                 error={errors.confirmPassword} disabled={isSubmitting}/>
                     <Button type="submit" className="primary-btn-text w-full cursor-pointer"
-                            disabled={isSubmitting}>Update
-                        Password</Button>
+                            disabled={isSubmitting}>{t("auth.updatePassword")}</Button>
                 </FieldGroup>
             </FieldSet>
         </form>

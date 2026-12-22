@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Eye, EyeOff } from "lucide-react";
 import type { FieldError, UseFormRegisterReturn } from "react-hook-form";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -12,6 +13,7 @@ interface InputFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
 }
 
 function InputField({ label, error, registration, id, type, className, ...props }: InputFieldProps) {
+    const { t } = useTranslation();
     const [showPassword, setShowPassword] = useState(false);
     const isPassword = type === "password";
     const resolvedType = isPassword && showPassword ? "text" : type;
@@ -41,7 +43,7 @@ function InputField({ label, error, registration, id, type, className, ...props 
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
                         disabled={props.disabled}
-                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-label={showPassword ? t("common.hidePassword") : t("common.showPassword")}
                         aria-pressed={showPassword}
                         className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors rounded-sm p-0.5 cursor-pointer disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >

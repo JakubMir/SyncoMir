@@ -159,6 +159,7 @@ export function useUserRealtimeSync() {
                             [...WORKSPACES_QUERY_KEY, workspaceId],
                             (oldWs) => oldWs ? { ...oldWs, ownerId: newOwnerId } : oldWs
                         );
+                        queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
                         queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'members'] });
                     }
 

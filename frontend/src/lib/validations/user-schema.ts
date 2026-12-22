@@ -1,31 +1,33 @@
 import { z } from "zod";
+import i18n from "@/i18n";
 
 export const updateProfileSchema = z.object({
     name: z
         .string()
         .trim()
-        .min(2, "Name must be at least 2 characters")
-        .max(50, "Name cannot exceed 50 characters"),
-    email: z.string().trim().email("Please enter a valid email address"),
+        .min(2, { error: () => i18n.t("validation.nameMin2") })
+        .max(50, { error: () => i18n.t("validation.nameMax50") }),
+    email: z.email({ error: () => i18n.t("validation.invalidEmail") }).trim(),
 });
 
 export type UpdateProfileValues = z.infer<typeof updateProfileSchema>;
 
 export const changePasswordSchema = z
     .object({
-        oldPassword: z.string().min(1, "Current password is required"),
+        oldPassword: z.string().min(1, { error: () => i18n.t("validation.currentPasswordRequired") }),
         newPassword: z
             .string()
-            .min(6, "New password must be at least 6 characters")
-            .max(72, "New password cannot exceed 72 characters"),
-        confirmPassword: z.string().min(1, "Please confirm your new password"),
+            .min(6, { error: () => i18n.t("validation.passwordMin6") })
+            .max(72, { error: () => i18n.t("validation.passwordMax72") })
+            .regex(/^\S+$/, { error: () => i18n.t("validation.passwordNoSpaces") }),
+        confirmPassword: z.string().min(1, { error: () => i18n.t("validation.confirmPasswordRequired") }),
     })
     .refine((data) => data.newPassword === data.confirmPassword, {
-        message: "Passwords do not match",
+        error: () => i18n.t("validation.passwordsMismatch"),
         path: ["confirmPassword"],
     })
     .refine((data) => data.oldPassword !== data.newPassword, {
-        message: "New password must differ from current password",
+        error: () => i18n.t("validation.newPasswordMustDiffer"),
         path: ["newPassword"],
     });
 

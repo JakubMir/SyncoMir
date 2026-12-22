@@ -19,6 +19,7 @@ import { ROUTES } from "@/config/routes";
 import { useAuthStore } from "@/store/authStore";
 import { useDeleteWorkspace, useRemoveMembers } from "@/hooks/use-workspaces";
 import type { Workspace } from "@/types";
+import { useTranslation } from "react-i18next";
 
 interface DangerZoneCardProps {
     actionTitle: string;
@@ -27,11 +28,12 @@ interface DangerZoneCardProps {
 }
 
 function DangerZoneCard({ actionTitle, actionDescription, children }: DangerZoneCardProps) {
+    const { t } = useTranslation();
     return (
         <Card className="border-destructive/50">
             <CardHeader>
-                <CardTitle className="text-destructive">Danger Zone</CardTitle>
-                <CardDescription>Irreversible and destructive actions.</CardDescription>
+                <CardTitle className="text-destructive">{t("workspace.dangerZoneTitle")}</CardTitle>
+                <CardDescription>{t("workspace.dangerZoneDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="flex justify-between sm:items-center flex-col sm:flex-row">
                 <div>
@@ -46,6 +48,7 @@ function DangerZoneCard({ actionTitle, actionDescription, children }: DangerZone
 
 /** Explicit Danger Zone variant for workspace owners (permanent deletion). */
 export function DeleteWorkspaceDangerZone({ workspace }: { workspace: Workspace }) {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const deleteMutation = useDeleteWorkspace();
 
@@ -54,14 +57,14 @@ export function DeleteWorkspaceDangerZone({ workspace }: { workspace: Workspace 
             await deleteMutation.mutateAsync(workspace.id!);
             navigate(ROUTES.DASHBOARD, { replace: true });
         } catch {
-            toast.error("Failed to delete workspace");
+            toast.error(t("workspace.deleteWorkspaceFailed"));
         }
     };
 
     return (
         <DangerZoneCard
-            actionTitle="Delete Workspace"
-            actionDescription="Permanently delete this workspace and all its data."
+            actionTitle={t("workspace.deleteWorkspaceTitle")}
+            actionDescription={t("workspace.deleteWorkspaceDesc")}
         >
             <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -75,22 +78,22 @@ export function DeleteWorkspaceDangerZone({ workspace }: { workspace: Workspace 
                         ) : (
                             <Trash2 className="w-4 h-4 mr-2" aria-hidden="true" />
                         )}
-                        Delete Workspace
+                        {t("workspace.deleteWorkspaceTitle")}
                     </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle className="truncate max-w-full">
-                            Delete <strong>{workspace.name}</strong> ?
+                            {t("workspace.deleteWorkspaceConfirmTitle", { name: workspace.name })}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete the workspace and remove all its data.
+                            {t("workspace.deleteWorkspaceConfirmDesc")}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                         <AlertDialogAction onClick={handleDelete} variant="destructive">
-                            Delete
+                            {t("common.delete")}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
@@ -101,6 +104,7 @@ export function DeleteWorkspaceDangerZone({ workspace }: { workspace: Workspace 
 
 /** Explicit Danger Zone variant for non-owner members (leaving workspace). */
 export function LeaveWorkspaceDangerZone({ workspace }: { workspace: Workspace }) {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const currentUser = useAuthStore((state) => state.user);
     const removeMembersMutation = useRemoveMembers(workspace.id!);
@@ -111,14 +115,14 @@ export function LeaveWorkspaceDangerZone({ workspace }: { workspace: Workspace }
             await removeMembersMutation.mutateAsync([currentUser.email]);
             navigate(ROUTES.DASHBOARD, { replace: true });
         } catch {
-            toast.error("Failed to leave workspace");
+            toast.error(t("workspace.leaveWorkspaceFailed"));
         }
     };
 
     return (
         <DangerZoneCard
-            actionTitle="Leave Workspace"
-            actionDescription="Leave this workspace. You will lose access to all its data."
+            actionTitle={t("workspace.leaveWorkspaceTitle")}
+            actionDescription={t("workspace.leaveWorkspaceDesc")}
         >
             <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -132,20 +136,20 @@ export function LeaveWorkspaceDangerZone({ workspace }: { workspace: Workspace }
                         ) : (
                             <LogOut className="w-4 h-4 mr-2" aria-hidden="true" />
                         )}
-                        Leave Workspace
+                        {t("workspace.leaveWorkspaceTitle")}
                     </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Leave Workspace?</AlertDialogTitle>
+                        <AlertDialogTitle>{t("workspace.leaveWorkspaceConfirmTitle")}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Are you sure you want to leave <strong>{workspace.name}</strong>? You will lose access to all its data immediately.
+                            {t("workspace.leaveWorkspaceConfirmDesc", { name: workspace.name })}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                         <AlertDialogAction onClick={handleLeaveWorkspace} variant="destructive">
-                            Leave
+                            {t("workspace.leaveButton")}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

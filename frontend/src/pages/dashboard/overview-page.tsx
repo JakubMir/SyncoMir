@@ -8,8 +8,10 @@ import { buildRoute } from "@/config/routes.ts";
 import WorkspaceDialog from "@/components/workspace/workspace-dialog.tsx";
 import type { WorkspaceValues } from "@/lib/validations/workspace-schema.ts";
 import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 
 function OverviewPage() {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const { data: workspaces = [], isLoading, isError, refetch } = useWorkspaces();
     const createMutation = useCreateWorkspace();
@@ -21,7 +23,7 @@ function OverviewPage() {
             setIsCreateDialogOpen(false);
             navigate(buildRoute.workspaceOverview(created.id));
         } catch (error) {
-            toast.error("Failed to create workspace");
+            toast.error(t("overview.failedToCreateWorkspace"));
             throw error;
         }
     };
@@ -37,8 +39,8 @@ function OverviewPage() {
     if (isError) {
         return (
             <div className="flex flex-col items-center justify-center min-h-full space-y-4 text-center">
-                <p className="text-sm text-destructive font-medium">Failed to load workspaces.</p>
-                <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
+                <p className="text-sm text-destructive font-medium">{t("overview.failedToLoadWorkspaces")}</p>
+                <Button variant="outline" onClick={() => void refetch()}>{t("common.tryAgain")}</Button>
             </div>
         );
     }
@@ -49,15 +51,15 @@ function OverviewPage() {
                     className="flex flex-col items-center justify-center min-h-full space-y-6 text-center">
                     <Card className="w-full max-w-md border-dashed border-2 shadow-none bg-transparent">
                         <CardHeader>
-                            <CardTitle className="text-2xl font-bold tracking-tight">Welcome to SyncoMir!</CardTitle>
+                            <CardTitle className="text-2xl font-bold tracking-tight">{t("overview.welcomeTitle")}</CardTitle>
                             <CardDescription className="text-base">
-                                You have no workspaces to show. Start by creating your first one.
+                                {t("overview.welcomeEmpty")}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
                             <Button onClick={() => setIsCreateDialogOpen(true)} className="primary-btn-text gap-1.5 cursor-pointer">
                                 <Plus className="w-4 h-4" aria-hidden="true" />
-                                Create workspace
+                                {t("nav.createWorkspace")}
                             </Button>
                         </CardContent>
                     </Card>

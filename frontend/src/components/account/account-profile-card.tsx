@@ -11,8 +11,10 @@ import { updateProfileSchema, type UpdateProfileValues } from "@/lib/validations
 import { useUpdateProfile } from "@/hooks/use-user";
 import { getAuthErrorMessage } from "@/lib/auth-errors";
 import type { User } from "@/types";
+import { useTranslation } from "react-i18next";
 
 export function AccountProfileCard({ user }: { user: User }) {
+    const { t } = useTranslation();
     const updateProfileMutation = useUpdateProfile();
 
     const {
@@ -34,12 +36,12 @@ export function AccountProfileCard({ user }: { user: User }) {
         clearErrors("root");
         try {
             await updateProfileMutation.mutateAsync(values);
-            toast.success("Profile updated");
+            toast.success(t("account.profileUpdated"));
         } catch (error) {
             setError("root", {
                 type: "server",
-                message: getAuthErrorMessage(error, "Failed to update profile.", {
-                    409: "This email address is already in use.",
+                message: getAuthErrorMessage(error, t("account.profileUpdateFailed"), {
+                    409: t("account.emailInUse"),
                 }),
             });
         }
@@ -50,11 +52,11 @@ export function AccountProfileCard({ user }: { user: User }) {
     return (
         <Card className="border-border/60 shadow-sm">
             <CardHeader>
-                <CardTitle>Profile</CardTitle>
-                <CardDescription>Update your display name and account email address.</CardDescription>
+                <CardTitle>{t("account.profileTitle")}</CardTitle>
+                <CardDescription>{t("account.profileDesc")}</CardDescription>
             </CardHeader>
             <CardContent>
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
                     {errors.root && (
                         <Alert variant="destructive">
                             <AlertCircleIcon aria-hidden="true" />
@@ -66,10 +68,10 @@ export function AccountProfileCard({ user }: { user: User }) {
                         <FieldGroup>
                             <InputField
                                 id="account-name"
-                                label="Full Name"
+                                label={t("auth.fullNameLabel")}
                                 type="text"
                                 autoComplete="name"
-                                placeholder="Your name"
+                                placeholder={t("account.namePlaceholder")}
                                 registration={register("name")}
                                 error={errors.name}
                                 minLength={2}
@@ -78,11 +80,11 @@ export function AccountProfileCard({ user }: { user: User }) {
                             />
                             <InputField
                                 id="account-email"
-                                label="Email"
+                                label={t("auth.emailLabel")}
                                 type="email"
                                 autoComplete="email"
                                 spellCheck={false}
-                                placeholder="m@example.com"
+                                placeholder={t("auth.emailPlaceholder")}
                                 registration={register("email")}
                                 error={errors.email}
                                 disabled={isPending}
@@ -97,7 +99,7 @@ export function AccountProfileCard({ user }: { user: User }) {
                             className="primary-btn-text cursor-pointer"
                         >
                             {isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />}
-                            Save Changes
+                            {t("common.saveChanges")}
                         </Button>
                     </div>
                 </form>

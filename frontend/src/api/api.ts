@@ -90,8 +90,14 @@ api.interceptors.response.use(
         const originalRequest = error.config as RetryableRequestConfig;
         const url = originalRequest.url ?? '';
 
-        // Never trigger refresh retry on auth lifecycle endpoints (prevents logout race condition)
-        if (url.includes('/auth/login') || url.includes('/auth/refresh') || url.includes('/auth/logout')) {
+        // Never trigger refresh retry on auth lifecycle or credential-verification endpoints
+        if (
+            url.includes('/auth/login') ||
+            url.includes('/auth/google') ||
+            url.includes('/auth/refresh') ||
+            url.includes('/auth/logout') ||
+            url.includes('/users/me/password')
+        ) {
             return Promise.reject(error);
         }
 

@@ -1,4 +1,5 @@
-import {useForm} from "react-hook-form";
+import {useForm, useWatch} from "react-hook-form";
+import {toast} from "sonner";
 import {workspaceSchema, type WorkspaceValues} from "@/lib/validations/workspace-schema.ts";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {
@@ -17,9 +18,11 @@ import {useUpdateWorkspace} from "@/hooks/use-workspaces.ts";
 import WorkspaceColorButton from "@/components/workspace/workspace-color-button.tsx";
 import InputField from "@/components/auth/input-field.tsx";
 import WorkspaceIconButton from "@/components/workspace/workspace-icon-button.tsx";
+import {useTranslation} from "react-i18next";
 
 function WorkspaceSettingsGeneral({workspace, isOwner}: {workspace: Workspace, isOwner: boolean}){
-    const {register, handleSubmit, setValue, watch, formState: {errors}} = useForm<WorkspaceValues>({
+    const {t} = useTranslation();
+    const {register, control, handleSubmit, setValue, formState: {errors}} = useForm<WorkspaceValues>({
         resolver: zodResolver(workspaceSchema),
         values: workspace ? {
             name: workspace.name,
@@ -29,20 +32,25 @@ function WorkspaceSettingsGeneral({workspace, isOwner}: {workspace: Workspace, i
         mode: "onSubmit"
     });
 
-    const selectedIcon = watch("icon");
-    const selectedColor = watch("color");
+    const selectedIcon = useWatch({control, name: "icon"});
+    const selectedColor = useWatch({control, name: "color"});
 
     const updateMutation = useUpdateWorkspace(workspace.id!);
 
     const handleUpdate = async (values: WorkspaceValues) => {
-        await updateMutation.mutateAsync(values);
+        try {
+            await updateMutation.mutateAsync(values);
+            toast.success(t("workspace.preferencesUpdated"));
+        } catch {
+            toast.error(t("workspace.preferencesUpdateFailed"));
+        }
     };
 
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Workspace Preferences</CardTitle>
-                <CardDescription>Update your workspace name, icon, and color here.</CardDescription>
+                <CardTitle>{t("workspace.preferencesTitle")}</CardTitle>
+                <CardDescription>{t("workspace.preferencesDesc")}</CardDescription>
             </CardHeader>
             <CardContent>
                 <form onSubmit={handleSubmit(handleUpdate)}
@@ -50,7 +58,7 @@ function WorkspaceSettingsGeneral({workspace, isOwner}: {workspace: Workspace, i
                       className="space-y-6">
                     <div className="space-y-2">
                         <InputField
-                            label="Name"
+                            label={t("workspace.nameLabel")}
                             id="name"
                             type="text"
                             registration={register("name")}
@@ -62,7 +70,7 @@ function WorkspaceSettingsGeneral({workspace, isOwner}: {workspace: Workspace, i
                     </div>
 
                     <div className="space-y-2">
-                        <Label className="text-sm">Icon</Label>
+                        <Label className="text-sm">{t("workspace.iconLabel")}</Label>
                         <div className="grid grid-cols-6 sm:grid-cols-8 gap-2">
                             {(Object.entries(WORKSPACE_ICONS) as [WorkspaceIconKey, AppIconType][]).map(([key, icon]) => (
                                 <WorkspaceIconButton key={key} disabled={!isOwner} icon={icon}
@@ -74,7 +82,7 @@ function WorkspaceSettingsGeneral({workspace, isOwner}: {workspace: Workspace, i
                     </div>
 
                     <div className="space-y-2">
-                        <Label className="text-sm">Color</Label>
+                        <Label className="text-sm">{t("workspace.colorLabel")}</Label>
                         <div className="flex flex-wrap gap-2 sm:gap-3">
                             {(Object.entries(WORKSPACE_COLORS) as [WorkspaceColorKey, string][]).map(([key, color]) => (
                                 <WorkspaceColorButton key={key} disabled={!isOwner} color={color}
@@ -87,7 +95,7 @@ function WorkspaceSettingsGeneral({workspace, isOwner}: {workspace: Workspace, i
 
                     <Button type="submit" disabled={!isOwner || updateMutation.isPending} className="primary-btn-text w-full sm:w-auto">
                         {updateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                        Save changes
+                        {t("common.saveChanges")}
                     </Button>
                 </form>
             </CardContent>

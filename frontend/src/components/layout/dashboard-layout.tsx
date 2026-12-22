@@ -1,4 +1,5 @@
 import {useLocation} from "react-router-dom";
+import {useTranslation} from "react-i18next";
 import {SidebarProvider, SidebarTrigger} from "@/components/ui/sidebar";
 import AppSidebar from "@/components/layout/app-sidebar.tsx";
 import {getPageTitle} from "@/config/routes.ts";
@@ -11,6 +12,7 @@ import {useAuthStore} from "@/store/authStore.ts";
 
 function DashboardLayout({children}: { children: React.ReactNode }) {
     useUserRealtimeSync();
+    const { t } = useTranslation();
     const user = useAuthStore((state) => state.user);
     const { pathname } = useLocation();
 
@@ -30,7 +32,7 @@ function DashboardLayout({children}: { children: React.ReactNode }) {
                         <UserDropdown side="bottom" align="end">
                             <button
                                 type="button"
-                                aria-label="User menu"
+                                aria-label={t("nav.userMenu")}
                                 className="outline-none rounded-full ring-2 ring-transparent ring-offset-2 ring-offset-background focus-visible:ring-primary transition-shadow cursor-pointer">
                                 <Avatar className="h-8 w-8">
                                     <AvatarFallback

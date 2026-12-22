@@ -22,10 +22,12 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger
 } from "../ui/dropdown-menu";
+import {useTranslation} from "react-i18next";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, isOwner: boolean}){
+    const {t} = useTranslation();
     const { data: members = [], isLoading: isLoadingMembers } = useWorkspaceMembers(workspace.id);
 
     const [emailsToInvite, setEmailsToInvite] = useState<string[]>([]);
@@ -64,12 +66,12 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
 
             if (newEmail) {
                 if (!EMAIL_REGEX.test(newEmail)) {
-                    setEmailError("Please enter a valid email address.");
+                    setEmailError(t("workspace.invalidEmail"));
                     return;
                 }
 
                 if (emailsToInvite.includes(newEmail)) {
-                    setEmailError("This email is already in the list.");
+                    setEmailError(t("workspace.duplicateEmail"));
                     return;
                 }
 
@@ -97,7 +99,7 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
         // If user forgot to press Enter and clicked Invite
         if (pendingEmail && !finalEmails.includes(pendingEmail)) {
             if (!EMAIL_REGEX.test(pendingEmail)) {
-                setEmailError("Please fix the invalid email before inviting.");
+                setEmailError(t("workspace.fixInvalidEmail"));
                 return;
             }
             if (!finalEmails.includes(pendingEmail)) {
@@ -112,9 +114,9 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
             setEmailsToInvite([]);
             setInputValue("");
             setEmailError("");
-            toast.success("Invitation sent");
+            toast.success(t("workspace.invitationSent"));
         } catch {
-            toast.error("Failed to invite members");
+            toast.error(t("workspace.inviteFailed"));
         }
     };
 
@@ -124,7 +126,7 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
             await removeMembersMutation.mutateAsync([memberToRemove.email]);
             setMemberToRemove(null);
         } catch {
-            toast.error("Failed to remove member");
+            toast.error(t("workspace.removeMemberFailed"));
         }
     };
 
@@ -133,17 +135,17 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
         try {
             await changeOwnerMutation.mutateAsync(memberToMakeOwner.id);
             setMemberToMakeOwner(null);
-            toast.success("Ownership transferred");
+            toast.success(t("workspace.ownershipTransferred"));
         } catch {
-            toast.error("Failed to transfer ownership");
+            toast.error(t("workspace.transferFailed"));
         }
     };
 
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Workspace Members</CardTitle>
-                <CardDescription>Invite new members and manage their roles.</CardDescription>
+                <CardTitle>{t("workspace.membersTitle")}</CardTitle>
+                <CardDescription>{t("workspace.membersDesc")}</CardDescription>
             </CardHeader>
             <CardContent>
                 {isLoadingMembers ? (
@@ -153,14 +155,14 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                 ) : (
                     <>
                         {isOwner && (
-                            <form onSubmit={handleInviteSubmit} className="flex flex-col gap-3 w-full mb-5">
+                            <form onSubmit={handleInviteSubmit} noValidate className="flex flex-col gap-3 w-full mb-5">
                                 <div className="flex gap-2 w-full flex-col sm:flex-row">
                                     <div className="flex-1 space-y-1">
                                         <Input
                                             type="email"
-                                            aria-label="Invite member by email"
+                                            aria-label={t("workspace.inviteEmailAria")}
                                             spellCheck={false}
-                                            placeholder="colleague@example.com"
+                                            placeholder={t("workspace.invitePlaceholder")}
                                             value={inputValue}
                                             onChange={(e) => {
                                                 setInputValue(e.target.value);
@@ -180,7 +182,7 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                                         className="primary-btn-text h-9 px-8 mt-2 sm:mt-0"
                                     >
                                         {addMembersMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                                        Invite
+                                        {t("workspace.inviteButton")}
                                     </Button>
                                 </div>
 
@@ -193,7 +195,7 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                                                             </span>
                                                 <button
                                                     type="button"
-                                                    aria-label={`Remove ${email}`}
+                                                    aria-label={t("workspace.removeEmailAria", {email})}
                                                     onClick={() => removeEmailToInvite(email)}
                                                     className="text-muted-foreground hover:text-destructive rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                                                 >
@@ -210,8 +212,8 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                             <Search aria-hidden="true" className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground/70"/>
                             <Input
                                 type="search"
-                                aria-label="Search members"
-                                placeholder="Search member…"
+                                aria-label={t("workspace.searchMembersAria")}
+                                placeholder={t("workspace.searchMembersPlaceholder")}
                                 onInput={(e)=>setSearchQuery(e.currentTarget.value)}
                                 className="h-8 rounded-md bg-muted/40 pl-8 py-4 text-sm shadow-none focus-visible:ring-1 border-input hover:bg-muted/60 transition-colors"
                             />
@@ -220,7 +222,7 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                         <div className="space-y-3">
                             {filteredMembers.length === 0 ? (
                                     <p className="text-sm font-medium pl-1 text-muted-foreground">
-                                        No users found
+                                        {t("workspace.noUsersFound")}
                                     </p>
                             ) : (
                                 filteredMembers.map((member: WorkspaceMemberResponse) => {
@@ -233,11 +235,11 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                                             <Badge
                                                 className={cn("text-xs p-3 rounded-md font-medium uppercase tracking-wider", workspace.ownerId === member.id ? "primary-btn-text bg-primary" : "text-foreground bg-muted")}
                                             >
-                                                {workspace.ownerId === member.id ? "Owner" : "Member"}
+                                                {workspace.ownerId === member.id ? t("workspace.roleOwner") : t("workspace.roleMember")}
                                             </Badge>
                                             {isOwner && workspace.ownerId !== member.id && (<DropdownMenu>
                                                     <DropdownMenuTrigger
-                                                        aria-label={`Member options for ${member.name}`}
+                                                        aria-label={t("workspace.memberOptionsAria", {name: member.name})}
                                                         className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg ">
                                                         <EllipsisVertical className="size-4" aria-hidden="true"/>
                                                     </DropdownMenuTrigger>
@@ -246,14 +248,14 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                                                         <DropdownMenuItem
                                                             onClick={() => setMemberToMakeOwner(member)}
                                                         >
-                                                            Set as owner
+                                                            {t("workspace.setAsOwner")}
                                                         </DropdownMenuItem>
                                                         <DropdownMenuItem
                                                             className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                                                             disabled={removeMembersMutation.isPending}
                                                             onClick={() => setMemberToRemove(member)}
                                                         >
-                                                            Remove member
+                                                            {t("workspace.removeMember")}
                                                         </DropdownMenuItem>
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>)}
@@ -267,18 +269,18 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                         <AlertDialog open={!!memberToRemove} onOpenChange={(isOpen) => !isOpen && setMemberToRemove(null)}>
                             <AlertDialogContent>
                                 <AlertDialogHeader>
-                                    <AlertDialogTitle>Remove member?</AlertDialogTitle>
+                                    <AlertDialogTitle>{t("workspace.removeMemberTitle")}</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                        Are you sure you want to remove <strong>{memberToRemove?.email}</strong> from this workspace? They will immediately lose access.
+                                        {t("workspace.removeMemberDesc", {email: memberToRemove?.email})}
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                                     <AlertDialogAction
                                         onClick={handleRemoveMember}
                                         variant='destructive'
                                     >
-                                        Remove
+                                        {t("common.remove")}
                                     </AlertDialogAction>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
@@ -288,21 +290,21 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                         <AlertDialog open={!!memberToMakeOwner} onOpenChange={(isOpen) => !isOpen && setMemberToMakeOwner(null)}>
                             <AlertDialogContent>
                                 <AlertDialogHeader>
-                                    <AlertDialogTitle>Transfer Ownership?</AlertDialogTitle>
+                                    <AlertDialogTitle>{t("workspace.transferTitle")}</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                        Are you sure you want to make <strong>{memberToMakeOwner?.name}</strong> the new owner of this workspace?
+                                        {t("workspace.transferDesc1", {name: memberToMakeOwner?.name})}
                                         <br/><br/>
-                                        <strong>Warning:</strong> You will immediately lose owner privileges and become a regular member. This action cannot be undone unless the new owner transfers it back to you.
+                                        <strong>{t("workspace.transferWarningLabel")}</strong> {t("workspace.transferDesc2")}
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                    <AlertDialogCancel disabled={changeOwnerMutation.isPending}>Cancel</AlertDialogCancel>
+                                    <AlertDialogCancel disabled={changeOwnerMutation.isPending}>{t("common.cancel")}</AlertDialogCancel>
                                     <AlertDialogAction
                                         onClick={handleChangeOwner}
                                         disabled={changeOwnerMutation.isPending}
                                         className="bg-primary primary-btn-text text-primary-foreground hover:bg-primary/90"
                                     >
-                                        {changeOwnerMutation.isPending ? "Transferring…" : "Transfer Ownership"}
+                                        {changeOwnerMutation.isPending ? t("workspace.transferring") : t("workspace.transferButton")}
                                     </AlertDialogAction>
                                 </AlertDialogFooter>
                             </AlertDialogContent>

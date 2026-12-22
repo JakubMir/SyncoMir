@@ -10,6 +10,7 @@ import {useImportRecipeToShopList} from "@/hooks/use-recipes.ts";
 import RecipePreviewDialog from "@/components/meal/recipe-preview-dialog.tsx";
 import {useState} from "react";
 import {toast} from "sonner";
+import {useTranslation} from "react-i18next";
 
 interface DraggableMealChipProps {
     meal: MealPlan;
@@ -19,6 +20,7 @@ interface DraggableMealChipProps {
 }
 
 function DraggableMealChip({meal, workspaceId, onEdit, onDelete}: DraggableMealChipProps) {
+    const {t} = useTranslation();
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
     const {attributes, listeners, setNodeRef, transform, isDragging} = useDraggable({
@@ -28,7 +30,7 @@ function DraggableMealChip({meal, workspaceId, onEdit, onDelete}: DraggableMealC
     const importMutation = useImportRecipeToShopList(workspaceId);
 
     const isRecipe = !!meal.recipe;
-    const displayName = meal.recipe?.name || meal.customName || "Deleted recipe";
+    const displayName = meal.recipe?.name || meal.customName || t("meals.deletedRecipe");
 
     const style = transform ? {
         transform: CSS.Translate.toString(transform), zIndex: isDragging ? 50 : "auto", opacity: isDragging ? 0.75 : 1,
@@ -38,9 +40,9 @@ function DraggableMealChip({meal, workspaceId, onEdit, onDelete}: DraggableMealC
         if (!meal.recipe?.id) return;
         try {
             await importMutation.mutateAsync(meal.recipe.id);
-            toast.success("Ingredients added to shopping list");
+            toast.success(t("recipes.ingredientsAdded"));
         } catch {
-            toast.error("Failed to import ingredients");
+            toast.error(t("recipes.failedImport"));
         }
     };
 
@@ -52,7 +54,7 @@ function DraggableMealChip({meal, workspaceId, onEdit, onDelete}: DraggableMealC
                     type="button"
                     {...listeners}
                     {...attributes}
-                    aria-label={`Move meal ${displayName}`}
+                    aria-label={t("meals.moveMealAria", {name: displayName})}
                     className="cursor-grab active:cursor-grabbing text-muted-foreground/60 hover:text-foreground p-0.5 -ml-1 touch-none"
                 >
                     <GripVertical className="w-3.5 h-3.5" aria-hidden="true"/>
@@ -63,29 +65,27 @@ function DraggableMealChip({meal, workspaceId, onEdit, onDelete}: DraggableMealC
                 <span className="truncate max-w-37.5 md:max-w-45">{displayName}</span>
 
                 <DropdownMenu>
-                    <DropdownMenuTrigger aria-label={`Meal options for ${displayName}`} className="cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <DropdownMenuTrigger aria-label={t("meals.mealOptionsAria", {name: displayName})} className="cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         <EllipsisVertical className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true"/>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="w-48">
-                        <DropdownMenuItem className="cursor-pointer" onClick={() => onEdit(meal)}>Edit
-                            meal</DropdownMenuItem>
+                        <DropdownMenuItem className="cursor-pointer" onClick={() => onEdit(meal)}>{t("meals.editMeal")}</DropdownMenuItem>
                         {isRecipe && (<>
                             <DropdownMenuSeparator/>
-                            <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => setIsPreviewOpen(true)}>View
-                                ingredients</DropdownMenuItem>
+                            <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => setIsPreviewOpen(true)}>{t("meals.viewIngredients")}</DropdownMenuItem>
                             <DropdownMenuItem
                                 onClick={handleImportIngredients}
                                 disabled={importMutation.isPending}
                                 className="cursor-pointer"
                             >
-                                To shopping list
+                                {t("meals.toShoppingList")}
                             </DropdownMenuItem>
                         </>)}
                         <DropdownMenuSeparator/>
                         <DropdownMenuItem
                             className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
                             onClick={() => onDelete(meal.id)}>
-                            Delete
+                            {t("common.delete")}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>

@@ -13,8 +13,12 @@ import { changePasswordSchema, type ChangePasswordValues } from "@/lib/validatio
 import { useChangePassword } from "@/hooks/use-user";
 import { getAuthErrorMessage } from "@/lib/auth-errors";
 import { ROUTES } from "@/config/routes";
+import { authService } from "@/services/authService";
+import { useAuthStore } from "@/store/authStore";
+import { useTranslation } from "react-i18next";
 
 export function AccountPasswordCard() {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const changePasswordMutation = useChangePassword();
 
@@ -51,16 +55,23 @@ export function AccountPasswordCard() {
                 oldPassword: values.oldPassword,
                 newPassword: values.newPassword,
             });
-            toast.success("Password updated. Please sign in with your new password.");
+            toast.success(t("account.passwordUpdatedToast"));
             navigate(ROUTES.LOGIN, { replace: true });
+            useAuthStore.getState().logout();
         } catch (error) {
             setError("root", {
                 type: "server",
-                message: getAuthErrorMessage(error, "Failed to update password.", {
-                    401: "Current password is incorrect.",
+                message: getAuthErrorMessage(error, t("account.passwordUpdateFailed"), {
+                    401: t("account.currentPasswordIncorrect"),
                 }),
             });
         }
+    };
+
+    // Google-only users have no known password; sign out cleanly before opening the public reset page
+    const handleResetFlow = async () => {
+        await authService.logout();
+        navigate(ROUTES.FORGOT_PASSWORD, { replace: true });
     };
 
     const isPending = isSubmitting || changePasswordMutation.isPending;
@@ -68,9 +79,9 @@ export function AccountPasswordCard() {
     return (
         <Card className="border-border/60 shadow-sm">
             <CardHeader>
-                <CardTitle>Change Password</CardTitle>
+                <CardTitle>{t("account.passwordTitle")}</CardTitle>
                 <CardDescription>
-                    Updating your password signs you out of all active devices for security.
+                    {t("account.passwordDesc")}
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -86,7 +97,7 @@ export function AccountPasswordCard() {
                         <FieldGroup>
                             <InputField
                                 id="current-password"
-                                label="Current Password"
+                                label={t("account.currentPasswordLabel")}
                                 type="password"
                                 autoComplete="current-password"
                                 placeholder="••••••••"
@@ -97,7 +108,7 @@ export function AccountPasswordCard() {
                             />
                             <InputField
                                 id="new-password"
-                                label="New Password"
+                                label={t("account.newPasswordLabel")}
                                 type="password"
                                 autoComplete="new-password"
                                 placeholder="••••••••"
@@ -108,7 +119,7 @@ export function AccountPasswordCard() {
                             />
                             <InputField
                                 id="confirm-new-password"
-                                label="Confirm New Password"
+                                label={t("account.confirmNewPasswordLabel")}
                                 type="password"
                                 autoComplete="new-password"
                                 placeholder="••••••••"
@@ -120,14 +131,25 @@ export function AccountPasswordCard() {
                         </FieldGroup>
                     </FieldSet>
 
-                    <div className="flex justify-end pt-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+                        <p className="text-xs text-muted-foreground">
+                            {t("account.googlePasswordHint")}{" "}
+                            <button
+                                type="button"
+                                onClick={handleResetFlow}
+                                disabled={isPending}
+                                className="text-foreground underline font-medium hover:text-primary transition-colors cursor-pointer"
+                            >
+                                {t("account.setPasswordViaReset")}
+                            </button>
+                        </p>
                         <Button
                             type="submit"
                             disabled={isPending}
-                            className="primary-btn-text cursor-pointer"
+                            className="primary-btn-text cursor-pointer shrink-0"
                         >
                             {isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />}
-                            Update Password
+                            {t("auth.updatePassword")}
                         </Button>
                     </div>
                 </form>

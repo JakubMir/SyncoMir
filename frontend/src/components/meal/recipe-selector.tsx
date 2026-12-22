@@ -17,6 +17,7 @@ import {
     PopoverTrigger,
 } from "@/components/ui/popover";
 import { Label } from "@/components/ui/label";
+import { useTranslation } from "react-i18next";
 
 interface RecipeSelectorProps {
     recipeId: string | null;
@@ -26,6 +27,7 @@ interface RecipeSelectorProps {
 }
 
 function RecipeSelector({ recipeId, customName, onChange, disabled }: RecipeSelectorProps) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [inputValue, setInputValue] = useState("");
     const { data: recipes = [], isLoading } = useRecipes();
@@ -50,7 +52,7 @@ function RecipeSelector({ recipeId, customName, onChange, disabled }: RecipeSele
 
     return (
         <div className="flex flex-col gap-2 w-full min-w-0">
-            <Label className="text-sm font-medium">Meal name (or select Recipe)</Label>
+            <Label className="text-sm font-medium">{t("meals.mealNameLabel")}</Label>
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild>
                     <Button
@@ -64,7 +66,7 @@ function RecipeSelector({ recipeId, customName, onChange, disabled }: RecipeSele
                         )}
                     >
                         <span className="truncate text-left flex-1 min-w-0 pr-2">
-                            {displayValue ? displayValue : "e.g. Chicken Curry, Leftovers..."}
+                            {displayValue ? displayValue : t("meals.mealNamePlaceholder")}
                         </span>
                         <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -75,31 +77,31 @@ function RecipeSelector({ recipeId, customName, onChange, disabled }: RecipeSele
                 >
                     <Command shouldFilter={false} className="w-full min-w-0 overflow-hidden">
                         <CommandInput
-                            placeholder="Search recipes or type custom meal..."
+                            placeholder={t("meals.searchRecipesPlaceholder")}
                             value={inputValue}
                             onValueChange={setInputValue}
                             maxLength={100}
                         />
                         <CommandList className="max-h-60 overflow-y-auto min-w-0">
                             <CommandEmpty className="py-3 text-center text-sm text-muted-foreground">
-                                {isLoading ? "Loading recipes..." : "Type to create a custom meal."}
+                                {isLoading ? t("meals.loadingRecipes") : t("meals.typeCustomMeal")}
                             </CommandEmpty>
 
                             {showCustomOption && (
-                                <CommandGroup heading="Custom meal">
+                                <CommandGroup heading={t("meals.customMealGroup")}>
                                     <CommandItem
                                         value={inputValue}
                                         onSelect={() => handleCustomName(inputValue)}
                                         className="cursor-pointer  min-w-0"
                                     >
                                         <Plus className="mr-0 h-4 w-4 shrink-0" />
-                                        <span className="truncate flex-1 min-w-0">Use "{inputValue}"</span>
+                                        <span className="truncate flex-1 min-w-0">{t("meals.useCustomMeal", { name: inputValue })}</span>
                                     </CommandItem>
                                 </CommandGroup>
                             )}
 
                             {recipes.length > 0 && (
-                                <CommandGroup heading="Your Recipes">
+                                <CommandGroup heading={t("meals.yourRecipesGroup")}>
                                     {recipes
                                         .filter(r => r.name.toLowerCase().includes(inputValue.toLowerCase()))
                                         .map((recipe) => (

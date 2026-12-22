@@ -1,4 +1,5 @@
 import {type ComponentProps} from "react";
+import {useTranslation} from "react-i18next";
 import {cn} from "@/lib/utils.ts";
 import {AppIcon} from "@/components/app-icon.tsx";
 import type {AppIconType} from "@/types";
@@ -8,11 +9,12 @@ type WorkspaceIconButtonProps = ComponentProps<"button"> & {
 };
 
 function WorkspaceIconButton({icon, selected, className, ...props}: WorkspaceIconButtonProps) {
+    const {t} = useTranslation();
     const iconName = typeof icon.icon === "string" ? icon.icon : "workspace";
     return (
         <button
             type="button"
-            aria-label={props["aria-label"] ?? `Select ${iconName} icon`}
+            aria-label={props["aria-label"] ?? t("workspace.selectIconAria", {icon: iconName})}
             aria-pressed={selected}
             className={cn(
                 "flex items-center justify-center rounded-xl p-2 bg-transparent border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",

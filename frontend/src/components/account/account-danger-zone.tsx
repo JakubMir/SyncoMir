@@ -18,11 +18,14 @@ import { useDeleteAccount } from "@/hooks/use-user";
 import { useWorkspaces } from "@/hooks/use-workspaces";
 import { getAuthErrorMessage } from "@/lib/auth-errors";
 import { ROUTES } from "@/config/routes";
+import { useAuthStore } from "@/store/authStore";
 import type { User } from "@/types";
+import { useTranslation } from "react-i18next";
 
 export function AccountDangerZone({ user }: { user: User }) {
+    const { t } = useTranslation();
     const navigate = useNavigate();
-    const { data: workspaces = [] } = useWorkspaces();
+    const { data: workspaces = [], isLoading: isWorkspacesLoading } = useWorkspaces();
     const deleteAccountMutation = useDeleteAccount();
 
     const ownedCount = workspaces.filter((ws) => ws.ownerId === user.id).length;
@@ -31,12 +34,13 @@ export function AccountDangerZone({ user }: { user: User }) {
     const handleDeleteAccount = async () => {
         try {
             await deleteAccountMutation.mutateAsync();
-            toast.success("Account deleted");
+            toast.success(t("account.accountDeletedToast"));
             navigate(ROUTES.HOME, { replace: true });
+            useAuthStore.getState().logout();
         } catch (error) {
             toast.error(
-                getAuthErrorMessage(error, "Failed to delete account.", {
-                    400: "Transfer ownership or delete your workspaces before deleting your account.",
+                getAuthErrorMessage(error, t("account.deleteAccountFailed"), {
+                    400: t("account.transferOwnershipFirst"),
                 })
             );
         }
@@ -45,18 +49,18 @@ export function AccountDangerZone({ user }: { user: User }) {
     return (
         <Card className="border-destructive/50">
             <CardHeader>
-                <CardTitle className="text-destructive">Danger Zone</CardTitle>
-                <CardDescription>Irreversible and destructive account actions.</CardDescription>
+                <CardTitle className="text-destructive">{t("account.dangerZoneTitle")}</CardTitle>
+                <CardDescription>{t("account.dangerZoneDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="flex justify-between sm:items-center flex-col sm:flex-row gap-4">
                 <div className="space-y-1">
-                    <h4 className="font-medium text-sm">Delete Account</h4>
+                    <h4 className="font-medium text-sm">{t("account.deleteAccountTitle")}</h4>
                     <p className="text-sm text-muted-foreground">
-                        Permanently delete your account, personal recipes, and remove yourself from all workspaces.
+                        {t("account.deleteAccountDesc")}
                     </p>
                     {isBlockedByOwnership && (
                         <p className="text-xs text-destructive font-medium">
-                            You currently own {ownedCount} {ownedCount === 1 ? "workspace" : "workspaces"}. Transfer ownership or delete {ownedCount === 1 ? "it" : "them"} first.
+                            {t("account.ownedWorkspacesWarning", { count: ownedCount })}
                         </p>
                     )}
                 </div>
@@ -65,7 +69,7 @@ export function AccountDangerZone({ user }: { user: User }) {
                     <AlertDialogTrigger asChild>
                         <Button
                             variant="destructive"
-                            disabled={deleteAccountMutation.isPending || isBlockedByOwnership}
+                            disabled={deleteAccountMutation.isPending || isWorkspacesLoading || isBlockedByOwnership}
                             className="w-full sm:w-auto shrink-0 cursor-pointer"
                         >
                             {deleteAccountMutation.isPending ? (
@@ -73,20 +77,20 @@ export function AccountDangerZone({ user }: { user: User }) {
                             ) : (
                                 <Trash2 className="w-4 h-4 mr-2" aria-hidden="true" />
                             )}
-                            Delete Account
+                            {t("account.deleteAccountTitle")}
                         </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                         <AlertDialogHeader>
-                            <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+                            <AlertDialogTitle>{t("account.deleteAccountDialogTitle")}</AlertDialogTitle>
                             <AlertDialogDescription>
-                                This action cannot be undone. Your profile, personal recipes, and active sessions will be permanently removed.
+                                {t("account.deleteAccountDialogDesc")}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                             <AlertDialogAction onClick={handleDeleteAccount} variant="destructive">
-                                Delete Account
+                                {t("account.deleteAccountTitle")}
                             </AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>

@@ -14,14 +14,16 @@ import {GoogleAuthButton} from "@/components/auth/google-auth-button.tsx";
 import AuthCard from "@/components/auth/auth-card.tsx";
 import InputField from "@/components/auth/input-field";
 import type {RegisterRequest} from "@/types/api/auth/RegisterRequest.ts";
+import {useTranslation} from "react-i18next";
 
 function RegisterPage() {
+    const {t} = useTranslation();
     const [searchParams] = useSearchParams();
     const inviteToken = searchParams.get("token");
     const navigate = useNavigate();
 
     const [isVerifying, setIsVerifying] = useState(!!inviteToken);
-    const [inviteError, setInviteError] = useState<string | null>(null);
+    const [inviteInvalid, setInviteInvalid] = useState(false);
     const [workspaceName, setWorkspaceName] = useState<string | null>(null);
 
     const {
@@ -42,7 +44,7 @@ function RegisterPage() {
 
                 setValue("email", data.email, { shouldValidate: true });
             } catch {
-                setInviteError("This invitation link is invalid or has expired.");
+                setInviteInvalid(true);
             } finally {
                 setIsVerifying(false);
             }
@@ -70,49 +72,49 @@ function RegisterPage() {
         } catch (error) {
             setError("root", {
                 type: "server",
-                message: getAuthErrorMessage(error, "Something went wrong. Try again.", {
-                    409: "This email is already registered.",
+                message: getAuthErrorMessage(error, t("errors.genericRetry"), {
+                    409: t("auth.emailAlreadyRegistered"),
                 }),
             });
         }
     };
 
     function handleInvalidInvitation(){
-        setInviteError(null);
+        setInviteInvalid(false);
         setIsVerifying(false);
         navigate(ROUTES.REGISTER, { replace: true });
     }
 
     if (isVerifying) {
         return (
-            <AuthCard title="Verifying Invitation…">
+            <AuthCard title={t("auth.verifyingInvitation")}>
                 <div className="flex justify-center p-4">
-                    <span className="text-muted-foreground">Please wait…</span>
+                    <span className="text-muted-foreground">{t("common.pleaseWait")}</span>
                 </div>
             </AuthCard>
         );
     }
 
-    if (inviteError) {
+    if (inviteInvalid) {
         return (
-            <AuthCard title="Invalid Invitation">
+            <AuthCard title={t("auth.invalidInvitationTitle")}>
                 <Alert variant="destructive">
                     <AlertCircleIcon/>
-                    <AlertTitle>{inviteError}</AlertTitle>
+                    <AlertTitle>{t("auth.invalidInvitationMessage")}</AlertTitle>
                 </Alert>
                 <div className="mt-4 text-center">
                     <Button onClick={handleInvalidInvitation} variant="outline">
-                        Continue with regular registration
+                        {t("auth.continueRegularRegistration")}
                     </Button>
                 </div>
             </AuthCard>
         );
     }
 
-    return (<AuthCard title="Create Account" description={inviteToken ? `You are accepting an invitation to join ${workspaceName}.` : null}
-                      footer={<p>Already have an account ? <Link to={ROUTES.LOGIN} className="text-foreground underline font-semibold">Sign in</Link></p>}
+    return (<AuthCard title={t("auth.createAccountTitle")} description={inviteToken ? t("auth.acceptingInvite", {workspaceName}) : null}
+                      footer={<p>{t("auth.haveAccountPrompt")}{" "}<Link to={ROUTES.LOGIN} className="text-foreground underline font-semibold">{t("auth.signInLink")}</Link></p>}
     >
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
             {errors.root && (<Alert variant="destructive">
                 <AlertCircleIcon/>
                 <AlertTitle>
@@ -121,16 +123,16 @@ function RegisterPage() {
             </Alert>)}
             <FieldSet>
                 <FieldGroup>
-                    <InputField label="Full Name" id="name" type="text" autoComplete="name" placeholder="John Doe"
+                    <InputField label={t("auth.fullNameLabel")} id="name" type="text" autoComplete="name" placeholder={t("auth.fullNamePlaceholder")}
                                 registration={register("name")} error={errors.name} disabled={isSubmitting}/>
-                    <InputField label="Email" id="email" type="email" autoComplete="email" spellCheck={false} placeholder="m@example.com"
+                    <InputField label={t("auth.emailLabel")} id="email" type="email" autoComplete="email" spellCheck={false} placeholder={t("auth.emailPlaceholder")}
                                 registration={register("email")} error={errors.email} disabled={isSubmitting || !!inviteToken}/>
-                    <InputField label="Password" id="password" type="password" autoComplete="new-password" placeholder="••••••••"
+                    <InputField label={t("auth.passwordLabel")} id="password" type="password" autoComplete="new-password" placeholder="••••••••"
                                 registration={register("password")} error={errors.password} disabled={isSubmitting} maxLength={72}/>
-                    <InputField label="Confirm Password" id="confirmPassword" type="password" autoComplete="new-password" placeholder="••••••••"
+                    <InputField label={t("auth.confirmPasswordLabel")} id="confirmPassword" type="password" autoComplete="new-password" placeholder="••••••••"
                                 registration={register("confirmPassword")} error={errors.confirmPassword} disabled={isSubmitting} maxLength={72}/>
                     <Button type="submit" disabled={isSubmitting} className="primary-btn-text w-full mt-2 cursor-pointer">
-                        {isSubmitting ? "Creating account…" : "Sign Up"}
+                        {isSubmitting ? t("auth.creatingAccount") : t("auth.signUpButton")}
                     </Button>
                 </FieldGroup>
             </FieldSet>
@@ -142,7 +144,7 @@ function RegisterPage() {
                 </div>
                 <div className="relative flex justify-center text-xs font-medium">
                             <span className="bg-card px-2 text-muted-foreground">
-                                Or continue with
+                                {t("auth.orContinueWith")}
                             </span>
                 </div>
             </div>

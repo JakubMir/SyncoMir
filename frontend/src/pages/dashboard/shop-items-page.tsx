@@ -22,9 +22,11 @@ import WorkspaceErrorState from "@/components/workspace/workspace-error-state.ts
 import {getPageTitle} from "@/config/routes.ts";
 import {PageHeader} from "@/components/layout/page-header.tsx";
 import {toast} from "sonner";
+import {useTranslation} from "react-i18next";
 
 
 export default function ShopItemsPage() {
+    const {t} = useTranslation();
     const {workspaceId} = useParams<{ workspaceId: string }>();
     const safeWorkspaceId = workspaceId ?? "";
     const isValidId = isValidUuid(safeWorkspaceId);
@@ -74,7 +76,7 @@ export default function ShopItemsPage() {
                 collapseForm();
             }
         } catch {
-            toast.error("Failed to add item");
+            toast.error(t("shopping.failedAdd"));
         }
     };
 
@@ -122,16 +124,14 @@ export default function ShopItemsPage() {
             className="text-xs gap-1.5 h-8 border-border/60 text-muted-foreground hover:text-foreground cursor-pointer"
         >
             <CheckCheck className="size-4 text-primary" />
-            Mark all as bought
+            {t("shopping.markAllBought")}
         </Button>
     ) : undefined;
 
     return (<div className="max-w-3xl mx-auto space-y-4 w-full">
         <PageHeader
             title={getPageTitle()}
-            description={
-                <>{activeItems.length} to buy &middot; {boughtItems.length} bought</>
-            }
+            description={t("shopping.counts", {active: activeItems.length, bought: boughtItems.length})}
             action={headerAction}
         />
 
@@ -141,14 +141,14 @@ export default function ShopItemsPage() {
                 onClick={() => setIsCreating(true)}
                 className="w-full bg-transparent flex items-center justify-start gap-2 px-4 py-3.5 text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors"
             >
-                <Plus className="w-4 h-4"/> Add an item...
+                <Plus className="w-4 h-4"/> {t("shopping.addItemPrompt")}
             </Button>) : (<form onSubmit={handleSubmit(onSubmit)} className="p-4 flex flex-col gap-4 bg-muted/10">
                 <div className="space-y-3">
                     <InputField
                         id="title"
                         type="text"
                         label=""
-                        placeholder="Item name... (Press Enter to add)"
+                        placeholder={t("shopping.titlePlaceholder")}
                         registration={register("title")}
                         error={errors.title}
                         minLength={1}
@@ -159,7 +159,7 @@ export default function ShopItemsPage() {
                     <InputField
                         label=""
                         registration={register("description")}
-                        placeholder="Add note (optional)..."
+                        placeholder={t("shopping.notePlaceholder")}
                         error={errors.description}
                         maxLength={100}
                         className="bg-background"
@@ -169,12 +169,12 @@ export default function ShopItemsPage() {
                 <div className="grid grid-cols-2 sm:flex sm:flex-row sm:items-center sm:justify-end gap-2 pt-2 border-t border-border/50">
                     <Button type="button" variant="ghost" size="sm" onClick={collapseForm}
                             className="h-8 text-xs w-full sm:w-auto mobile-outline">
-                        Cancel
+                        {t("common.cancel")}
                     </Button>
                     <Button type="submit" disabled={isPending} size="sm"
                             className="h-8 px-4 text-xs primary-btn-text w-full sm:w-auto">
                         {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin mr-2"/>}
-                        Add item
+                        {t("shopping.addItemButton")}
                     </Button>
                 </div>
             </form>)}
@@ -204,7 +204,7 @@ export default function ShopItemsPage() {
                         className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                     <ChevronRight
                         className={cn("w-4 h-4 transition-transform duration-200", showCompleted && "rotate-90")}/>
-                    Purchased <span
+                    {t("shopping.purchased")} <span
                     className="bg-muted px-2 py-0.5 rounded-full text-xs tabular-nums">{boughtItems.length}</span>
                 </button>
                 {showCompleted && (<Button
@@ -214,7 +214,7 @@ export default function ShopItemsPage() {
                     disabled={deleteBulkMutation.isPending}
                     className="text-xs text-muted-foreground hover:text-destructive h-7"
                 >
-                    {deleteBulkMutation.isPending ? (<Loader2 className="w-3.5 h-3.5 animate-spin"/>) : ("Clear all")}
+                    {deleteBulkMutation.isPending ? (<Loader2 className="w-3.5 h-3.5 animate-spin"/>) : t("common.clearAll")}
                 </Button>)}
             </div>
             {showCompleted && (<div className="space-y-2 opacity-70">

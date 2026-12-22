@@ -11,8 +11,10 @@ import {AlertCircleIcon, CheckCircle2} from "lucide-react";
 import {Alert, AlertTitle} from "@/components/ui/alert.tsx";
 import {Button} from "@/components/ui/button.tsx";
 import InputField from "@/components/auth/input-field.tsx";
+import {useTranslation} from "react-i18next";
 
 function ForgotPasswordPage() {
+    const {t} = useTranslation();
     const [isSuccess, setIsSuccess] = useState(false);
 
     const {
@@ -30,7 +32,7 @@ function ForgotPasswordPage() {
         } catch (error) {
             setError("root", {
                 type: "server",
-                message: getAuthErrorMessage(error, "Failed to send email."),
+                message: getAuthErrorMessage(error, t("auth.failedToSendEmail")),
             });
         }
     };
@@ -38,25 +40,25 @@ function ForgotPasswordPage() {
 
     return (
       <AuthCard
-          title="Reset Password"
-            footer={<Link to={ROUTES.LOGIN} className="underline">Back to Login</Link>}
+          title={t("auth.resetPasswordTitle")}
+            footer={<Link to={ROUTES.LOGIN} className="underline">{t("auth.backToLogin")}</Link>}
       >
           {isSuccess ? (
               <div className="py-8 space-y-4">
                   <CheckCircle2 className="w-16 h-16 text-green-500 mx-auto" />
-                  <p className="text-muted-foreground">If an account exists, we've sent reset instructions to your inbox.</p>
+                  <p className="text-muted-foreground">{t("auth.resetInstructionsSent")}</p>
               </div>
           ) : (
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
                   {errors.root && (
                       <Alert variant="destructive">
                           <AlertCircleIcon aria-hidden="true" />
                           <AlertTitle>{errors.root.message}</AlertTitle>
                       </Alert>
                   )}
-                  <InputField label="Email" id="email" type="email" autoComplete="email" spellCheck={false} registration={register("email")} error={errors.email} placeholder="Enter your email" disabled={isSubmitting} />
+                  <InputField label={t("auth.emailLabel")} id="email" type="email" autoComplete="email" spellCheck={false} registration={register("email")} error={errors.email} placeholder={t("auth.enterEmailPlaceholder")} disabled={isSubmitting} />
                   <Button type="submit" className="primary-btn-text w-full mt-6 cursor-pointer" disabled={isSubmitting}>
-                      {isSubmitting ? "Sending…" : "Send Reset Link"}
+                      {isSubmitting ? t("auth.sending") : t("auth.sendResetLink")}
                   </Button>
               </form>
           )}

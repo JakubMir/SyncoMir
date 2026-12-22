@@ -16,11 +16,9 @@
       background: #ffffff;
       color: #0a0a0a;
     }
-    @media (prefers-color-scheme: dark) {
-      body { background: #0a0a0a; color: #fafafa; }
-      .card { background: #171717; border-color: rgba(255,255,255,0.1); }
-      p { color: #a1a1aa; }
-    }
+    html.dark body { background: #0a0a0a; color: #fafafa; }
+    html.dark .card { background: #171717; border-color: rgba(255,255,255,0.1); }
+    html.dark p { color: #a1a1aa; }
     .card {
       max-width: 24rem;
       width: 100%;
@@ -29,7 +27,7 @@
       border: 1px solid #e5e7eb;
       text-align: center;
     }
-    img { width: 48px; height: 48px; margin: 0 auto 1rem; display: block; }
+    img { width: 48px; height: 48px; margin: 0 auto 1rem; display: block; object-fit: contain; }
     h1 { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem; }
     p { font-size: 0.875rem; color: #52525b; line-height: 1.5; margin-bottom: 1.5rem; }
     button {
@@ -44,16 +42,44 @@
     }
     button:hover { background: #4338ca; }
   </style>
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem("syncomir-theme") || "system";
+        var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (theme === "dark" || (theme === "system" && prefersDark)) {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <main class="card">
-    <picture>
-      <source srcset="/logo-dark.png" media="(prefers-color-scheme: dark)" />
-      <img src="/logo-light.png" alt="SyncoMir" width="48" height="48" />
-    </picture>
-    <h1>You are offline</h1>
-    <p>SyncoMir needs an internet connection to sync your shared shopping lists, tasks, and meal plans.</p>
-    <button type="button" onclick="window.location.reload()">Try Again</button>
+    <img id="offline-logo" src="/logo-light.png" alt="SyncoMir" width="48" height="48" />
+    <h1 id="offline-title">You are offline</h1>
+    <p id="offline-desc">SyncoMir needs an internet connection to sync your shared shopping lists, tasks, and meal plans.</p>
+    <button id="offline-retry" type="button" onclick="window.location.reload()">Try Again</button>
   </main>
+  <script>
+    (function () {
+      try {
+        var isDark = document.documentElement.classList.contains("dark");
+        var logo = document.getElementById("offline-logo");
+        if (logo) logo.src = isDark ? "/logo-dark.png" : "/logo-light.png";
+
+        var storedLang = localStorage.getItem("syncomir-lang");
+        var lang = storedLang || (navigator.language || "en").toLowerCase();
+        if (lang.indexOf("cs") === 0 || lang.indexOf("sk") === 0) {
+          document.documentElement.lang = "cs";
+          document.title = "Offline — SyncoMir";
+          document.getElementById("offline-title").textContent = "Jste offline";
+          document.getElementById("offline-desc").textContent =
+            "SyncoMir potřebuje připojení k internetu pro synchronizaci sdílených nákupních seznamů, úkolů a jídelníčku.";
+          document.getElementById("offline-retry").textContent = "Zkusit znovu";
+        }
+      } catch (e) {}
+    })();
+  </script>
 </body>
 </html>

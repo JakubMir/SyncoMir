@@ -3,10 +3,10 @@ import { recipeService } from "@/services/recipeService";
 import type { RecipeRequest } from "@/types";
 import { shopItemKeys } from "@/hooks/use-shop-items";
 import {mealKeys} from "@/hooks/use-meals.ts";
+import { isValidUuid } from "@/lib/utils";
 
 export const recipeKeys = {
     all: ["recipes"] as const,
-    list: () => [...recipeKeys.all, 'list'] as const,
     detail: (id: string) => [...recipeKeys.all, id] as const,
 };
 
@@ -21,7 +21,7 @@ export function useRecipe(recipeId: string | null | undefined) {
     return useQuery({
         queryKey: recipeKeys.detail(recipeId!),
         queryFn: () => recipeService.getRecipeById(recipeId!),
-        enabled: !!recipeId,
+        enabled: isValidUuid(recipeId),
     });
 }
 

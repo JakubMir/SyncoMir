@@ -21,8 +21,10 @@ import {
     AlertDialogTitle
 } from "@/components/ui/alert-dialog.tsx";
 import {PageHeader} from "@/components/layout/page-header.tsx";
+import {useTranslation} from "react-i18next";
 
 function RecipesPage() {
+    const {t} = useTranslation();
     const navigate = useNavigate();
     const {data: recipes = [], isLoading, isError} = useRecipes();
     const {data: workspaces = []} = useWorkspaces();
@@ -45,9 +47,9 @@ function RecipesPage() {
         try {
             await deleteMutation.mutateAsync(recipeToDelete.id);
             setRecipeToDelete(null);
-            toast.success("Recipe deleted");
+            toast.success(t("recipes.deletedToast"));
         } catch {
-            toast.error("Failed to delete recipe");
+            toast.error(t("recipes.failedDelete"));
         }
     };
 
@@ -56,9 +58,13 @@ function RecipesPage() {
         try {
             await importMutation.mutateAsync(recipeId);
             const targetWsName = workspaces.find(w => w.id === activeWorkspaceId)?.name;
-            toast.success(targetWsName ? `Ingredients added to ${targetWsName}` : "Ingredients added to shopping list");
+            toast.success(
+                targetWsName
+                    ? t("recipes.ingredientsAddedTo", {workspace: targetWsName})
+                    : t("recipes.ingredientsAdded")
+            );
         } catch {
-            toast.error("Failed to import ingredients");
+            toast.error(t("recipes.failedImport"));
         }
     };
 
@@ -95,7 +101,7 @@ function RecipesPage() {
     if (isError) {
         return (
             <div className="max-w-5xl mx-auto py-12 text-center space-y-2">
-                <p className="text-sm text-destructive font-medium">Failed to load recipes. Please try again later.</p>
+                <p className="text-sm text-destructive font-medium">{t("recipes.failedLoad")}</p>
             </div>
         );
     }
@@ -104,13 +110,11 @@ function RecipesPage() {
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <PageHeader
                 title={getPageTitle()}
-                description={
-                    <>Manage your personal recipes and ingredients.</>
-                }
+                description={t("recipes.manageDesc")}
             />
             <Button asChild className="primary-btn-text">
                 <Link to={ROUTES.RECIPES_NEW}>
-                    <Plus className="w-4 h-4 mr-1.5" aria-hidden="true"/> Create Recipe
+                    <Plus className="w-4 h-4 mr-1.5" aria-hidden="true"/> {t("recipes.createRecipe")}
                 </Link>
             </Button>
         </header>
@@ -120,8 +124,8 @@ function RecipesPage() {
                 <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
                 <Input
                     type="search"
-                    aria-label="Search recipes or ingredients"
-                    placeholder="Search recipes or ingredients…"
+                    aria-label={t("recipes.searchAria")}
+                    placeholder={t("recipes.searchPlaceholder")}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-9 bg-card border-border/60"
@@ -129,14 +133,14 @@ function RecipesPage() {
             </div>
             {workspaces.length > 1 && (
                 <select
-                    aria-label="Target workspace for shopping list import"
+                    aria-label={t("recipes.targetWorkspaceAria")}
                     value={activeWorkspaceId}
                     onChange={(e) => setSelectedWorkspaceId(e.target.value)}
                     className="h-9 rounded-md border border-border/60 bg-card text-foreground px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     {workspaces.map((ws) => (
                         <option key={ws.id} value={ws.id}>
-                            Import to: {ws.name}
+                            {t("recipes.importTo", {name: ws.name})}
                         </option>
                     ))}
                 </select>
@@ -145,8 +149,7 @@ function RecipesPage() {
 
         {filteredRecipes.length === 0 ? (<div className="text-center py-12 border border-dashed rounded-xl">
             <ChefHat className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50"/>
-            <p className="text-sm text-muted-foreground">No recipes found. Start by creating your first
-                recipe!</p>
+            <p className="text-sm text-muted-foreground">{t("recipes.emptyState")}</p>
         </div>) : (<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredRecipes.map((recipe) => {
                 const {visible, remainingCount} = getVisibleIngredients(recipe.ingredients, 25);
@@ -163,20 +166,20 @@ function RecipesPage() {
                             <DropdownMenu>
                                 <DropdownMenuTrigger
                                     className="flex items-center justify-center shrink-0 size-7 cursor-pointer text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors rounded-lg"
-                                    aria-label="Recipe options">
+                                    aria-label={t("recipes.optionsAria")}>
                                     <EllipsisVertical className="size-4"/>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-40">
                                     <DropdownMenuItem onClick={() => navigate(buildRoute.recipeEdit(recipe.id))}
                                                       className="cursor-pointer gap-2">
-                                        <Edit2 className="w-4 h-4"/> Edit
+                                        <Edit2 className="w-4 h-4"/> {t("common.edit")}
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator/>
                                     <DropdownMenuItem
                                         onClick={() => setRecipeToDelete(recipe)}
                                         className="cursor-pointer gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
                                     >
-                                        <Trash2 className="w-4 h-4"/> Delete
+                                        <Trash2 className="w-4 h-4"/> {t("common.delete")}
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -199,7 +202,7 @@ function RecipesPage() {
                                 variant="outline"
                                 className="text-xs font-normal shrink-0 text-muted-foreground border-border/60"
                             >
-                                +{remainingCount} {remainingCount === 1 ? "other" : "others"}
+                                {t("recipes.moreIngredients", {count: remainingCount})}
                             </Badge>)}
                         </div>
                         {activeWorkspaceId && recipe.ingredients.length > 0 && (<Button
@@ -210,7 +213,7 @@ function RecipesPage() {
                             className="w-full text-xs gap-1.5 border-border/60"
                         >
                             <ShoppingCart className="w-3.5 h-3.5"/>
-                            Import to Shopping List
+                            {t("recipes.importToShoppingList")}
                         </Button>)}
                     </CardContent>
                 </Card>);
@@ -218,20 +221,20 @@ function RecipesPage() {
             <AlertDialog open={!!recipeToDelete} onOpenChange={(open) => !open && setRecipeToDelete(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="truncate max-w-full">Delete recipe {recipeToDelete?.name} ?</AlertDialogTitle>
+                        <AlertDialogTitle className="truncate max-w-full">{t("recipes.deleteDialogTitle", {name: recipeToDelete?.name})}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete the recipe and all its ingredients from your cookbook.
+                            {t("recipes.deleteDialogDesc")}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel disabled={deleteMutation.isPending}>{t("common.cancel")}</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={handleConfirmDelete}
                             disabled={deleteMutation.isPending}
                             variant="destructive"
                         >
                             {deleteMutation.isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-                            Delete Recipe
+                            {t("recipes.deleteRecipeButton")}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

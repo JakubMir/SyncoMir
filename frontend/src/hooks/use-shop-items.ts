@@ -4,6 +4,7 @@ import type {ShopItem, ShopItemRequest} from "@/types";
 import {isValidUuid, withUndo} from "@/lib/utils.ts";
 import {WORKSPACES_QUERY_KEY} from "@/hooks/use-workspaces.ts";
 import {toast} from "sonner";
+import i18n from "@/i18n";
 
 export const shopItemKeys = {
     list: (workspaceId: string) => ['workspace', workspaceId, 'shop-items'] as const,
@@ -111,7 +112,7 @@ export function useCompleteAllShopItems(workspaceId: string) {
 export function useDeleteShopItem(workspaceId: string) {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: withUndo<string>((itemId) => shopItemService.deleteItem(workspaceId, itemId), "Item deleted"),
+        mutationFn: withUndo<string>((itemId) => shopItemService.deleteItem(workspaceId, itemId), () => i18n.t("shopping.deletedToast")),
         onMutate: async (itemId: string) => {
             await queryClient.cancelQueries({queryKey: shopItemKeys.list(workspaceId)});
             const previousItems = queryClient.getQueryData<ShopItem[]>(shopItemKeys.list(workspaceId));
@@ -126,7 +127,7 @@ export function useDeleteShopItem(workspaceId: string) {
                 queryClient.setQueryData(shopItemKeys.list(workspaceId), context.previousItems);
             }
             if (err.message !== "UNDO_ACTION") {
-                toast.error("Failed to delete item");
+                toast.error(i18n.t("shopping.failedDelete"));
             }
         },
         onSettled: () => {
@@ -138,7 +139,7 @@ export function useDeleteShopItem(workspaceId: string) {
 export function useDeleteBulkShopItem(workspaceId: string) {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: withUndo<string[]>((itemIds) => shopItemService.deleteItemsBulk(workspaceId, itemIds), "Purchased items cleared"),
+        mutationFn: withUndo<string[]>((itemIds) => shopItemService.deleteItemsBulk(workspaceId, itemIds), () => i18n.t("shopping.clearedToast")),
         onMutate: async (itemIds: string[]) => {
             await queryClient.cancelQueries({queryKey: shopItemKeys.list(workspaceId)});
             const previousItems = queryClient.getQueryData<ShopItem[]>(shopItemKeys.list(workspaceId));
@@ -154,7 +155,7 @@ export function useDeleteBulkShopItem(workspaceId: string) {
                 queryClient.setQueryData(shopItemKeys.list(workspaceId), context.previousItems);
             }
             if (err.message !== "UNDO_ACTION") {
-                toast.error("Failed to clear items");
+                toast.error(i18n.t("shopping.failedClear"));
             }
         },
         onSettled: () => {

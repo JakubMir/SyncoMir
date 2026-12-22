@@ -5,6 +5,7 @@ import {Avatar, AvatarFallback} from "@/components/ui/avatar";
 import {Button} from "@/components/ui/button";
 import {getInitials} from "@/lib/utils";
 import {useWorkspaceMembers} from "@/hooks/use-workspaces.ts";
+import {useTranslation} from "react-i18next";
 
 interface AssigneePickerProps {
     workspaceId: string;
@@ -14,6 +15,7 @@ interface AssigneePickerProps {
 }
 
 function AssigneePicker({workspaceId, value, disabled = false, onChange}: AssigneePickerProps) {
+    const {t} = useTranslation();
     const {data: members = [], isLoading} = useWorkspaceMembers(workspaceId);
     const selectedMember = members.find(m => m.id === value);
 
@@ -33,19 +35,18 @@ function AssigneePicker({workspaceId, value, disabled = false, onChange}: Assign
                                 </AvatarFallback>
                             </Avatar>
                             {selectedMember.name.split(" ")[0]}
-                        </>) : (<><UserPlus className="w-3.5 h-3.5"/> Assign</>)}
+                        </>) : (<><UserPlus className="w-3.5 h-3.5"/> {t("tasks.assign")}</>)}
                 </Button>
             </PopoverTrigger>
             <PopoverContent className="w-55 p-0" align="start">
                 <Command>
-                    <CommandInput className="text-sm" placeholder="Search member..." />
+                    <CommandInput className="text-sm" placeholder={t("tasks.searchMember")} />
                     <CommandList>
                         {isLoading && (<div className="flex justify-center items-center p-4">
                                 <Loader2 className="w-4 h-4 animate-spin text-muted-foreground"/>
                             </div>)}
                         {!isLoading &&
-                            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">No member
-                                found.</CommandEmpty>}
+                            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">{t("tasks.noMemberFound")}</CommandEmpty>}
                         <CommandGroup>
                             {members.map((member) => (<CommandItem
                                     key={member.id}

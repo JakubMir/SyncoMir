@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { refreshAccessToken } from '@/api/api';
 import { useAuthStore } from '@/store/authStore';
 import Navbar from "@/components/layout/navbar.tsx";
 import LandingPage from "@/pages/landing-page.tsx";
 import LoginPage from "@/pages/login-page.tsx";
-import { ROUTES } from "@/config/routes.ts";
+import { getDocumentTitle, ROUTES } from "@/config/routes.ts";
 import RegisterPage from "@/pages/register-page.tsx";
 import { ProtectedRoute } from "@/components/auth/protected-route.tsx";
 import { PublicRoute } from "@/components/auth/public-route.tsx";
@@ -21,7 +22,6 @@ import { useTheme } from "@/components/theme-context";
 // Code-split heavier dashboard and secondary routes (bundle-dynamic-imports)
 const ForgotPasswordPage = lazy(() => import("@/pages/forgot-password-page.tsx"));
 const ResetPasswordPage = lazy(() => import("@/pages/reset-password-page.tsx"));
-const ComingSoonPage = lazy(() => import("@/pages/coming-soon-page.tsx"));
 const OverviewPage = lazy(() => import("@/pages/dashboard/overview-page.tsx"));
 const WorkspaceOverviewPage = lazy(() => import("@/pages/dashboard/workspace-overview-page"));
 const WorkspaceSettingsPage = lazy(() => import("@/pages/dashboard/workspace-settings-page.tsx"));
@@ -51,6 +51,18 @@ const ProtectedDashboardLayout = () => (
     </DashboardLayout>
 );
 
+// Keeps browser tab title in sync with both route navigation and runtime language switches
+const DocumentTitleSync = () => {
+    const { pathname } = useLocation();
+    const { i18n } = useTranslation();
+
+    useEffect(() => {
+        document.title = getDocumentTitle(pathname);
+    }, [pathname, i18n.language]);
+
+    return null;
+};
+
 function App() {
     const { theme } = useTheme();
 
@@ -63,12 +75,12 @@ function App() {
 
     return (<ErrorBoundary><QueryClientProvider client={queryClient}>
             <BrowserRouter>
+                <DocumentTitleSync />
                 <div className="flex flex-col min-h-screen bg-background text-foreground antialiased">
                     <div className="flex-1 flex flex-col">
                         <Suspense fallback={<RouteFallback />}>
                             <Routes>
                                 <Route path='*' element={<Navigate to={ROUTES.HOME} replace/>}/>
-                                <Route path={ROUTES.COMING_SOON} element={<ComingSoonPage/>}/>
 
                                 {/*PUBLIC ROUTES*/}
                                 <Route element={<PublicRoute/>}>

@@ -13,8 +13,10 @@ import {isValidUuid} from "@/lib/utils.ts";
 import WorkspaceErrorState from "@/components/workspace/workspace-error-state.tsx";
 import {PageHeader} from "@/components/layout/page-header.tsx";
 import {getPageTitle} from "@/config/routes.ts";
+import {useTranslation} from "react-i18next";
 
 function WorkspaceSettingsPage() {
+    const { t } = useTranslation();
     const { workspaceId } = useParams<{ workspaceId: string }>();
     const safeWorkspaceId = workspaceId ?? "";
     const isValidId = isValidUuid(safeWorkspaceId);
@@ -40,15 +42,13 @@ function WorkspaceSettingsPage() {
         <div className="max-w-3xl mx-auto space-y-4 w-full">
             <PageHeader
                 title={getPageTitle()}
-                description={
-                    <>Manage your workspace settings and members</>
-                }
+                description={t("workspace.settingsDesc")}
             />
 
             <Tabs defaultValue="general" className="w-full">
                 <TabsList variant='line' className="grid w-full grid-cols-2 lg:max-w-100">
-                    <TabsTrigger value="general">General</TabsTrigger>
-                    <TabsTrigger value="members">Members</TabsTrigger>
+                    <TabsTrigger value="general">{t("workspace.tabGeneral")}</TabsTrigger>
+                    <TabsTrigger value="members">{t("workspace.tabMembers")}</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="general" className="space-y-4 mt-4">

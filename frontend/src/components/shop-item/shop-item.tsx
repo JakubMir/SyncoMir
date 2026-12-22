@@ -5,6 +5,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Edit2, EllipsisVertical, GripVertical, Loader2, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +20,7 @@ import { useDeleteShopItem, useUpdateShopItem } from "@/hooks/use-shop-items";
 import { cn } from "@/lib/utils";
 import { shopItemSchema, type ShopItemValues } from "@/lib/validations/shop-item-schema";
 import type { ShopItem as ShopItemType } from "@/types";
+import { useTranslation } from "react-i18next";
 
 interface ShopItemInlineEditFormProps {
     item: ShopItemType;
@@ -28,6 +30,7 @@ interface ShopItemInlineEditFormProps {
 
 // Mounted only while editing so read-only rows do not allocate react-hook-form state
 function ShopItemInlineEditForm({ item, workspaceId, onClose }: ShopItemInlineEditFormProps) {
+    const { t } = useTranslation();
     const updateMutation = useUpdateShopItem(workspaceId);
     const {
         register,
@@ -55,6 +58,7 @@ function ShopItemInlineEditForm({ item, workspaceId, onClose }: ShopItemInlineEd
             onClose();
         } catch (error) {
             console.error("Failed to save shop item:", error);
+            toast.error(t("shopping.failedUpdate"));
         }
     };
 
@@ -71,7 +75,7 @@ function ShopItemInlineEditForm({ item, workspaceId, onClose }: ShopItemInlineEd
                         type="text"
                         label=""
                         registration={register("title")}
-                        placeholder="Item title..."
+                        placeholder={t("shopping.itemTitlePlaceholder")}
                         error={errors.title}
                         minLength={1}
                         maxLength={50}
@@ -80,7 +84,7 @@ function ShopItemInlineEditForm({ item, workspaceId, onClose }: ShopItemInlineEd
                     <InputField
                         label=""
                         registration={register("description")}
-                        placeholder="Add description..."
+                        placeholder={t("shopping.descriptionPlaceholder")}
                         error={errors.description}
                         maxLength={100}
                     />
@@ -94,7 +98,7 @@ function ShopItemInlineEditForm({ item, workspaceId, onClose }: ShopItemInlineEd
                         onClick={handleCancel}
                         className="h-8 text-xs mobile-outline"
                     >
-                        Cancel
+                        {t("common.cancel")}
                     </Button>
                     <Button
                         type="submit"
@@ -102,7 +106,7 @@ function ShopItemInlineEditForm({ item, workspaceId, onClose }: ShopItemInlineEd
                         size="sm"
                         className="h-8 text-xs primary-btn-text"
                     >
-                        {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : "Save"}
+                        {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : t("common.save")}
                     </Button>
                 </div>
             </form>
@@ -133,6 +137,7 @@ function ShopItemRow({
     titleClassName,
     descriptionClassName,
 }: ShopItemRowProps) {
+    const { t } = useTranslation();
     const updateMutation = useUpdateShopItem(workspaceId);
     const deleteMutation = useDeleteShopItem(workspaceId);
 
@@ -151,7 +156,7 @@ function ShopItemRow({
 
                 <Checkbox
                     checked={item.isBought}
-                    aria-label={`Mark ${item.title} as bought`}
+                    aria-label={t("shopping.markBoughtAria", { title: item.title })}
                     onCheckedChange={(checked) =>
                         updateMutation.mutate({
                             itemId: item.id,
@@ -193,14 +198,14 @@ function ShopItemRow({
                 {!item.isBought && (
                     <DropdownMenu>
                         <DropdownMenuTrigger
-                            aria-label={`Item options for ${item.title}`}
+                            aria-label={t("shopping.optionsAria", { title: item.title })}
                             className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg text-muted-foreground hover:text-foreground"
                         >
                             <EllipsisVertical className="size-4" aria-hidden="true" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-40">
                             <DropdownMenuItem onClick={onEditClick} className="cursor-pointer gap-2">
-                                <Edit2 className="size-4" /> Edit
+                                <Edit2 className="size-4" /> {t("common.edit")}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
@@ -208,7 +213,7 @@ function ShopItemRow({
                                 disabled={deleteMutation.isPending}
                                 className="cursor-pointer gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
                             >
-                                <Trash2 className="size-4" /> Delete
+                                <Trash2 className="size-4" /> {t("common.delete")}
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -246,6 +251,7 @@ export function ShopItem({ item, workspaceId }: ShopItemProps) {
 
 /** Sortable shopping list item with dnd-kit drag handle and inline editing. */
 export function SortableShopItem({ item, workspaceId }: ShopItemProps) {
+    const { t } = useTranslation();
     const [isEditing, setIsEditing] = useState(false);
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
         id: item.id,
@@ -281,7 +287,7 @@ export function SortableShopItem({ item, workspaceId }: ShopItemProps) {
                     {...attributes}
                     {...listeners}
                     type="button"
-                    aria-label={`Reorder ${item.title}`}
+                    aria-label={t("shopping.reorderAria", { title: item.title })}
                     className="flex items-center justify-center -ml-1 h-6 w-5 rounded text-muted-foreground/60 hover:text-foreground cursor-grab active:cursor-grabbing touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     <GripVertical size={16} aria-hidden="true" />

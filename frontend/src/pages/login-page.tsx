@@ -2,7 +2,7 @@ import {Button} from "@/components/ui/button.tsx";
 import {Field, FieldGroup, FieldLabel, FieldSet} from "@/components/ui/field.tsx";
 import {Checkbox} from "@/components/ui/checkbox.tsx";
 import {Link, useLocation, useNavigate} from "react-router-dom";
-import {useForm} from "react-hook-form";
+import {useForm, useWatch} from "react-hook-form";
 import {loginSchema, type LoginValues} from "@/lib/validations/auth/login-schema.ts";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {authService} from "@/services/authService.ts";
@@ -13,21 +13,23 @@ import {ROUTES} from "@/config/routes.ts";
 import {GoogleAuthButton} from "@/components/auth/google-auth-button.tsx";
 import AuthCard from "@/components/auth/auth-card.tsx";
 import InputField from "@/components/auth/input-field.tsx";
+import {useTranslation} from "react-i18next";
 
 function LoginPage() {
+    const {t} = useTranslation();
     const navigate = useNavigate();
     const location = useLocation();
     const redirectTo = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || ROUTES.DASHBOARD;
 
     const {
-        register, handleSubmit, setValue, watch, setError, formState: {errors, isSubmitting}
+        register, control, handleSubmit, setValue, setError, formState: {errors, isSubmitting}
     } = useForm<LoginValues>({
         resolver: zodResolver(loginSchema), defaultValues: {
             email: "", password: "", remember: false
         }, mode: "onChange"
     });
 
-    const rememberValue = watch("remember");
+    const rememberValue = useWatch({control, name: "remember"});
 
     const onSubmit = async (data: LoginValues) => {
         try {
@@ -37,26 +39,26 @@ function LoginPage() {
             console.error(error);
             setError("root", {
                 type: "server",
-                message: getAuthErrorMessage(error, "Something went wrong. Try again.", {
-                    401: "Invalid email or password.",
+                message: getAuthErrorMessage(error, t("errors.genericRetry"), {
+                    401: t("auth.invalidCredentials"),
                 }),
             });
         }
     };
 
     return (<AuthCard
-        title="Sign In"
-        footer={<p>Don't have an account ? <Link to={ROUTES.REGISTER}
-                                                 className="text-foreground underline font-semibold">Sign up</Link></p>}
+        title={t("auth.signInTitle")}
+        footer={<p>{t("auth.noAccountPrompt")}{" "}<Link to={ROUTES.REGISTER}
+                                                 className="text-foreground underline font-semibold">{t("auth.signUpLink")}</Link></p>}
     >
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
             {errors.root && (
                 <Alert variant="destructive"><AlertCircleIcon/><AlertTitle>{errors.root.message}</AlertTitle></Alert>)}
             <FieldSet>
                 <FieldGroup>
-                    <InputField label="Email" id="email" type="email" autoComplete="email" spellCheck={false} placeholder="m@example.com"
+                    <InputField label={t("auth.emailLabel")} id="email" type="email" autoComplete="email" spellCheck={false} placeholder={t("auth.emailPlaceholder")}
                                 registration={register("email")} error={errors.email} disabled={isSubmitting}/>
-                    <InputField label="Password" id="password" type="password" autoComplete="current-password" placeholder="••••••••"
+                    <InputField label={t("auth.passwordLabel")} id="password" type="password" autoComplete="current-password" placeholder="••••••••"
                                 registration={register("password")} error={errors.password} disabled={isSubmitting} maxLength={72}/>
                     <div className="flex items-center justify-between">
                         <Field orientation="horizontal">
@@ -66,14 +68,14 @@ function LoginPage() {
                                 disabled={isSubmitting}
                                 onCheckedChange={(checked) => setValue("remember", checked === true)}
                             />
-                            <FieldLabel htmlFor="remember">Remember me</FieldLabel>
+                            <FieldLabel htmlFor="remember">{t("auth.rememberMe")}</FieldLabel>
                         </Field>
                         <Button variant="link" asChild className="text-muted-foreground hover:text-foreground">
-                            <Link to={ROUTES.FORGOT_PASSWORD}>Forgot password ?</Link>
+                            <Link to={ROUTES.FORGOT_PASSWORD}>{t("auth.forgotPasswordLink")}</Link>
                         </Button>
                     </div>
                     <Button type="submit" disabled={isSubmitting}
-                            className="primary-btn-text cursor-pointer">{isSubmitting ? "Signing in…" : "Sign In"}</Button>
+                            className="primary-btn-text cursor-pointer">{isSubmitting ? t("auth.signingIn") : t("auth.signInTitle")}</Button>
                 </FieldGroup>
             </FieldSet>
         </form>
@@ -84,7 +86,7 @@ function LoginPage() {
                 </div>
                 <div className="relative flex justify-center text-xs font-medium">
                             <span className="bg-card px-2 text-muted-foreground">
-                                Or continue with
+                                {t("auth.orContinueWith")}
                             </span>
                 </div>
             </div>

@@ -6,6 +6,8 @@ import {cn} from "@/lib/utils";
 
 import type {MealPlan} from "@/types";
 import DraggableMealChip from "@/components/meal/draggable-meal-chip.tsx";
+import {useTranslation} from "react-i18next";
+import {getDateFnsLocale} from "@/i18n";
 
 interface DroppableDayRowProps {
     day: Date;
@@ -26,6 +28,10 @@ function DroppableDayRow({
                              onEditMeal,
                              onDeleteMeal
                          }: DroppableDayRowProps) {
+    const {t, i18n} = useTranslation();
+    const locale = getDateFnsLocale(i18n.language);
+    const isCzech = i18n.language.startsWith("cs");
+    const dayName = format(day, "EEEE", {locale});
     const dateStr = format(day, "yyyy-MM-dd");
 
     const isPastDay = isBefore(day, startOfToday());
@@ -43,11 +49,11 @@ function DroppableDayRow({
                 className={cn("p-3 md:p-4 flex md:flex-col items-center md:items-start gap-2 border-b md:border-b-0 md:border-r border-border/30", isCurrentDay ? "bg-primary/10" : "bg-muted/20")}>
                 <span
                     className={cn("text-sm md:text-xl font-bold tracking-tight", isCurrentDay ? "text-primary" : "text-foreground")}>
-                    {format(day, "d.")}
+                    {format(day, isCzech ? "d." : "d", {locale})}
                 </span>
                 <span
                     className={cn("text-xs font-semibold uppercase tracking-wider", isCurrentDay ? "text-primary" : "text-muted-foreground")}>
-                    {format(day, "EEEE")}
+                    {dayName}
                 </span>
             </div>
 
@@ -60,12 +66,12 @@ function DroppableDayRow({
                         variant="ghost"
                         size="sm"
                         onClick={onAddClick}
-                        aria-label={`Add meal for ${format(day, "EEEE")}`}
+                        aria-label={t("meals.addMealForDayAria", {day: dayName})}
                         aria-haspopup="dialog"
                         className="h-8 rounded-full text-muted-foreground opacity-70 group-hover:opacity-100 hover:text-foreground hover:bg-muted"
                     >
                         <Plus className="w-4 h-4 mr-1.5"/>
-                        <span className="text-xs font-medium">Add</span>
+                        <span className="text-xs font-medium">{t("common.add")}</span>
                     </Button>)}
             </div>
         </li>);

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useRecipe, useImportRecipeToShopList, useCloneRecipe } from "@/hooks/use-recipes";
 import { useAuthStore } from "@/store/authStore";
+import { useTranslation } from "react-i18next";
 
 interface RecipePreviewDialogProps {
     recipeId: string | null;
@@ -15,8 +16,9 @@ interface RecipePreviewDialogProps {
 }
 
 function RecipePreviewDialog({ recipeId, workspaceId, open, onOpenChange }: RecipePreviewDialogProps) {
+    const { t } = useTranslation();
     const currentUser = useAuthStore((state) => state.user);
-    const { data: recipe, isLoading } = useRecipe(open && recipeId ? recipeId : undefined);
+    const { data: recipe, isLoading, isError, refetch } = useRecipe(open && recipeId ? recipeId : undefined);
 
     const importMutation = useImportRecipeToShopList(workspaceId);
     const cloneMutation = useCloneRecipe(workspaceId);
@@ -35,10 +37,10 @@ function RecipePreviewDialog({ recipeId, workspaceId, open, onOpenChange }: Reci
         if (!recipeId) return;
         try {
             await importMutation.mutateAsync(recipeId);
-            toast.success("Ingredients imported to shopping list");
+            toast.success(t("recipes.ingredientsAdded"));
             onOpenChange(false);
         } catch {
-            toast.error("Failed to import ingredients");
+            toast.error(t("recipes.failedImport"));
         }
     };
 
@@ -46,9 +48,9 @@ function RecipePreviewDialog({ recipeId, workspaceId, open, onOpenChange }: Reci
         if (!recipeId) return;
         try {
             await cloneMutation.mutateAsync(recipeId);
-            toast.success("Recipe cloned to your cookbook");
+            toast.success(t("recipes.clonedToast"));
         } catch {
-            toast.error("Failed to clone recipe");
+            toast.error(t("recipes.failedClone"));
         }
     };
 
@@ -59,29 +61,39 @@ function RecipePreviewDialog({ recipeId, workspaceId, open, onOpenChange }: Reci
                     <div className="flex items-center gap-2 min-w-0">
                         <ChefHat className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
                         <DialogTitle className="truncate">
-                            {isLoading || !recipe ? "Recipe Preview" : recipe.name}
+                            {isLoading || !recipe ? t("recipes.previewTitle") : recipe.name}
                         </DialogTitle>
                     </div>
                     <DialogDescription>
-                        {isLoading || !recipe ? (
-                            "Loading recipe details..."
+                        {isError ? (
+                            t("recipes.failedLoadDetails")
+                        ) : isLoading || !recipe ? (
+                            t("recipes.loadingDetails")
                         ) : (
                             <>
-                                Author: <span className="font-medium text-foreground">{isAuthor ? "You" : recipe.author.name}</span>
+                                {t("recipes.authorLabel")}{" "}
+                                <span className="font-medium text-foreground">{isAuthor ? t("common.you") : recipe.author.name}</span>
                             </>
                         )}
                     </DialogDescription>
                 </DialogHeader>
 
-                {isLoading || !recipe ? (
+                {isError ? (
+                    <div className="flex flex-col items-center justify-center py-6 gap-3 text-center">
+                        <p className="text-sm text-destructive">{t("recipes.failedLoadDetails")}</p>
+                        <Button variant="outline" size="sm" onClick={() => void refetch()} className="cursor-pointer">
+                            {t("common.tryAgain")}
+                        </Button>
+                    </div>
+                ) : isLoading || !recipe ? (
                     <div className="flex justify-center items-center py-8">
-                        <Loader2 className="w-6 h-6 animate-spin text-primary" aria-label="Loading recipe..." />
+                        <Loader2 className="w-6 h-6 animate-spin text-primary" aria-label={t("recipes.loadingRecipeAria")} />
                     </div>
                 ) : (
                     <>
                         <div className="space-y-3 mt-2">
                             <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                Ingredients ({recipe.ingredients.length})
+                                {t("recipes.ingredientsCount", { count: recipe.ingredients.length })}
                             </h4>
                             <div className="flex flex-wrap gap-2 max-h-60 overflow-y-auto pr-1">
                                 {recipe.ingredients.map((ing) => (
@@ -103,11 +115,11 @@ function RecipePreviewDialog({ recipeId, workspaceId, open, onOpenChange }: Reci
                                 >
                                     {cloneMutation.isSuccess ? (
                                         <>
-                                            <Check className="w-3.5 h-3.5 text-green-500" /> Cloned to Cookbook
+                                            <Check className="w-3.5 h-3.5 text-green-500" /> {t("recipes.clonedToCookbook")}
                                         </>
                                     ) : (
                                         <>
-                                            <Copy className="w-3.5 h-3.5" /> Clone to My Cookbook
+                                            <Copy className="w-3.5 h-3.5" /> {t("recipes.cloneToCookbook")}
                                         </>
                                     )}
                                 </Button>
@@ -124,7 +136,7 @@ function RecipePreviewDialog({ recipeId, workspaceId, open, onOpenChange }: Reci
                                 ) : (
                                     <ShoppingCart className="w-3.5 h-3.5" />
                                 )}
-                                To Shopping List
+                                {t("meals.toShoppingList")}
                             </Button>
                         </div>
                     </>

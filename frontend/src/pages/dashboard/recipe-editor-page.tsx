@@ -14,8 +14,10 @@ import {ROUTES} from "@/config/routes";
 import {preventSubmitOnEnterKey} from "@/lib/utils";
 import IngredientItem from "@/components/recipe/ingredient-item";
 import {useSingleItemEdit} from "@/hooks/use-single-item-edit";
+import {useTranslation} from "react-i18next";
 
 function RecipeEditorPage() {
+    const {t} = useTranslation();
     const navigate = useNavigate();
     const {recipeId} = useParams<{ recipeId: string }>();
     const isEditMode = !!recipeId;
@@ -114,7 +116,7 @@ function RecipeEditorPage() {
             }
             navigate(ROUTES.RECIPES);
         } catch {
-            toast.error(isEditMode ? "Failed to update recipe" : "Failed to create recipe");
+            toast.error(isEditMode ? t("recipes.failedUpdate") : t("recipes.failedCreate"));
         }
     };
 
@@ -127,10 +129,10 @@ function RecipeEditorPage() {
     if (isEditMode && (isRecipeError || !existingRecipe)) {
         return (
             <div className="max-w-3xl mx-auto py-12 text-center space-y-4">
-                <h1 className="text-xl font-semibold">Recipe not found</h1>
-                <p className="text-sm text-muted-foreground">This recipe may have been deleted or you don't have access to it.</p>
+                <h1 className="text-xl font-semibold">{t("recipes.notFoundTitle")}</h1>
+                <p className="text-sm text-muted-foreground">{t("recipes.notFoundDesc")}</p>
                 <Button variant="outline" asChild>
-                    <Link to={ROUTES.RECIPES}>Back to Recipes</Link>
+                    <Link to={ROUTES.RECIPES}>{t("recipes.backToRecipes")}</Link>
                 </Button>
             </div>
         );
@@ -144,11 +146,11 @@ function RecipeEditorPage() {
                     className="text-muted-foreground hover:text-foreground gap-2 pl-0 cursor-pointer"
                 >
                     <Link to={ROUTES.RECIPES}>
-                        <ArrowLeft className="w-4 h-4" aria-hidden="true"/> Back to Recipes
+                        <ArrowLeft className="w-4 h-4" aria-hidden="true"/> {t("recipes.backToRecipes")}
                     </Link>
                 </Button>
                 <h1 className="text-2xl font-bold tracking-tight">
-                    {isEditMode ? "Edit Recipe" : "Create New Recipe"}
+                    {isEditMode ? t("recipes.editRecipeTitle") : t("recipes.createNewRecipeTitle")}
                 </h1>
             </div>
 
@@ -157,10 +159,10 @@ function RecipeEditorPage() {
                     <Card className="border-border/60 shadow-sm">
                         <CardContent className="space-y-6 pt-6">
                             <InputField
-                                label="Recipe Name"
+                                label={t("recipes.recipeNameLabel")}
                                 id="name"
                                 type="text"
-                                placeholder="e.g. Spaghetti Bolognese"
+                                placeholder={t("recipes.recipeNamePlaceholder")}
                                 registration={register("name")}
                                 error={errors.name}
                                 minLength={1}
@@ -172,7 +174,7 @@ function RecipeEditorPage() {
                             <div className="space-y-4 pt-2">
                                 <div className="flex items-center justify-between border-b border-border/50 pb-2">
                                     <div>
-                                        <h2 className="text-sm font-medium tabular-nums">Ingredients ({fields.length}/50)</h2>
+                                        <h2 className="text-sm font-medium tabular-nums">{t("recipes.ingredientsLimit", {count: fields.length})}</h2>
                                     </div>
                                     <Button
                                         type="button"
@@ -182,7 +184,7 @@ function RecipeEditorPage() {
                                         disabled={isSubmitting || fields.length >= 50}
                                         className="gap-1 text-xs cursor-pointer"
                                     >
-                                        Add Ingredient
+                                        {t("recipes.addIngredient")}
                                     </Button>
                                 </div>
 
@@ -213,12 +215,12 @@ function RecipeEditorPage() {
                                     disabled={isSubmitting}
                                     className="cursor-pointer mobile-outline"
                                 >
-                                    Cancel
+                                    {t("common.cancel")}
                                 </Button>
                                 <Button type="submit" className="primary-btn-text gap-2 cursor-pointer"
                                         disabled={isSubmitting}>
                                     {isSubmitting ? (<Loader2
-                                            className="w-4 h-4 animate-spin"/>) : isEditMode ? ("Save Changes") : ("Create Recipe")}
+                                            className="w-4 h-4 animate-spin"/>) : isEditMode ? t("common.saveChanges") : t("recipes.createRecipe")}
                                 </Button>
                             </div>
                         </CardContent>

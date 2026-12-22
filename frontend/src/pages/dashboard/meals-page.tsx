@@ -16,8 +16,13 @@ import WorkspaceErrorState from "@/components/workspace/workspace-error-state.ts
 import {isValidUuid} from "@/lib/utils.ts";
 import {getPageTitle} from "@/config/routes.ts";
 import {PageHeader} from "@/components/layout/page-header.tsx";
+import {useTranslation} from "react-i18next";
+import {getDateFnsLocale} from "@/i18n";
 
 export default function MealsPage() {
+    const {t, i18n} = useTranslation();
+    const locale = getDateFnsLocale(i18n.language);
+    const isCzech = i18n.language.startsWith("cs");
     const {workspaceId} = useParams<{ workspaceId: string }>();
     const safeWorkspaceId = workspaceId ?? "";
     const isValidId = isValidUuid(safeWorkspaceId);
@@ -131,19 +136,22 @@ export default function MealsPage() {
                 <PageHeader
                     title={getPageTitle()}
                     description={
-                        <>{format(weekStart, "MMM d")} – {format(addDays(weekStart, 6), "MMM d, yyyy")}</>
+                        <>
+                            {format(weekStart, isCzech ? "d. MMM" : "MMM d", {locale})} –{" "}
+                            {format(addDays(weekStart, 6), isCzech ? "d. MMM yyyy" : "MMM d, yyyy", {locale})}
+                        </>
                     }
                 />
 
-                <nav aria-label="Calendar navigation"
+                <nav aria-label={t("meals.calendarNavAria")}
                      className="flex justify-between gap-1 bg-card border rounded-lg p-1 shadow-sm w-full sm:w-fit">
-                    <Button variant="ghost" size="icon-sm" aria-label="Previous week" onClick={prevWeek} disabled={isPrevDisabled}>
+                    <Button variant="ghost" size="icon-sm" aria-label={t("meals.previousWeek")} onClick={prevWeek} disabled={isPrevDisabled}>
                         <ChevronLeft className="w-4 h-4" aria-hidden="true"/>
                     </Button>
                     <Button variant="ghost" size="sm" onClick={jumpToToday} className="text-xs font-medium px-4">
-                        Today
+                        {t("common.today")}
                     </Button>
-                    <Button variant="ghost" size="icon-sm" aria-label="Next week" onClick={nextWeek} disabled={isNextDisabled}>
+                    <Button variant="ghost" size="icon-sm" aria-label={t("meals.nextWeek")} onClick={nextWeek} disabled={isNextDisabled}>
                         <ChevronRight className="w-4 h-4" aria-hidden="true"/>
                     </Button>
                 </nav>

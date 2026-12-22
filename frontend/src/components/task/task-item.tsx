@@ -2,7 +2,11 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Edit2, EllipsisVertical, Loader2, Trash2 } from "lucide-react";
-import { differenceInDays, format, isPast, isToday, isTomorrow, parseISO, startOfToday } from "date-fns";
+import { toast } from "sonner";
+import { differenceInDays, format, isPast, isToday, isTomorrow, parseISO, startOfToday, type Locale } from "date-fns";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import { getDateFnsLocale } from "@/i18n";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -30,25 +34,26 @@ interface DueDateConfig {
     strip: string;
 }
 
-function getDueDateConfig(dateString?: string | null): DueDateConfig | null {
+function getDueDateConfig(dateString: string | null | undefined, t: TFunction, locale: Locale, isCzech: boolean): DueDateConfig | null {
     if (!dateString) return null;
     // Parse YYYY-MM-DD in local time so western timezones do not shift dates back by 1 day
     const date = parseISO(dateString);
     const days = differenceInDays(date, startOfToday());
+    const shortFormat = isCzech ? "d. M." : "MMM d";
 
     if (isPast(date) && !isToday(date)) {
-        return { text: format(date, "d. M."), cls: "text-destructive", strip: "bg-destructive" };
+        return { text: format(date, shortFormat, { locale }), cls: "text-destructive", strip: "bg-destructive" };
     }
     if (isToday(date)) {
-        return { text: "Today", cls: "text-destructive", strip: "bg-destructive" };
+        return { text: t("common.today"), cls: "text-destructive", strip: "bg-destructive" };
     }
     if (isTomorrow(date)) {
-        return { text: "Tomorrow", cls: "text-amber-500", strip: "bg-amber-500" };
+        return { text: t("common.tomorrow"), cls: "text-amber-500", strip: "bg-amber-500" };
     }
     if (days <= 3) {
-        return { text: format(date, "d. M."), cls: "text-amber-500", strip: "bg-amber-500" };
+        return { text: format(date, shortFormat, { locale }), cls: "text-amber-500", strip: "bg-amber-500" };
     }
-    return { text: format(date, "d. M."), cls: "text-muted-foreground", strip: "" };
+    return { text: format(date, shortFormat, { locale }), cls: "text-muted-foreground", strip: "" };
 }
 
 interface TaskInlineEditFormProps {
@@ -59,6 +64,7 @@ interface TaskInlineEditFormProps {
 
 // Mounted only while editing so read-only rows do not allocate react-hook-form state
 function TaskInlineEditForm({ task, workspaceId, onClose }: TaskInlineEditFormProps) {
+    const { t } = useTranslation();
     const updateMutation = useUpdateTask(workspaceId);
     const {
         register,
@@ -93,6 +99,7 @@ function TaskInlineEditForm({ task, workspaceId, onClose }: TaskInlineEditFormPr
             onClose();
         } catch (error) {
             console.error("Failed to save task:", error);
+            toast.error(t("tasks.failedUpdate"));
         }
     };
 
@@ -109,7 +116,7 @@ function TaskInlineEditForm({ task, workspaceId, onClose }: TaskInlineEditFormPr
                         type="text"
                         label=""
                         registration={register("title")}
-                        placeholder="Task title..."
+                        placeholder={t("tasks.titlePlaceholder")}
                         error={errors.title}
                         minLength={1}
                         maxLength={50}
@@ -118,7 +125,7 @@ function TaskInlineEditForm({ task, workspaceId, onClose }: TaskInlineEditFormPr
                     <InputField
                         label=""
                         registration={register("description")}
-                        placeholder="Add description (optional)..."
+                        placeholder={t("tasks.descriptionPlaceholder")}
                         error={errors.description}
                         maxLength={100}
                     />
@@ -147,7 +154,7 @@ function TaskInlineEditForm({ task, workspaceId, onClose }: TaskInlineEditFormPr
                             disabled={isSubmitting}
                             className="h-8 text-xs mobile-outline"
                         >
-                            Cancel
+                            {t("common.cancel")}
                         </Button>
                         <Button
                             type="submit"
@@ -155,7 +162,7 @@ function TaskInlineEditForm({ task, workspaceId, onClose }: TaskInlineEditFormPr
                             size="sm"
                             className="h-8 text-xs primary-btn-text"
                         >
-                            {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : "Save"}
+                            {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : t("common.save")}
                         </Button>
                     </div>
                 </div>
@@ -171,24 +178,25 @@ interface TaskActionsMenuProps {
 }
 
 function TaskActionsMenu({ taskTitle, onEdit, onDelete }: TaskActionsMenuProps) {
+    const { t } = useTranslation();
     return (
         <DropdownMenu>
             <DropdownMenuTrigger
-                aria-label={`Task options for ${taskTitle}`}
+                aria-label={t("tasks.optionsAria", { title: taskTitle })}
                 className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg text-muted-foreground hover:text-foreground"
             >
                 <EllipsisVertical className="size-4" aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-40">
                 <DropdownMenuItem onClick={onEdit} className="cursor-pointer gap-2">
-                    <Edit2 className="size-4" /> Edit
+                    <Edit2 className="size-4" /> {t("common.edit")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                     onClick={onDelete}
                     className="cursor-pointer gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
                 >
-                    <Trash2 className="size-4" /> Delete
+                    <Trash2 className="size-4" /> {t("common.delete")}
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
@@ -223,6 +231,7 @@ interface TaskItemProps {
 
 /** Standard task list item with inline editing. */
 export function TaskItem({ task, workspaceId }: TaskItemProps) {
+    const { t, i18n } = useTranslation();
     const toggleMutation = useToggleTask(workspaceId);
     const deleteMutation = useDeleteTask(workspaceId);
     const [isEditing, setIsEditing] = useState(false);
@@ -232,7 +241,7 @@ export function TaskItem({ task, workspaceId }: TaskItemProps) {
         return <TaskInlineEditForm task={task} workspaceId={workspaceId} onClose={() => setIsEditing(false)} />;
     }
 
-    const dateConfig = getDueDateConfig(task.dueDate);
+    const dateConfig = getDueDateConfig(task.dueDate, t, getDateFnsLocale(i18n.language), i18n.language.startsWith("cs"));
 
     return (
         <div
@@ -248,7 +257,7 @@ export function TaskItem({ task, workspaceId }: TaskItemProps) {
             <div className="flex items-center shrink-0 self-start h-6">
                 <Checkbox
                     checked={task.completed}
-                    aria-label={`Mark ${task.title} as completed`}
+                    aria-label={t("tasks.markCompletedAria", { title: task.title })}
                     onCheckedChange={() => toggleMutation.mutate(task.id)}
                     disabled={toggleMutation.isPending}
                     className="size-4.5 rounded-[5px]"
@@ -302,12 +311,13 @@ interface CompactTaskItemProps {
 
 /** Compact overview card task item (delegates editing to an external dialog, zero form overhead). */
 export function CompactTaskItem({ task, workspaceId, onEdit }: CompactTaskItemProps) {
+    const { t, i18n } = useTranslation();
     const toggleMutation = useToggleTask(workspaceId);
     const deleteMutation = useDeleteTask(workspaceId);
 
     if (!task) return null;
 
-    const dateConfig = getDueDateConfig(task.dueDate);
+    const dateConfig = getDueDateConfig(task.dueDate, t, getDateFnsLocale(i18n.language), i18n.language.startsWith("cs"));
 
     return (
         <div
@@ -323,7 +333,7 @@ export function CompactTaskItem({ task, workspaceId, onEdit }: CompactTaskItemPr
             <div className="flex items-center shrink-0 self-start h-6">
                 <Checkbox
                     checked={task.completed}
-                    aria-label={`Mark ${task.title} as completed`}
+                    aria-label={t("tasks.markCompletedAria", { title: task.title })}
                     onCheckedChange={() => toggleMutation.mutate(task.id)}
                     disabled={toggleMutation.isPending}
                     className="size-4.5 rounded-[5px]"

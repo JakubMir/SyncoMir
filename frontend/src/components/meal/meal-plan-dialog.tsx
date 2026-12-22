@@ -1,9 +1,10 @@
 import {useState} from "react";
-import {useForm} from "react-hook-form";
+import {useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {ArrowLeft, CalendarDays, CalendarIcon, Loader2} from "lucide-react";
 import {addDays, eachDayOfInterval, format, startOfToday} from "date-fns";
 import type {DateRange} from "react-day-picker";
+import {toast} from "sonner";
 
 import {
     Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle
@@ -14,6 +15,8 @@ import {Label} from "@/components/ui/label";
 import {type MealPlanFormValues, mealPlanSchema} from "@/lib/validations/meal-plan-schema";
 import {preventSubmitOnEnterKey} from "@/lib/utils";
 import RecipeSelector from "@/components/meal/recipe-selector";
+import {useTranslation} from "react-i18next";
+import {getDateFnsLocale} from "@/i18n";
 
 interface MealPlanDialogProps {
     mode: "create" | "edit";
@@ -25,6 +28,9 @@ interface MealPlanDialogProps {
 }
 
 function MealPlanDialog({mode, open, onOpenChange, initialDate, initialValues, onSubmit}: MealPlanDialogProps) {
+    const {t, i18n} = useTranslation();
+    const locale = getDateFnsLocale(i18n.language);
+    const isCzech = i18n.language.startsWith("cs");
     const [step, setStep] = useState<"detail" | "batch">("detail");
 
     const defaultValues: MealPlanFormValues = mode === "edit" && initialValues ? initialValues : {
@@ -34,16 +40,17 @@ function MealPlanDialog({mode, open, onOpenChange, initialDate, initialValues, o
     };
 
     const {
-        handleSubmit, setValue, watch, trigger, formState: {errors, isSubmitting}
+        control, handleSubmit, setValue, trigger, formState: {errors, isSubmitting}
     } = useForm<MealPlanFormValues>({
         resolver: zodResolver(mealPlanSchema), defaultValues
     });
 
-    const selectedDates = watch("dates") || [];
+    const watchedDates = useWatch({control, name: "dates"});
+    const selectedDates = watchedDates ?? [];
     const singleDate = selectedDates[0] || undefined;
 
-    const watchRecipeId = watch("recipeId");
-    const watchCustomName = watch("customName");
+    const watchRecipeId = useWatch({control, name: "recipeId"});
+    const watchCustomName = useWatch({control, name: "customName"});
 
     const selectedRange: DateRange | undefined = selectedDates.length > 0 ? {
         from: selectedDates[0], to: selectedDates.length > 1 ? selectedDates[selectedDates.length - 1] : undefined
@@ -52,6 +59,7 @@ function MealPlanDialog({mode, open, onOpenChange, initialDate, initialValues, o
     const commonProps = {
         fixedWeeks: true,
         weekStartsOn: 1 as const,
+        locale,
         startMonth: startOfToday(),
         endMonth: addDays(startOfToday(), 90),
         disabled: mode === "create" ? { before: startOfToday() } : undefined,
@@ -71,6 +79,7 @@ function MealPlanDialog({mode, open, onOpenChange, initialDate, initialValues, o
             onOpenChange(false);
         } catch (error) {
             console.error("Failed to save meal plan", error);
+            toast.error(t("meals.failedSave"));
         }
     };
 
@@ -103,7 +112,9 @@ function MealPlanDialog({mode, open, onOpenChange, initialDate, initialValues, o
         onOpenChange(nextOpen);
     };
 
-    const selectedDayDisplay = selectedDates.length > 0 ? format(selectedDates[0], "EEEE, MMMM d, yyyy") : "";
+    const selectedDayDisplay = selectedDates.length > 0
+        ? format(selectedDates[0], isCzech ? "EEEE, d. MMMM yyyy" : "EEEE, MMMM d, yyyy", {locale})
+        : "";
 
     return (<Dialog open={open} onOpenChange={handleDialogOpenChange}>
             <DialogContent className="sm:max-w-md w-full min-w-0 p-4 overflow-hidden" showCloseButton={false}>
@@ -113,18 +124,18 @@ function MealPlanDialog({mode, open, onOpenChange, initialDate, initialValues, o
                                 type="button"
                                 variant="ghost"
                                 size="icon-xs"
-                                aria-label="Back to meal details"
+                                aria-label={t("meals.backToDetails")}
                                 onClick={() => setStep("detail")}
                                 className="h-7 w-7 shrink-0 rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
                             >
                                 <ArrowLeft className="w-7 h-7" aria-hidden="true"/>
                             </Button>
-                            <DialogTitle className="text-base truncate">Select Dates</DialogTitle>
+                            <DialogTitle className="text-base truncate">{t("meals.selectDates")}</DialogTitle>
                         </div>) : (<DialogTitle
-                            className="truncate">{mode === "create" ? "Plan Meal" : "Edit Meal"}</DialogTitle>)}
+                            className="truncate">{mode === "create" ? t("meals.planMeal") : t("meals.editMealTitle")}</DialogTitle>)}
 
                     <DialogDescription className="truncate min-w-0">
-                        {step === "detail" ? `Scheduled for: ${selectedDayDisplay}` : "Select dates or range for this meal."}
+                        {step === "detail" ? t("meals.scheduledFor", {date: selectedDayDisplay}) : t("meals.selectDatesDesc")}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -153,17 +164,17 @@ function MealPlanDialog({mode, open, onOpenChange, initialDate, initialValues, o
                             >
                                 <CalendarDays className="w-4 h-4 shrink-0"/>
                                 <span className="truncate">
-                                    {mode === "create" ? "Plan for multiple days (Batch cooking)..." : "Change scheduled date..."}
+                                    {mode === "create" ? t("meals.batchCookingButton") : t("meals.changeDateButton")}
                                 </span>
                             </Button>
                         </div>) : (<div className="space-y-3 min-w-0 w-full mb-2">
                             <div className="flex items-center justify-between px-1">
                                 <Label className="text-sm font-medium flex items-center gap-2">
                                     <CalendarIcon className="w-4 h-4 text-muted-foreground shrink-0"/>
-                                    Select Range
+                                    {t("meals.selectRange")}
                                 </Label>
                                 <span className="text-xs text-muted-foreground shrink-0">
-                                    {selectedDates.length} / 30 days selected
+                                    {t("meals.daysSelected", {count: selectedDates.length})}
                                 </span>
                             </div>
                         {mode === "create" ? (
@@ -190,12 +201,16 @@ function MealPlanDialog({mode, open, onOpenChange, initialDate, initialValues, o
                     <DialogFooter className="sm:justify-between pt-2 border-t border-border/40">
                         <Button type="button" variant="ghost" onClick={() => handleDialogOpenChange(false)}
                                 disabled={isSubmitting} className="cursor-pointer">
-                            Cancel
+                            {t("common.cancel")}
                         </Button>
                         <Button type="submit" className="primary-btn-text cursor-pointer"
                                 disabled={isSubmitting || selectedDates.length === 0}>
                             {isSubmitting && <Loader2 className="w-4 h-4 animate-spin mr-2"/>}
-                            {mode === "create" ? step === "batch" ? `Plan for ${selectedDates.length} day${selectedDates.length > 1 ? "s" : ""}` : "Plan Meal" : "Save changes"}
+                            {mode === "create"
+                                ? step === "batch"
+                                    ? t("meals.planForDays", {count: selectedDates.length})
+                                    : t("meals.planMeal")
+                                : t("common.saveChanges")}
                         </Button>
                     </DialogFooter>
                 </form>

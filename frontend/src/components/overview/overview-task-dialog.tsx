@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import AssigneePicker from "@/components/task/assignee-picker";
 import DatePicker from "@/components/task/date-picker";
 import type { TaskResponse } from "@/types";
+import { useTranslation } from "react-i18next";
 
 interface OverviewTaskPayload {
     title: string;
@@ -45,6 +46,7 @@ function OverviewTaskForm({
     onCancel,
     onSubmit,
 }: OverviewTaskFormProps) {
+    const { t } = useTranslation();
     const [title, setTitle] = useState(initialTask?.title ?? "");
     const [desc, setDesc] = useState(initialTask?.description ?? "");
     const [dueDate, setDueDate] = useState<string | null>(initialTask?.dueDate ?? null);
@@ -72,16 +74,16 @@ function OverviewTaskForm({
     return (
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
             <Input
-                placeholder="Task title..."
-                aria-label="Task title"
+                placeholder={t("tasks.titlePlaceholder")}
+                aria-label={t("tasks.titleAria")}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={50}
                 autoFocus
             />
             <Input
-                placeholder="Description (optional)..."
-                aria-label="Description"
+                placeholder={t("tasks.descriptionPlaceholder")}
+                aria-label={t("tasks.descriptionAria")}
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
                 maxLength={100}
@@ -92,7 +94,7 @@ function OverviewTaskForm({
             </div>
             <DialogFooter className="pt-2">
                 <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-                    Cancel
+                    {t("common.cancel")}
                 </Button>
                 <Button
                     type="submit"
@@ -100,7 +102,7 @@ function OverviewTaskForm({
                     disabled={!title.trim() || isSubmitting}
                     className="primary-btn-text"
                 >
-                    {mode === "create" ? "Create Task" : "Save Changes"}
+                    {mode === "create" ? t("tasks.createTaskButton") : t("common.saveChanges")}
                 </Button>
             </DialogFooter>
         </form>
@@ -115,13 +117,14 @@ function OverviewTaskDialog({
     initialTask,
     onSubmit,
 }: OverviewTaskDialogProps) {
+    const { t } = useTranslation();
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>{mode === "create" ? "Add Task" : "Edit Task"}</DialogTitle>
+                    <DialogTitle>{mode === "create" ? t("tasks.addTaskTitle") : t("tasks.editTaskTitle")}</DialogTitle>
                     <DialogDescription>
-                        {mode === "create" ? "Add a new task to your workspace." : "Update task details."}
+                        {mode === "create" ? t("tasks.addTaskDesc") : t("tasks.editTaskDesc")}
                     </DialogDescription>
                 </DialogHeader>
                 {open && (

@@ -9,8 +9,10 @@ import OverviewShoppingCard from "@/components/overview/overview-shopping-card";
 import OverviewMealPlanCard from "@/components/overview/overview-meal-plan-card";
 import OverviewTasksCard from "@/components/overview/overview-tasks-card";
 import {useWorkspaceOverview} from "@/hooks/use-workspaces";
+import {useTranslation} from "react-i18next";
 
 export default function WorkspaceOverviewPage() {
+    const {t} = useTranslation();
     const {workspaceId} = useParams<{ workspaceId: string }>();
     const safeWorkspaceId = workspaceId ?? "";
     const isValidId = isValidUuid(safeWorkspaceId);
@@ -20,7 +22,7 @@ export default function WorkspaceOverviewPage() {
     if (isLoading) {
         return (<div className="flex justify-center items-center min-h-[60vh]" aria-busy="true">
                 <Loader2 className="size-8 animate-spin text-primary" aria-hidden="true"/>
-                <span className="sr-only">Loading overview...</span>
+                <span className="sr-only">{t("overview.loadingOverview")}</span>
             </div>);
     }
 
@@ -32,24 +34,24 @@ export default function WorkspaceOverviewPage() {
     const openTasksCount = overview.tasks.filter((t) => !t.completed).length;
 
     return (<div className="max-w-6xl mx-auto space-y-4 w-full min-w-0 pb-10">
-            <PageHeader title={getPageTitle()} description="Here is what needs your attention today."/>
+            <PageHeader title={getPageTitle()} description={t("overview.attentionToday")}/>
 
             {/* Tabs for phones, tablets and 1024px displays (< 1280px) */}
             <div className="block xl:hidden w-full min-w-0 space-y-4">
                 <Tabs defaultValue="shopping" className="w-full min-w-0">
                     <TabsList variant="line" className="grid grid-cols-3 w-full border-b border-border/40 pb-0 mb-4">
                         <TabsTrigger value="shopping" className="text-xs sm:text-sm gap-1.5 py-2.5">
-                            Shopping
+                            {t("overview.tabShopping")}
                             {activeShopCount > 0 && (
                                 <span className="text-[10px] px-1.5 py-0.5 bg-muted rounded-full font-medium">
                                     {activeShopCount}
                                 </span>)}
                         </TabsTrigger>
                         <TabsTrigger value="meals" className="text-xs sm:text-sm py-2.5">
-                            Meals
+                            {t("overview.tabMeals")}
                         </TabsTrigger>
                         <TabsTrigger value="tasks" className="text-xs sm:text-sm gap-1.5 py-2.5">
-                            Tasks
+                            {t("overview.tabTasks")}
                             {openTasksCount > 0 && (
                                 <span className="text-[10px] px-1.5 py-0.5 bg-muted rounded-full font-medium">
                                     {openTasksCount}

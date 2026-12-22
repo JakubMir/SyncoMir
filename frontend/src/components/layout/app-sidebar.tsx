@@ -28,6 +28,7 @@ import {cn, hexWithOpacity} from "@/lib/utils.ts";
 import {Input} from "@/components/ui/input.tsx";
 import type {WorkspaceValues} from "@/lib/validations/workspace-schema.ts";
 import {useState} from "react";
+import {useTranslation} from "react-i18next";
 import {toast} from "sonner";
 import WorkspaceDialog from "@/components/workspace/workspace-dialog.tsx";
 import NavUser from "@/components/layout/nav-user.tsx";
@@ -49,6 +50,7 @@ interface WorkspaceMenuItemProps {
 
 // Hoisted outside AppSidebar so search keystrokes never remount workspace items (rerender-no-inline-components)
 function WorkspaceMenuItem({workspace, pathname, isMobile, onCloseMobile}: WorkspaceMenuItemProps) {
+    const {t} = useTranslation();
     const targetUrl = buildRoute.workspaceOverview(workspace.id);
     const settingsUrl = buildRoute.workspaceSettings(workspace.id);
     const wsPrefix = `/workspace/${workspace.id}`;
@@ -96,7 +98,7 @@ function WorkspaceMenuItem({workspace, pathname, isMobile, onCloseMobile}: Works
         <Link
             to={settingsUrl}
             onClick={handleMobileNavigate}
-            aria-label={`Settings for ${workspace.name}`}
+            aria-label={t("nav.settingsFor", {name: workspace.name})}
             className={cn(
                 "absolute right-1.5 top-1/2 -translate-y-1/2 items-center justify-center rounded-md border border-border bg-background/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 "hover:bg-accent hover:text-accent-foreground group-data-[collapsible=icon]:hidden!",
@@ -114,6 +116,7 @@ function WorkspaceMenuItem({workspace, pathname, isMobile, onCloseMobile}: Works
 }
 
 function AppSidebar() {
+    const {t} = useTranslation();
     const location = useLocation();
     const navigate = useNavigate();
     const {data: workspaces = []} = useWorkspaces();
@@ -129,7 +132,7 @@ function AppSidebar() {
             navigate(buildRoute.workspaceOverview(newWorkspace.id));
         } catch (error) {
             console.error("Failed to create workspace", error);
-            toast.error("Failed to create workspace");
+            toast.error(t("overview.failedToCreateWorkspace"));
             throw error;
         }
     }
@@ -141,20 +144,20 @@ function AppSidebar() {
     const defaultWsId = activeWorkspaceId || (workspaces.length > 0 ? workspaces[0].id : "");
 
     const workspaceItems: SidebarItems[] = defaultWsId ? [{
-        title: "All",
+        title: t("nav.all"),
         icon: DRAWER_ICONS.OVERVIEW,
         to: buildRoute.workspaceOverview(defaultWsId)
     }, {
-        title: "Shopping",
+        title: t("nav.shopping"),
         icon: DRAWER_ICONS.SHOPPING,
         to: buildRoute.workspaceShopItems(defaultWsId)
-    }, {title: "Meal plan", icon: DRAWER_ICONS.FOOD, to: buildRoute.workspaceMeals(defaultWsId)}, {
-        title: "Tasks",
+    }, {title: t("nav.mealPlan"), icon: DRAWER_ICONS.FOOD, to: buildRoute.workspaceMeals(defaultWsId)}, {
+        title: t("nav.tasks"),
         icon: DRAWER_ICONS.TASKS,
         to: buildRoute.workspaceTasks(defaultWsId)
     }] : [];
 
-    const personalItems: SidebarItems[] = [{title: "Recipes", icon: DRAWER_ICONS.RECIPES, to: ROUTES.RECIPES}];
+    const personalItems: SidebarItems[] = [{title: t("nav.recipes"), icon: DRAWER_ICONS.RECIPES, to: ROUTES.RECIPES}];
 
     return (<>
         <Sidebar collapsible="icon" className="select-none">
@@ -179,7 +182,7 @@ function AppSidebar() {
                         <SidebarMenu>
                             {personalItems.map((item) => {
                                 const isActive = location.pathname.startsWith(item.to);
-                                return (<SidebarMenuItem key={item.title}>
+                                return (<SidebarMenuItem key={item.to}>
                                         <SidebarMenuButton
                                             asChild
                                             tooltip={item.title}
@@ -200,13 +203,13 @@ function AppSidebar() {
                 </SidebarGroup>
                 {workspaceItems.length > 0 && (<SidebarGroup className="py-0 shrink-0">
                     <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden uppercase tracking-wider">
-                        Overview
+                        {t("nav.overview")}
                     </SidebarGroupLabel>
                     <SidebarGroupContent>
                         <SidebarMenu>
                             {workspaceItems.map((item) => {
                                 const isActive = location.pathname === item.to;
-                                return (<SidebarMenuItem key={item.title}>
+                                return (<SidebarMenuItem key={item.to}>
                                     <SidebarMenuButton
                                         asChild
                                         tooltip={item.title}
@@ -232,7 +235,7 @@ function AppSidebar() {
                 {workspaces.length > 0 && (<SidebarGroup className="flex-1 flex flex-col min-h-0 pt-0">
                     <SidebarGroupLabel
                         className="group-data-[collapsible=icon]:hidden uppercase tracking-wider shrink-0">
-                        Workspaces
+                        {t("nav.workspaces")}
                     </SidebarGroupLabel>
                     <div className="mb-2 mt-1 group-data-[collapsible=icon]:hidden shrink-0">
                         <div className="relative">
@@ -241,8 +244,8 @@ function AppSidebar() {
                                 className="absolute left-2.5 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground/70"/>
                             <Input
                                 type="search"
-                                aria-label="Search workspaces"
-                                placeholder="Search workspace…"
+                                aria-label={t("nav.searchWorkspace")}
+                                placeholder={t("nav.searchWorkspace")}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="h-8 rounded-md bg-muted/40 pl-8 text-sm shadow-none focus-visible:ring-1 border-input hover:bg-muted/60 transition-colors"
@@ -254,7 +257,7 @@ function AppSidebar() {
                         <SidebarMenu>
                             {filteredWorkspaces.length === 0 ? (<SidebarMenuItem>
                                 <p className="text-sm font-medium pl-1 text-muted-foreground">
-                                    No workspaces found
+                                    {t("nav.noWorkspacesFound")}
                                 </p>
                             </SidebarMenuItem>) : (filteredWorkspaces.map((ws) => (
                                 <WorkspaceMenuItem
@@ -283,12 +286,12 @@ function AppSidebar() {
                                     setOpenMobile(false);
                                 }
                             }}
-                            tooltip="Create workspace"
+                            tooltip={t("nav.createWorkspace")}
                             className="h-10 [@media(max-height:720px)]:h-8.5 group-data-[collapsible=icon]:justify-center hover:bg-primary/10 hover:text-primary transition-colors"
                         >
                             <Plus className="h-5 w-5 shrink-0"/>
                             <span className="group-data-[collapsible=icon]:hidden font-medium">
-                                Create workspace
+                                {t("nav.createWorkspace")}
                             </span>
                         </SidebarMenuButton>
                     </SidebarMenuItem>

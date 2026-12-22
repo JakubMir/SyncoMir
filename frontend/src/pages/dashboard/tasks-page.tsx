@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {useParams} from "react-router-dom";
-import {useForm} from "react-hook-form";
+import {useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {CheckCheck, ChevronRight, Loader2, Plus} from "lucide-react";
 
@@ -16,8 +16,10 @@ import WorkspaceErrorState from "@/components/workspace/workspace-error-state.ts
 import {getPageTitle} from "@/config/routes.ts";
 import {PageHeader} from "@/components/layout/page-header.tsx";
 import {toast} from "sonner";
+import {useTranslation} from "react-i18next";
 
 export default function TasksPage() {
+    const {t} = useTranslation();
     const {workspaceId} = useParams<{ workspaceId: string }>();
     const safeWorkspaceId = workspaceId ?? "";
     const isValidId = isValidUuid(safeWorkspaceId);
@@ -30,13 +32,13 @@ export default function TasksPage() {
     const [isCreating, setIsCreating] = useState(false);
     const [showCompleted, setShowCompleted] = useState(false);
 
-    const {register, handleSubmit, reset, setValue, watch, formState: {errors, isSubmitting}} = useForm<TaskValues>({
+    const {register, control, handleSubmit, reset, setValue, formState: {errors, isSubmitting}} = useForm<TaskValues>({
         resolver: zodResolver(taskSchema),
         defaultValues: {title: "", description: "", completed: false, dueDate: null, assigneeId: null},
     });
 
-    const selectedDate = watch("dueDate");
-    const selectedAssigneeId = watch("assigneeId");
+    const selectedDate = useWatch({control, name: "dueDate"});
+    const selectedAssigneeId = useWatch({control, name: "assigneeId"});
 
     const tasks = tasksResponse ?? [];
 
@@ -63,7 +65,7 @@ export default function TasksPage() {
             await createMutation.mutateAsync(payload);
             collapseForm();
         } catch {
-            toast.error("Failed to create task");
+            toast.error(t("tasks.failedCreate"));
         }
     };
 
@@ -89,16 +91,14 @@ export default function TasksPage() {
             className="text-xs gap-1.5 h-8 border-border/60 text-muted-foreground hover:text-foreground cursor-pointer"
         >
             <CheckCheck className="size-4 text-primary" />
-            Check all
+            {t("tasks.checkAll")}
         </Button>
     ) : undefined;
 
     return (<div className="max-w-3xl mx-auto space-y-4 w-full">
         <PageHeader
             title={getPageTitle()}
-            description={
-                <>{activeTasks.length} open &middot; {completedTasks.length} completed</>
-            }
+            description={t("tasks.openCount", {open: activeTasks.length, completed: completedTasks.length})}
             action={headerAction}
         />
 
@@ -108,14 +108,14 @@ export default function TasksPage() {
                 onClick={() => setIsCreating(true)}
                 className="w-full bg-transparent flex items-center justify-start gap-2 px-4 py-3.5 text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors"
             >
-                <Plus className="w-4 h-4"/> Add a task...
+                <Plus className="w-4 h-4"/> {t("tasks.addTaskPrompt")}
             </Button>) : (<form onSubmit={handleSubmit(onSubmit)} className="p-4 flex flex-col gap-4 bg-muted/10">
                 <div className="space-y-3">
                     <InputField
                         id="title"
                         type="text"
                         label=""
-                        placeholder="Task title..."
+                        placeholder={t("tasks.titlePlaceholder")}
                         registration={register("title")}
                         error={errors.title}
                         minLength={1}
@@ -126,7 +126,7 @@ export default function TasksPage() {
                     <InputField
                         label=""
                         registration={register("description")}
-                        placeholder="Add description (optional)..."
+                        placeholder={t("tasks.descriptionPlaceholder")}
                         error={errors.description}
                         maxLength={100}
                     />
@@ -148,11 +148,11 @@ export default function TasksPage() {
 
                     <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto shrink-0">
                         <Button type="button" variant="ghost" size="sm" onClick={collapseForm}
-                                className="h-8 text-xs mobile-outline">Cancel</Button>
+                                className="h-8 text-xs mobile-outline">{t("common.cancel")}</Button>
                         <Button type="submit" disabled={isPending} size="sm"
                                 className="h-8 px-4 text-xs primary-btn-text">
                             {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin mr-2"/>}
-                            Add task
+                            {t("tasks.addTaskButton")}
                         </Button>
                     </div>
                 </div>
@@ -171,7 +171,7 @@ export default function TasksPage() {
                         className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
                     <ChevronRight
                         className={cn("w-4 h-4 transition-transform duration-200", showCompleted && "rotate-90")}/>
-                    Completed <span
+                    {t("tasks.completed")} <span
                     className="bg-muted px-2 py-0.5 rounded-full text-xs tabular-nums">{completedTasks.length}</span>
                 </button>
                 {showCompleted && (<Button
@@ -181,7 +181,7 @@ export default function TasksPage() {
                     disabled={deleteBulkMutation.isPending}
                     className="text-xs text-muted-foreground hover:text-destructive h-7"
                 >
-                    {deleteBulkMutation.isPending ? (<Loader2 className="w-3.5 h-3.5 animate-spin"/>) : ("Clear all")}
+                    {deleteBulkMutation.isPending ? (<Loader2 className="w-3.5 h-3.5 animate-spin"/>) : t("common.clearAll")}
                 </Button>)}
             </div>
             {showCompleted && (<div className="space-y-2 opacity-70">

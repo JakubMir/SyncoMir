@@ -12,6 +12,7 @@ import WorkspaceColorButton from "@/components/workspace/workspace-color-button.
 import InputField from "@/components/auth/input-field.tsx";
 import WorkspaceIconButton from "@/components/workspace/workspace-icon-button.tsx";
 import {preventSubmitOnEnterKey} from "@/lib/utils.ts";
+import {useTranslation} from "react-i18next";
 
 type Props = {
     mode: "create" | "edit";
@@ -24,6 +25,7 @@ type Props = {
 function WorkspaceDialog({
                              open, onOpenChange, mode = "create", initialValues, onSubmit,
                          }: Props) {
+    const {t} = useTranslation();
     const [loading, setLoading] = useState(false);
 
     const {register, handleSubmit, setValue, watch, reset, formState: {errors}} = useForm<WorkspaceValues>({
@@ -65,11 +67,11 @@ function WorkspaceDialog({
                            }}>
                 <DialogHeader>
                     <DialogTitle>
-                        {mode === "create" ? "New workspace" : "Edit workspace"}
+                        {mode === "create" ? t("workspace.newWorkspace") : t("workspace.editWorkspace")}
                     </DialogTitle>
 
                     <DialogDescription>
-                        Household, event, project — anything.
+                        {t("workspace.dialogDesc")}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -80,19 +82,19 @@ function WorkspaceDialog({
                 >
                     <div className="space-y-2">
                         <InputField
-                            label="Name"
+                            label={t("workspace.nameLabel")}
                             id="name"
                             type="text"
                             registration={register("name")}
                             error={errors.name}
                             minLength={1}
                             maxLength={50}
-                            placeholder="Birthday party..."
+                            placeholder={t("workspace.namePlaceholder")}
                         />
                     </div>
 
                     <div className="space-y-2">
-                        <Label className="text-sm">Icon</Label>
+                        <Label className="text-sm">{t("workspace.iconLabel")}</Label>
 
                         <div className="grid grid-cols-6 gap-2">
                             {(Object.entries(WORKSPACE_ICONS) as [WorkspaceIconKey, (typeof WORKSPACE_ICONS)[WorkspaceIconKey]][]).map(([key, icon]) => (
@@ -105,7 +107,7 @@ function WorkspaceDialog({
                     </div>
 
                     <div className="space-y-2">
-                        <Label className="text-sm">Color</Label>
+                        <Label className="text-sm">{t("workspace.colorLabel")}</Label>
 
                         <div className="flex flex-wrap gap-3">
                             {(Object.entries(WORKSPACE_COLORS) as [WorkspaceColorKey, string][]).map(([key, color]) => (
@@ -121,13 +123,13 @@ function WorkspaceDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => onOpenChange(false)}
+                            onClick={() => handleOpenChange(false)}
                         >
-                            Cancel
+                            {t("common.cancel")}
                         </Button>
 
                         <Button type="submit" disabled={loading} className="primary-btn-text">
-                            {loading ? "Saving..." : mode === "create" ? "Create workspace" : "Save changes"}
+                            {loading ? t("common.saving") : mode === "create" ? t("workspace.createButton") : t("common.saveChanges")}
                         </Button>
                     </DialogFooter>
                 </form>

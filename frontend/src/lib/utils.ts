@@ -2,6 +2,7 @@ import {type ClassValue, clsx} from "clsx"
 import {twMerge} from "tailwind-merge"
 import React from "react";
 import {toast} from "sonner";
+import i18n from "@/i18n";
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs))
@@ -35,8 +36,13 @@ export function isValidUuid(id?: string | null): boolean {
     return UUID_REGEX.test(id);
 }
 
-export const withUndo = <T>(mutationFn: (args: T) => Promise<void>, toastMessage: string = "Item deleted"): ((args: T) => Promise<void>) => {
+export const withUndo = <T>(
+    mutationFn: (args: T) => Promise<void>,
+    toastMessage: string | (() => string) = () => i18n.t("shopping.deletedToast")
+): ((args: T) => Promise<void>) => {
     return async (args: T) => {
+        // Resolve message lazily at mutation time so runtime language switches are respected
+        const resolvedMessage = typeof toastMessage === "function" ? toastMessage() : toastMessage;
         return new Promise<void>((resolve, reject) => {
             let timeLeft = 4;
             let intervalId: ReturnType<typeof setInterval> | undefined = undefined;
@@ -60,11 +66,11 @@ export const withUndo = <T>(mutationFn: (args: T) => Promise<void>, toastMessage
                 void executeMutation();
             }, 4000);
 
-            const toastId = toast(toastMessage, {
-                description: `Deleting in ${timeLeft}s…`,
+            const toastId = toast(resolvedMessage, {
+                description: i18n.t("common.deletingIn", { seconds: timeLeft }),
                 duration: 4000,
                 action: {
-                    label: "Undo",
+                    label: i18n.t("common.undo"),
                     onClick: () => {
                         if (isExecutedOrCancelled) return;
                         isExecutedOrCancelled = true;
@@ -86,8 +92,8 @@ export const withUndo = <T>(mutationFn: (args: T) => Promise<void>, toastMessage
             intervalId = setInterval(() => {
                 timeLeft -= 1;
                 if (timeLeft > 0 && !isExecutedOrCancelled) {
-                    toast(toastMessage, {
-                        id: toastId, description: `Deleting in ${timeLeft}s…`,
+                    toast(resolvedMessage, {
+                        id: toastId, description: i18n.t("common.deletingIn", { seconds: timeLeft }),
                     });
                 } else {
                     clearInterval(intervalId);

@@ -5,6 +5,7 @@ import type {TaskRequest, TaskResponse} from "@/types";
 import {isValidUuid, withUndo} from "@/lib/utils.ts";
 import {WORKSPACES_QUERY_KEY} from "@/hooks/use-workspaces.ts";
 import {toast} from "sonner";
+import i18n from "@/i18n";
 
 export const taskKeys = {
     all: ['tasks'] as const,
@@ -64,6 +65,9 @@ export function useToggleTask(workspaceId: string) {
                 queryClient.setQueryData(taskKeys.list(workspaceId), context.previousTasks);
             }
         },
+        onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'overview'] });
+        },
     });
 }
 
@@ -105,6 +109,7 @@ export function useCreateTask(workspaceId: string) {
                     return [...oldTasks, newTask];
                 }
             );
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'overview'] });
         },
     });
 }
@@ -119,6 +124,7 @@ export function useUpdateTask(workspaceId: string) {
                 taskKeys.list(workspaceId),
                 (oldTasks) => oldTasks ? oldTasks.map(t => t.id === updatedTask.id ? updatedTask : t) : oldTasks
             );
+            queryClient.invalidateQueries({ queryKey: [...WORKSPACES_QUERY_KEY, workspaceId, 'overview'] });
         },
     });
 }
@@ -126,7 +132,7 @@ export function useUpdateTask(workspaceId: string) {
 export function useDeleteTask(workspaceId: string) {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: withUndo<string>((taskId) => taskService.deleteTask(workspaceId, taskId), "Task deleted"),
+        mutationFn: withUndo<string>((taskId) => taskService.deleteTask(workspaceId, taskId), () => i18n.t("tasks.deletedToast")),
         onMutate: async (taskId: string) => {
             await queryClient.cancelQueries({queryKey: taskKeys.list(workspaceId)});
             const previousTasks = queryClient.getQueryData<TaskResponse[]>(taskKeys.list(workspaceId));
@@ -141,7 +147,7 @@ export function useDeleteTask(workspaceId: string) {
                 queryClient.setQueryData(taskKeys.list(workspaceId), context.previousTasks);
             }
             if (err.message !== "UNDO_ACTION") {
-                toast.error("Failed to delete task");
+                toast.error(i18n.t("tasks.failedDelete"));
             }
         },
         onSettled: () => {
@@ -153,7 +159,7 @@ export function useDeleteTask(workspaceId: string) {
 export function useDeleteBulkTasks(workspaceId: string) {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: withUndo<string[]>((taskIds) => taskService.deleteTasksBulk(workspaceId, taskIds), "Completed tasks cleared"),
+        mutationFn: withUndo<string[]>((taskIds) => taskService.deleteTasksBulk(workspaceId, taskIds), () => i18n.t("tasks.clearedToast")),
         onMutate: async (taskIds: string[]) => {
             await queryClient.cancelQueries({queryKey: taskKeys.list(workspaceId)});
             const previousTasks = queryClient.getQueryData<TaskResponse[]>(taskKeys.list(workspaceId));
@@ -169,7 +175,7 @@ export function useDeleteBulkTasks(workspaceId: string) {
                 queryClient.setQueryData(taskKeys.list(workspaceId), context.previousTasks);
             }
             if (err.message !== "UNDO_ACTION") {
-                toast.error("Failed to clear tasks");
+                toast.error(i18n.t("tasks.failedClear"));
             }
         },
         onSettled: () => {
