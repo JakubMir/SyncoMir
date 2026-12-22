@@ -23,6 +23,7 @@ import static org.hamcrest.Matchers.*;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.after;
+import static org.mockito.Mockito.timeout;
 import static org.assertj.core.api.Assertions.assertThat;
 
 
@@ -128,8 +129,8 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(204);
 
-        // Catch email before leaving app
-        verify(mailSender).send(messageCaptor.capture());
+        // Catch async email before leaving app
+        verify(mailSender, timeout(5000)).send(messageCaptor.capture());
         SimpleMailMessage sentEmail = messageCaptor.getValue();
 
         // Check that email contains correct address and register link
