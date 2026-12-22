@@ -1,12 +1,13 @@
 package com.mir.homesync.domain.user;
 
+import com.mir.homesync.auth.RefreshCookieService;
 import com.mir.homesync.domain.user.dto.*;
 import com.mir.homesync.domain.workspace.WorkspaceSseService;
 import com.mir.homesync.utils.exceptions.NotFoundException;
 import com.mir.homesync.utils.response.ObjectResponse;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,11 +21,16 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public class UserController {
     private final UserService userService;
     private final WorkspaceSseService sseService;
+    private final RefreshCookieService refreshCookieService;
 
-    @Autowired
-    public UserController(UserService userService, WorkspaceSseService sseService){
+    public UserController(
+            UserService userService,
+            WorkspaceSseService sseService,
+            RefreshCookieService refreshCookieService
+    ) {
         this.userService = userService;
         this.sseService = sseService;
+        this.refreshCookieService = refreshCookieService;
     }
 
     @GetMapping(value = "/me/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -57,14 +63,20 @@ public class UserController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changeMyPassword(
             @AuthenticationPrincipal User currentUser,
-            @RequestBody @Valid PasswordChangeRequest passwordChangeRequest){
+            @RequestBody @Valid PasswordChangeRequest passwordChangeRequest,
+            HttpServletResponse httpResponse){
         userService.changePassword(currentUser.getId(), passwordChangeRequest);
+        // Password change revokes all refresh tokens in DB; clear browser cookie to match
+        httpResponse.addHeader(HttpHeaders.SET_COOKIE, refreshCookieService.clearRefreshCookie().toString());
     }
 
     @DeleteMapping(value = "/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteMyAccount(@AuthenticationPrincipal User currentUser){
+    public void deleteMyAccount(
+            @AuthenticationPrincipal User currentUser,
+            HttpServletResponse httpResponse){
         userService.deleteUser(currentUser.getId());
+        httpResponse.addHeader(HttpHeaders.SET_COOKIE, refreshCookieService.clearRefreshCookie().toString());
     }
 
     @PostMapping(value = "/search", produces = "application/json")
