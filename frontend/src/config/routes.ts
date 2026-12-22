@@ -16,6 +16,7 @@ export const ROUTES = {
     RECIPES: '/recipes',
     RECIPES_NEW: '/recipes/new',
     RECIPES_EDIT: '/recipes/:recipeId/edit',
+    ACCOUNT_SETTINGS: '/account',
 } as const;
 
 // Helper for real links for <Link to={...}>
@@ -37,6 +38,7 @@ const ROUTE_TITLES = [
     { path: ROUTES.RECIPES_EDIT, title: "Edit Recipe" },
     { path: ROUTES.RECIPES_NEW, title: "New Recipe" },
     { path: ROUTES.RECIPES, title: "Recipes" },
+    { path: ROUTES.ACCOUNT_SETTINGS, title: "Account Settings" },
     { path: ROUTES.COMING_SOON, title: "Coming Soon" },
 ];
 

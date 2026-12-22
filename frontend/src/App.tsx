@@ -30,6 +30,7 @@ const ShopItemsPage = lazy(() => import("@/pages/dashboard/shop-items-page.tsx")
 const MealsPage = lazy(() => import("@/pages/dashboard/meals-page.tsx"));
 const RecipesPage = lazy(() => import("@/pages/dashboard/recipes-page.tsx"));
 const RecipeEditorPage = lazy(() => import("@/pages/dashboard/recipe-editor-page.tsx"));
+const AccountSettingsPage = lazy(() => import("@/pages/dashboard/account-settings-page.tsx"));
 
 const RouteFallback = () => (
     <div className="flex justify-center items-center min-h-[60vh]">
@@ -87,6 +88,7 @@ function App() {
                                         <Route path={ROUTES.RECIPES} element={<RecipesPage />} />
                                         <Route path={ROUTES.RECIPES_NEW} element={<RecipeEditorPage />} />
                                         <Route path={ROUTES.RECIPES_EDIT} element={<RecipeEditorPage />} />
+                                        <Route path={ROUTES.ACCOUNT_SETTINGS} element={<AccountSettingsPage />} />
 
                                         <Route element={<WorkspaceGuard/>}>
                                             <Route path={ROUTES.WORKSPACE_OVERVIEW} element={<WorkspaceOverviewPage />} />

@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import type { FieldError, UseFormRegisterReturn } from "react-hook-form";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import type {UseFormRegisterReturn, FieldError} from "react-hook-form";
-import {cn} from "@/lib/utils.ts";
+import { cn } from "@/lib/utils.ts";
 
 interface InputFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
     label: string;
@@ -10,26 +11,48 @@ interface InputFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
     registration: UseFormRegisterReturn;
 }
 
-function InputField({label, error, registration, id, className, ...props }: InputFieldProps){
+function InputField({ label, error, registration, id, type, className, ...props }: InputFieldProps) {
+    const [showPassword, setShowPassword] = useState(false);
+    const isPassword = type === "password";
+    const resolvedType = isPassword && showPassword ? "text" : type;
     const accessibleLabel = props["aria-label"] ?? (label ? undefined : props.placeholder);
 
     return (
         <Field>
             {label && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
-            <Input
-                {...registration}
-                {...props}
-                id={id}
-                aria-label={accessibleLabel}
-                aria-invalid={!!error}
-                className={cn(
-                    error
-                        ? "border-destructive focus-visible:ring-destructive"
-                        : "focus-visible:ring-1 focus-visible:ring-foreground focus-visible:ring-offset-0",
-                    className
+            <div className="relative">
+                <Input
+                    {...registration}
+                    {...props}
+                    id={id}
+                    type={resolvedType}
+                    aria-label={accessibleLabel}
+                    aria-invalid={!!error}
+                    className={cn(
+                        error
+                            ? "border-destructive focus-visible:ring-destructive"
+                            : "focus-visible:ring-1 focus-visible:ring-foreground focus-visible:ring-offset-0",
+                        isPassword && "pr-10 [&::-ms-reveal]:hidden [&::-ms-clear]:hidden",
+                        className
+                    )}
+                />
+                {isPassword && (
+                    <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        disabled={props.disabled}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-pressed={showPassword}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors rounded-sm p-0.5 cursor-pointer disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        {showPassword ? (
+                            <EyeOff className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                        )}
+                    </button>
                 )}
-
-            />
+            </div>
             {error && (
                 <FieldDescription role="alert" className="text-destructive text-left">
                     {error.message}

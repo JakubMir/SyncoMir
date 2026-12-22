@@ -1,4 +1,4 @@
-import { LogOut, Moon, Sun } from "lucide-react";
+import { LogOut, Moon, Settings, Sun } from "lucide-react";
 import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem,
     DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger
@@ -55,6 +55,10 @@ function UserDropdown({ children, side = "bottom", align = "end" }: UserDropdown
                     </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => navigate(ROUTES.ACCOUNT_SETTINGS)} className="cursor-pointer">
+                    <Settings className="mr-2 h-4 w-4" aria-hidden="true" />
+                    Account settings
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} className="cursor-pointer">
                     {resolvedTheme === "dark" ? <Sun className="mr-2 h-4 w-4" aria-hidden="true" /> : <Moon className="mr-2 h-4 w-4" aria-hidden="true" />}
                     Toggle theme
