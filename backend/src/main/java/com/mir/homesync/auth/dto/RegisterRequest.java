@@ -2,6 +2,7 @@ package com.mir.homesync.auth.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -13,6 +14,7 @@ import org.hibernate.validator.constraints.Length;
 public class RegisterRequest {
     @NotBlank
     @Email
+    @Size(max = 255)
     private String email;
 
     @NotBlank
@@ -25,7 +27,6 @@ public class RegisterRequest {
 
     private String token;
 
-    // Could use Builder but I'm too lazy to rewrite all DTO usages lol
     public RegisterRequest(String email, String name, String password) {
         this.email = email;
         this.name = name;

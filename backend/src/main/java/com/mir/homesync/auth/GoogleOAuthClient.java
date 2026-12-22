@@ -109,13 +109,25 @@ public class GoogleOAuthClient implements OAuthUserInfoProvider {
             throw new UnauthorizedException();
         }
 
-        String name = asString(payload.get("name"));
-        if (name == null || name.isBlank()) {
-            int atIndex = email.indexOf('@');
-            name = atIndex > 0 ? email.substring(0, atIndex) : email;
-        }
+        String name = normalizeDisplayName(asString(payload.get("name")), email);
 
         return new OAuthUserInfo(email, name);
+    }
+
+    // Clamp Google display name to User.name @Length(min = 2, max = 50) so first-time OAuth signup never fails validation
+    private String normalizeDisplayName(String rawName, String email) {
+        String candidate = rawName != null ? rawName.trim() : "";
+        if (candidate.length() < 2) {
+            int atIndex = email.indexOf('@');
+            candidate = atIndex > 0 ? email.substring(0, atIndex).trim() : email;
+        }
+        if (candidate.length() < 2) {
+            candidate = "User";
+        }
+        if (candidate.length() > 50) {
+            candidate = candidate.substring(0, 50).trim();
+        }
+        return candidate.length() < 2 ? "User" : candidate;
     }
 
     private boolean isEmailVerified(Object value) {

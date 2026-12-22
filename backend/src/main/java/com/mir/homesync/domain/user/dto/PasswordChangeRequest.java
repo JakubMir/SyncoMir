@@ -11,6 +11,7 @@ import org.hibernate.validator.constraints.Length;
 @AllArgsConstructor
 public class PasswordChangeRequest {
     @NotBlank
+    @Length(max = 72)
     private String oldPassword;
 
     @NotBlank

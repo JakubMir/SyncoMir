@@ -13,16 +13,12 @@ public class ArrayResponse<T> {
 
     List<T> data;
 
-    // factory method
     static public <I, T> ArrayResponse<T> of(Collection<I> items, Function<I, T> mapper) {
         List<T> responses = items.stream()
                 .map(mapper)
                 .toList();
-        int version = 1; // example of meta information
-        return new ArrayResponse<>(responses, responses.size(), version);
+        return new ArrayResponse<>(responses, responses.size(), 1);
     }
-
-    // Here is place for meta information about items:
 
     int count;
 

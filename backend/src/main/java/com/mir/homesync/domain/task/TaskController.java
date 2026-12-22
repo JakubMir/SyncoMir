@@ -7,7 +7,6 @@ import com.mir.homesync.domain.user.User;
 import com.mir.homesync.utils.response.ArrayResponse;
 import com.mir.homesync.utils.response.ObjectResponse;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
@@ -22,14 +21,12 @@ import java.util.UUID;
 public class TaskController {
     private final TaskService taskService;
 
-    @Autowired
     public TaskController(TaskService taskService){
         this.taskService = taskService;
     }
 
     @PostMapping(value = "/{workspaceId}/create", produces = "application/json")
     @ResponseStatus(HttpStatus.CREATED)
-    @Valid
     public ObjectResponse<TaskResponse> createTask(
             @PathVariable UUID workspaceId,
             @RequestBody @Valid TaskRequest taskRequest,
@@ -49,7 +46,6 @@ public class TaskController {
     }
 
     @PatchMapping(value = "/{workspaceId}/{taskId}", consumes = "application/json", produces = "application/json")
-    @Valid
     public ObjectResponse<TaskResponse> updateTask(
             @PathVariable UUID workspaceId,
             @PathVariable UUID taskId,

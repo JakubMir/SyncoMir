@@ -16,5 +16,5 @@ import java.util.List;
 public class WorkspaceUpdateMembersRequest {
     @NotEmpty
     @Size(max = 50)
-    private List<@NotBlank @Email String> emails;
+    private List<@NotBlank @Email @Size(max = 255) String> emails;
 }

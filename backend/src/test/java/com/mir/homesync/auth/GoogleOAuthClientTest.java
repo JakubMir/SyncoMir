@@ -132,4 +132,63 @@ class GoogleOAuthClientTest {
         assertThatThrownBy(() -> unconfiguredClient.verifyAndFetchUser("any-token"))
                 .isInstanceOf(UnauthorizedException.class);
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void verifyAndFetchUser_whenDisplayNameExceeds50Chars_truncatesTo50Chars() {
+        when(restTemplate.exchange(
+                eq(GoogleOAuthClient.TOKENINFO_URL),
+                eq(HttpMethod.POST),
+                any(HttpEntity.class),
+                any(ParameterizedTypeReference.class)
+        )).thenReturn(new ResponseEntity<>(Map.of(
+                "aud", EXPECTED_CLIENT_ID,
+                "email_verified", "true"
+        ), HttpStatus.OK));
+
+        String longName = "A".repeat(75);
+        when(restTemplate.exchange(
+                eq(GoogleOAuthClient.USERINFO_URL),
+                eq(HttpMethod.GET),
+                any(HttpEntity.class),
+                any(ParameterizedTypeReference.class)
+        )).thenReturn(new ResponseEntity<>(Map.of(
+                "email", "longname@gmail.com",
+                "name", longName,
+                "email_verified", true
+        ), HttpStatus.OK));
+
+        OAuthUserInfoProvider.OAuthUserInfo result = client.verifyAndFetchUser("valid-token");
+
+        assertThat(result.name()).hasSize(50);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void verifyAndFetchUser_whenDisplayNameTooShort_fallsBackToValidName() {
+        when(restTemplate.exchange(
+                eq(GoogleOAuthClient.TOKENINFO_URL),
+                eq(HttpMethod.POST),
+                any(HttpEntity.class),
+                any(ParameterizedTypeReference.class)
+        )).thenReturn(new ResponseEntity<>(Map.of(
+                "aud", EXPECTED_CLIENT_ID,
+                "email_verified", "true"
+        ), HttpStatus.OK));
+
+        when(restTemplate.exchange(
+                eq(GoogleOAuthClient.USERINFO_URL),
+                eq(HttpMethod.GET),
+                any(HttpEntity.class),
+                any(ParameterizedTypeReference.class)
+        )).thenReturn(new ResponseEntity<>(Map.of(
+                "email", "x@gmail.com",
+                "name", "X",
+                "email_verified", true
+        ), HttpStatus.OK));
+
+        OAuthUserInfoProvider.OAuthUserInfo result = client.verifyAndFetchUser("valid-token");
+
+        assertThat(result.name()).isEqualTo("User");
+    }
 }

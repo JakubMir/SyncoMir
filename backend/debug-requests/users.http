@@ -1,19 +1,10 @@
 ### DO NOT FORGET TO RUN (REGISTER) LOGIN IN AUTH DEBUG REQUEST FOR VALID TOKEN
 
-### POST search user by email
-POST localhost:8090/users/search
-Content-Type: application/json
-Authorization: Bearer {{auth_token}}
-
-{
-  "email": "test1@mail.cz"
-}
-
 ### GET current user
 GET localhost:8090/users/me
 Authorization: Bearer {{auth_token}}
 
-### PUT update current user - LOGIN AGAIN FOR VALID TOKEN AFTER UPDATE
+### PUT update current user (JWT remains valid because subject is immutable userId)
 PUT localhost:8090/users/me
 Content-Type: application/json
 Authorization: Bearer {{auth_token}}

@@ -5,7 +5,6 @@ import com.mir.homesync.domain.workspace.dto.*;
 import com.mir.homesync.utils.response.ArrayResponse;
 import com.mir.homesync.utils.response.ObjectResponse;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,7 +23,6 @@ public class WorkspaceController {
     private final WorkspaceService workspaceService;
     private final WorkspaceOverviewFacade overviewFacade;
 
-    @Autowired
     public WorkspaceController(WorkspaceService workspaceService, WorkspaceOverviewFacade overviewFacade){
         this.workspaceService = workspaceService;
         this.overviewFacade = overviewFacade;
@@ -32,7 +30,6 @@ public class WorkspaceController {
 
     @PostMapping(value = "/create", produces = "application/json")
     @ResponseStatus(HttpStatus.CREATED)
-    @Valid
     public ObjectResponse<WorkspaceResponse> createWorkspace(
             @RequestBody @Valid WorkspaceRequest workspaceRequest,
             @AuthenticationPrincipal User currentUser){

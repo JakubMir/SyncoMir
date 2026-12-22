@@ -14,7 +14,9 @@ public class WorkspaceUpdateRequest {
     @Size(max = 50)
     private String name;
 
+    @Size(max = 255)
     private String icon;
 
+    @Size(max = 255)
     private String color;
 }

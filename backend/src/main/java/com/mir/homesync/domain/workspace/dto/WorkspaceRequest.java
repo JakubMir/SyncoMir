@@ -1,14 +1,11 @@
 package com.mir.homesync.domain.workspace.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.validator.constraints.Length;
-
-import java.util.UUID;
 
 @Data
 @NoArgsConstructor
@@ -18,7 +15,9 @@ public class WorkspaceRequest {
     @Length(max = 50)
     private String name;
 
+    @Size(max = 255)
     private String icon;
 
+    @Size(max = 255)
     private String color;
 }

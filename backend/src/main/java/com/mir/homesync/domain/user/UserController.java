@@ -51,7 +51,6 @@ public class UserController {
 
     @PutMapping(value = "/me", produces = "application/json")
     @ResponseStatus(HttpStatus.OK)
-    @Valid
     public ObjectResponse<UserResponse> updateMyProfile(
             @AuthenticationPrincipal User currentUser,
             @RequestBody @Valid UserUpdateRequest userUpdateRequest){
@@ -77,14 +76,5 @@ public class UserController {
             HttpServletResponse httpResponse){
         userService.deleteUser(currentUser.getId());
         httpResponse.addHeader(HttpHeaders.SET_COOKIE, refreshCookieService.clearRefreshCookie().toString());
-    }
-
-    @PostMapping(value = "/search", produces = "application/json")
-    @ResponseStatus(HttpStatus.OK)
-    @Valid
-    public ObjectResponse<UserResponse> searchUser(@RequestBody @Valid UserSearchRequest userRequest){
-        User user = userService.getByEmail(userRequest.getEmail())
-                .orElseThrow(NotFoundException::new);
-        return ObjectResponse.of(user, UserResponse::new);
     }
 }

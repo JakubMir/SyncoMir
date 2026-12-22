@@ -64,11 +64,6 @@ Content-Type: application/json
   "email": "test1@mail.cz"
 }
 
-### POST refresh expired token
+### POST refresh expired token (uses HttpOnly cookie from login response)
 POST localhost:8090/auth/refresh
-Authorization: Bearer {{auth_token}}
-Content-Type: application/json
-
-{
-  "refreshToken": "3c8dd736-bde4-46fb-b53b-7d8d5407afa2"
-}
+X-Requested-With: XMLHttpRequest

@@ -1,7 +1,6 @@
 package com.mir.homesync.domain.user.dto;
 
 import com.mir.homesync.domain.user.User;
-import com.mir.homesync.domain.workspace.Workspace;
 import com.mir.homesync.utils.response.ResponseDto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -10,7 +9,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.List;
 import java.util.UUID;
 
 @Data

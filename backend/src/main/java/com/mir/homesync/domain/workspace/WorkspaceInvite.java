@@ -1,6 +1,5 @@
 package com.mir.homesync.domain.workspace;
 
-import com.mir.homesync.domain.workspace.Workspace;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;

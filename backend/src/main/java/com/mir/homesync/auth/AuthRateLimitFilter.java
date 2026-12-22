@@ -99,15 +99,16 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     }
 
     private String resolveClientIp(HttpServletRequest request) {
-        // Trust X-Forwarded-For only when explicitly enabled behind a trusted reverse proxy (e.g. Caddy)
+        // Trust proxy headers only when explicitly enabled behind a trusted reverse proxy (e.g. Caddy)
         if (properties.isTrustForwardedHeaders()) {
-            String forwardedFor = request.getHeader("X-Forwarded-For");
-            if (forwardedFor != null && !forwardedFor.isBlank()) {
-                return forwardedFor.split(",")[0].trim();
-            }
+            // Prefer X-Real-IP set directly from the client socket by Caddy over spoofable leftmost X-Forwarded-For
             String realIp = request.getHeader("X-Real-IP");
             if (realIp != null && !realIp.isBlank()) {
                 return realIp.trim();
+            }
+            String forwardedFor = request.getHeader("X-Forwarded-For");
+            if (forwardedFor != null && !forwardedFor.isBlank()) {
+                return forwardedFor.split(",")[0].trim();
             }
         }
         return request.getRemoteAddr() != null ? request.getRemoteAddr() : "unknown";

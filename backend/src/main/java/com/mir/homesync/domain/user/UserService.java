@@ -5,17 +5,22 @@ import com.mir.homesync.auth.RefreshTokenRepository;
 import com.mir.homesync.domain.task.TaskRepository;
 import com.mir.homesync.domain.user.dto.PasswordChangeRequest;
 import com.mir.homesync.domain.user.dto.UserUpdateRequest;
+import com.mir.homesync.domain.workspace.Workspace;
 import com.mir.homesync.domain.workspace.WorkspaceRepository;
 import com.mir.homesync.domain.workspace.WorkspaceSseService;
+import com.mir.homesync.events.workspace.WorkspaceMembersRemovedEvent;
 import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ConflictException;
 import com.mir.homesync.utils.exceptions.NotFoundException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
 import com.mir.homesync.utils.helpers.EmailNormalizer;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 import java.util.Optional;
@@ -32,8 +37,18 @@ public class UserService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final WorkspaceSseService workspaceSseService;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public UserService(UserRepository userRepository, WorkspaceRepository workspaceRepository, TaskRepository taskRepository, PasswordEncoder passwordEncoder, RefreshTokenRepository refreshTokenRepository, PasswordResetTokenRepository passwordResetTokenRepository, WorkspaceSseService workspaceSseService) {
+    public UserService(
+            UserRepository userRepository,
+            WorkspaceRepository workspaceRepository,
+            TaskRepository taskRepository,
+            PasswordEncoder passwordEncoder,
+            RefreshTokenRepository refreshTokenRepository,
+            PasswordResetTokenRepository passwordResetTokenRepository,
+            WorkspaceSseService workspaceSseService,
+            ApplicationEventPublisher eventPublisher
+    ) {
         this.userRepository = userRepository;
         this.workspaceRepository = workspaceRepository;
         this.taskRepository = taskRepository;
@@ -41,6 +56,7 @@ public class UserService {
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.workspaceSseService = workspaceSseService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -96,13 +112,38 @@ public class UserService {
             throw new BadRequestException();
         }
 
+        List<UUID> memberWorkspaceIds = workspaceRepository
+                .findAllByMembers_IdOrderByCreatedAtDesc(user.getId())
+                .stream()
+                .map(Workspace::getId)
+                .toList();
+
         refreshTokenRepository.deleteByUser_Id(user.getId());
         passwordResetTokenRepository.deleteByUserId(user.getId());
 
         taskRepository.clearAssigneeFromAllTasks(user.getId());
         workspaceRepository.removeUserFromAllWorkspaces(user.getId());
-        workspaceSseService.disconnectUser(user.getId());
-
         userRepository.delete(user);
+
+        // Notify remaining members of each workspace after commit so open tabs drop the deleted member
+        for (UUID workspaceId : memberWorkspaceIds) {
+            eventPublisher.publishEvent(new WorkspaceMembersRemovedEvent(this, workspaceId, List.of(user.getId())));
+        }
+
+        // Disconnect the deleted user's SSE stream only after the DB transaction commits
+        disconnectUserAfterCommit(user.getId());
+    }
+
+    private void disconnectUserAfterCommit(UUID userId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    workspaceSseService.disconnectUser(userId);
+                }
+            });
+        } else {
+            workspaceSseService.disconnectUser(userId);
+        }
     }
 }

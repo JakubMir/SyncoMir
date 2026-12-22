@@ -66,7 +66,7 @@ The production stack in `docker-compose.prod.yml` runs on a single ARM64 or x86_
 
 ### Steps
 
-1. Point a domain (e.g. a free `syncomir.duckdns.org` subdomain or your own `.cz` domain) to your VM's public IP and open TCP ports `80` and `443` in both the OCI Security List and the VM firewall.
+1. Point a domain (e.g. a free `syncomir.duckdns.org` subdomain or your own `.cz` domain) to your VM's public IP and open TCP ports `80` and `443` plus UDP port `443` (for HTTP/3) in both the OCI Security List and the VM firewall.
 2. Add `https://<DOMAIN>` to **Authorized JavaScript origins** in Google Cloud Console for your `GOOGLE_CLIENT_ID`.
 3. Create `.env.prod` from the template and fill in strong secrets:
 
@@ -84,8 +84,11 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 
 ### Restoring a PostgreSQL Backup
 
+Load `.env.prod` and restore a single backup file (for example, the latest automated dump):
+
 ```sh
-gunzip -c backups/daily/homesync-*.sql.gz | docker exec -i homesync-postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+set -a && source .env.prod && set +a
+gunzip -c backups/last/homesync-latest.sql.gz | docker exec -i homesync-postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"
 ```
 
 ## Running Tests & Checks

@@ -3,12 +3,9 @@ package com.mir.homesync.domain.user;
 import com.mir.homesync.BaseIntegrationTest;
 import com.mir.homesync.auth.dto.RegisterRequest;
 import com.mir.homesync.domain.task.dto.TaskRequest;
-import com.mir.homesync.domain.user.dto.UserSearchRequest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.jdbc.Sql;
-
-import java.util.UUID;
 
 import static com.mir.homesync.utils.TestConstants.*;
 import static io.restassured.RestAssured.given;
@@ -43,20 +40,6 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .body("data.email", is("dexter.morgan@miami.com"))
                 .body("data.name", is("Dexter"))
                 .body("data.userId", notNullValue());
-    }
-
-    @Test
-    void anyoneShouldSearchUser() {
-        UserSearchRequest search = new UserSearchRequest(SEED_USER2_EMAIL);
-
-        givenAuth(SEED_USER2_EMAIL)
-                .contentType(ContentType.JSON)
-                .body(search)
-                .when()
-                .post("/users/search")
-                .then()
-                .statusCode(200)
-                .body("data.name", is("User2"));
     }
 
     @Test
@@ -103,17 +86,6 @@ public class UserIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldReturn404WhenUserNotFound() {
-        UUID randomId = UUID.randomUUID();
-
-        givenAuth(SEED_USER1_EMAIL)
-                .when()
-                .get("/users/" + randomId)
-                .then()
-                .statusCode(404);
-    }
-
-    @Test
     void shouldReturn409WhenEmailAlreadyExists() {
         // Email "user1@mail.com" already exists in DB from seed
         RegisterRequest duplicateRequest = new RegisterRequest(SEED_USER1_EMAIL, "Double", "pass123");
@@ -138,19 +110,6 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .post("/auth/register")
                 .then()
                 .statusCode(400);
-    }
-
-    @Test
-    void shouldReturn404WhenSearchingNonExistingEmail() {
-        UserSearchRequest searchRequest = new UserSearchRequest("nobody@exists.com");
-
-        givenAuth(SEED_USER1_EMAIL)
-                .contentType(ContentType.JSON)
-                .body(searchRequest)
-                .when()
-                .post("/users/search")
-                .then()
-                .statusCode(404);
     }
 
     @Test

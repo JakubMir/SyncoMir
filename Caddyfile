@@ -1,5 +1,10 @@
 {$DOMAIN:localhost} {
-	encode zstd gzip
+	# Compress static and JSON responses, but never buffer/compress the SSE stream
+	@compressible {
+		not path /api/users/me/events
+		not header Accept text/event-stream
+	}
+	encode @compressible zstd gzip
 
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
@@ -8,6 +13,15 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		-Server
+	}
+
+	# Strict CSP for the SPA (hash allows the inline anti-FOUC theme script in index.html)
+	@appCsp not path /offline.html
+	header @appCsp Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-N+dC9nx6VKeeFUiAUVh6XbLPoHrdLzvJqJ8+cEzPMNA=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.iconify.design https://api.simplesvg.com https://api.unisvg.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+
+	# Keep Spring Boot Actuator internal-only (Docker healthcheck queries container directly)
+	handle /api/actuator* {
+		respond 404
 	}
 
 	# Backend REST API and real-time SSE (/api/users/me/events)
@@ -23,9 +37,11 @@
 	@hashed path /assets/*
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 
-	# Always revalidate service worker and PWA manifest on reload
-	@pwa path /sw.js /manifest.webmanifest
-	header @pwa Cache-Control "no-cache"
+	# Always revalidate SPA HTML entrypoints, service worker, and PWA manifest on reload
+	@noCache {
+		not path /assets/* /icons/* /api/* *.png *.svg *.ico
+	}
+	header @noCache Cache-Control "no-cache"
 
 	# Static React SPA with client-side router fallback
 	handle {

@@ -3,7 +3,6 @@ package com.mir.homesync.domain.task;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.workspace.Workspace;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

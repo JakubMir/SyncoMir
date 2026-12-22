@@ -195,9 +195,12 @@ public class WorkspaceService {
         Workspace workspace = repository.findByIdWithMembers(workspaceId).orElseThrow(NotFoundException::new);
         accessGuard.requireOwner(workspace, currentUserId);
 
+        if (!workspace.hasMember(newOwnerId)) {
+            throw new BadRequestException();
+        }
+
         User newOwner = userService.getById(newOwnerId).orElseThrow(NotFoundException::new);
 
-        workspace.addMember(newOwner); // Ensure new owner is also in members set
         workspace.setOwner(newOwner);
         repository.save(workspace);
 

@@ -2,6 +2,7 @@ package com.mir.homesync.domain.workspace;
 
 import com.mir.homesync.BaseIntegrationTest;
 import com.mir.homesync.domain.task.dto.TaskRequest;
+import com.mir.homesync.domain.workspace.dto.ChangeOwnerRequest;
 import com.mir.homesync.domain.workspace.dto.WorkspaceUpdateMembersRequest;
 import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
 import io.restassured.http.ContentType;
@@ -74,6 +75,7 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
                 .body("data", hasSize(1))
                 .body("data[0].id", is(SEED_WS1_ID))
                 .body("data[0].name", is("Workspace1"))
+                .body("data[0].ownerId", is(SEED_USER1_ID))
                 .body("data[0].createdAt", notNullValue())
                 .body("data[0].color", is(nullValue()));
     }
@@ -349,5 +351,18 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
                 .then()
                 .statusCode(400)
                 .body("status", is(400));
+    }
+
+    @Test
+    void shouldReturn400WhenTransferringOwnershipToNonMember() {
+        ChangeOwnerRequest request = new ChangeOwnerRequest(java.util.UUID.fromString(SEED_NON_MEMBER_ID));
+
+        givenAuth(SEED_USER1_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(request)
+                .when()
+                .patch("/workspaces/" + SEED_WS1_ID + "/owner")
+                .then()
+                .statusCode(400);
     }
 }
