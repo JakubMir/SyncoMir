@@ -155,15 +155,15 @@
     "dangerZoneTitle": "Nebezpečná zóna",
     "dangerZoneDesc": "Nevratné akce související s účtem.",
     "deleteAccountTitle": "Smazat účet",
-    "deleteAccountDesc": "Trvale smaže váš účet, osobní recepty a odebere vás ze všech domácností.",
-    "ownedWorkspacesWarning_one": "Aktuálně vlastníte {{count}} domácnost. Nejdříve převeďte vlastnictví nebo ji smažte.",
-    "ownedWorkspacesWarning_few": "Aktuálně vlastníte {{count}} domácnosti. Nejdříve převeďte vlastnictví nebo je smažte.",
-    "ownedWorkspacesWarning_other": "Aktuálně vlastníte {{count}} domácností. Nejdříve převeďte vlastnictví nebo je smažte.",
+    "deleteAccountDesc": "Trvale smaže váš účet, osobní recepty, soukromé domácnosti a odebere vás ze sdílených domácností.",
+    "ownedWorkspacesWarning_one": "Aktuálně vlastníte {{count}} sdílenou domácnost. Nejdříve převeďte vlastnictví nebo ji smažte.",
+    "ownedWorkspacesWarning_few": "Aktuálně vlastníte {{count}} sdílené domácnosti. Nejdříve převeďte vlastnictví nebo je smažte.",
+    "ownedWorkspacesWarning_other": "Aktuálně vlastníte {{count}} sdílených domácností. Nejdříve převeďte vlastnictví nebo je smažte.",
     "deleteAccountDialogTitle": "Opravdu smazat účet?",
-    "deleteAccountDialogDesc": "Tuto akci nelze vrátit zpět. Váš profil, osobní recepty a aktivní relace budou trvale odstraněny.",
+    "deleteAccountDialogDesc": "Tuto akci nelze vrátit zpět. Váš profil, osobní recepty, soukromé domácnosti a aktivní relace budou trvale odstraněny.",
     "accountDeletedToast": "Účet byl smazán",
     "deleteAccountFailed": "Nepodařilo se smazat účet.",
-    "transferOwnershipFirst": "Před smazáním účtu převeďte vlastnictví svých domácností nebo je smažte."
+    "transferOwnershipFirst": "Před smazáním účtu převeďte vlastnictví svých sdílených domácností nebo je smažte."
   },
   "overview": {
     "welcomeTitle": "Vítejte v SyncoMir!",

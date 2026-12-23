@@ -163,10 +163,16 @@ function AppSidebar() {
         <Sidebar collapsible="icon" className="select-none">
             <SidebarHeader className="h-16 [@media(max-height:720px)]:h-12 border-b justify-center transition-colors">
                 <div className="flex items-center gap-2 w-full pl-1 group-data-[collapsible=icon]:hidden">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center">
-                        <Logo/>
-                    </div>
-                    <span className="text-base font-bold truncate">SyncoMir</span>
+                    <Link
+                        to={ROUTES.DASHBOARD}
+                        onClick={() => isMobile && setOpenMobile(false)}
+                        className="flex items-center gap-2 min-w-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center">
+                            <Logo/>
+                        </div>
+                        <span className="text-base font-bold truncate">SyncoMir</span>
+                    </Link>
                     <div className="ml-auto">
                         <SidebarTrigger className="cursor-pointer h-10 w-10"/>
                     </div>

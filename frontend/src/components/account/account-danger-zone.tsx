@@ -28,7 +28,8 @@ export function AccountDangerZone({ user }: { user: User }) {
     const { data: workspaces = [], isLoading: isWorkspacesLoading } = useWorkspaces();
     const deleteAccountMutation = useDeleteAccount();
 
-    const ownedCount = workspaces.filter((ws) => ws.ownerId === user.id).length;
+    // Only shared workspaces owned by the user block deletion; solo workspaces are deleted automatically
+    const ownedCount = workspaces.filter((ws) => ws.ownerId === user.id && (ws.memberCount ?? 1) > 1).length;
     const isBlockedByOwnership = ownedCount > 0;
 
     const handleDeleteAccount = async () => {

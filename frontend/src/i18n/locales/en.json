@@ -155,14 +155,14 @@
     "dangerZoneTitle": "Danger Zone",
     "dangerZoneDesc": "Irreversible and destructive account actions.",
     "deleteAccountTitle": "Delete Account",
-    "deleteAccountDesc": "Permanently delete your account, personal recipes, and remove yourself from all workspaces.",
-    "ownedWorkspacesWarning_one": "You currently own {{count}} workspace. Transfer ownership or delete it first.",
-    "ownedWorkspacesWarning_other": "You currently own {{count}} workspaces. Transfer ownership or delete them first.",
+    "deleteAccountDesc": "Permanently delete your account, personal recipes, solo workspaces, and remove yourself from shared workspaces.",
+    "ownedWorkspacesWarning_one": "You currently own {{count}} shared workspace. Transfer ownership or delete it first.",
+    "ownedWorkspacesWarning_other": "You currently own {{count}} shared workspaces. Transfer ownership or delete them first.",
     "deleteAccountDialogTitle": "Delete your account?",
-    "deleteAccountDialogDesc": "This action cannot be undone. Your profile, personal recipes, and active sessions will be permanently removed.",
+    "deleteAccountDialogDesc": "This action cannot be undone. Your profile, personal recipes, solo workspaces, and active sessions will be permanently removed.",
     "accountDeletedToast": "Account deleted",
     "deleteAccountFailed": "Failed to delete account.",
-    "transferOwnershipFirst": "Transfer ownership or delete your workspaces before deleting your account."
+    "transferOwnershipFirst": "Transfer ownership or delete your shared workspaces before deleting your account."
   },
   "overview": {
     "welcomeTitle": "Welcome to SyncoMir!",
