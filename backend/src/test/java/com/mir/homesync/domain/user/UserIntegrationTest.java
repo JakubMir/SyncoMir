@@ -3,6 +3,7 @@ package com.mir.homesync.domain.user;
 import com.mir.homesync.BaseIntegrationTest;
 import com.mir.homesync.auth.dto.RegisterRequest;
 import com.mir.homesync.domain.task.dto.TaskRequest;
+import com.mir.homesync.domain.workspace.dto.WorkspaceRequest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.jdbc.Sql;
@@ -119,6 +120,35 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .delete("/users/me")
                 .then()
                 .statusCode(400);
+    }
+
+    @Test
+    void shouldDeleteAccountAndSoloOwnedWorkspaces() {
+        WorkspaceRequest wsReq = new WorkspaceRequest("Solo Home", "HOUSE", "BLUE");
+        String soloWsId = givenAuth(SEED_NON_MEMBER_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(wsReq)
+                .when()
+                .post("/workspaces/create")
+                .then()
+                .statusCode(201)
+                .extract().path("data.id");
+
+        TaskRequest taskReq = new TaskRequest("Solo task", null, null, null, false);
+        givenAuth(SEED_NON_MEMBER_EMAIL)
+                .contentType(ContentType.JSON)
+                .body(taskReq)
+                .when()
+                .post("/tasks/" + soloWsId + "/create")
+                .then()
+                .statusCode(201);
+
+        // User owns only a solo workspace (no other members), so account deletion must succeed
+        givenAuth(SEED_NON_MEMBER_EMAIL)
+                .when()
+                .delete("/users/me")
+                .then()
+                .statusCode(204);
     }
 
     @Test

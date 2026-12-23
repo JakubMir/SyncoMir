@@ -108,13 +108,20 @@ public class UserService {
     public void deleteUser(UUID id) {
         User user = userRepository.findById(id).orElseThrow(NotFoundException::new);
 
-        if (workspaceRepository.existsByOwnerId(id)) {
+        List<Workspace> memberWorkspaces = workspaceRepository.findAllByMembers_IdOrderByCreatedAtDesc(user.getId());
+
+        // Block deletion only when the user owns a shared workspace with other members
+        boolean ownsSharedWorkspace = memberWorkspaces.stream()
+                .anyMatch(ws -> ws.isOwnedBy(id) && ws.getMembers().size() > 1);
+        if (ownsSharedWorkspace) {
             throw new BadRequestException();
         }
 
-        List<UUID> memberWorkspaceIds = workspaceRepository
-                .findAllByMembers_IdOrderByCreatedAtDesc(user.getId())
-                .stream()
+        List<Workspace> soloOwnedWorkspaces = memberWorkspaces.stream()
+                .filter(ws -> ws.isOwnedBy(id))
+                .toList();
+        List<UUID> otherMemberWorkspaceIds = memberWorkspaces.stream()
+                .filter(ws -> !ws.isOwnedBy(id))
                 .map(Workspace::getId)
                 .toList();
 
@@ -123,10 +130,17 @@ public class UserService {
 
         taskRepository.clearAssigneeFromAllTasks(user.getId());
         workspaceRepository.removeUserFromAllWorkspaces(user.getId());
+
+        // Auto-delete solo workspaces owned by the user (tasks, shop items, meal plans, invites cascade in DB)
+        if (!soloOwnedWorkspaces.isEmpty()) {
+            workspaceRepository.deleteAll(soloOwnedWorkspaces);
+            workspaceRepository.flush();
+        }
+
         userRepository.delete(user);
 
-        // Notify remaining members of each workspace after commit so open tabs drop the deleted member
-        for (UUID workspaceId : memberWorkspaceIds) {
+        // Notify remaining members of shared workspaces after commit so open tabs drop the deleted member
+        for (UUID workspaceId : otherMemberWorkspaceIds) {
             eventPublisher.publishEvent(new WorkspaceMembersRemovedEvent(this, workspaceId, List.of(user.getId())));
         }
 

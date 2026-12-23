@@ -77,6 +77,7 @@ public class WorkspaceIntegrationTest extends BaseIntegrationTest {
                 .body("data[0].id", is(SEED_WS1_ID))
                 .body("data[0].name", is("Workspace1"))
                 .body("data[0].ownerId", is(SEED_USER1_ID))
+                .body("data[0].memberCount", is(2))
                 .body("data[0].createdAt", notNullValue())
                 .body("data[0].color", is(nullValue()));
     }

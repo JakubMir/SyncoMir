@@ -28,6 +28,8 @@ public class WorkspaceSummaryResponse implements ResponseDto {
     @NotNull
     private UUID ownerId;
 
+    private int memberCount;
+
     @NotNull
     private Instant createdAt;
 
@@ -37,6 +39,7 @@ public class WorkspaceSummaryResponse implements ResponseDto {
         this.icon = workspace.getIcon();
         this.color = workspace.getColor();
         this.ownerId = workspace.getOwner().getId();
+        this.memberCount = workspace.getMembers().size();
         this.createdAt = workspace.getCreatedAt();
     }
 }

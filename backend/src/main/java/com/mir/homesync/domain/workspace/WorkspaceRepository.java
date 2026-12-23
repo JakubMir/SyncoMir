@@ -10,8 +10,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface WorkspaceRepository extends JpaRepository<Workspace, UUID> {
-    // Eagerly fetch owner so WorkspaceSummaryResponse can expose ownerId with open-in-view=false
-    @EntityGraph(attributePaths = {"owner"})
+    // Eagerly fetch owner and members so WorkspaceSummaryResponse can expose ownerId & memberCount with open-in-view=false
+    @EntityGraph(attributePaths = {"owner", "members"})
     List<Workspace> findAllByMembers_IdOrderByCreatedAtDesc(UUID userId);
 
     boolean existsByOwnerId(UUID ownerId);
