@@ -60,7 +60,8 @@ class AuthServiceSecurityTest {
                 passwordEncoder,
                 jwtService,
                 oauthUserInfoProvider,
-                workspaceInviteService
+                workspaceInviteService,
+                eventPublisher
         );
         ReflectionTestUtils.setField(authService, "refreshExpiration", 86400000L);
         ReflectionTestUtils.setField(authService, "refreshRememberExpiration", 2592000000L);

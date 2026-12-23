@@ -1,7 +1,9 @@
 package com.mir.homesync.listeners;
 
 import com.mir.homesync.auth.EmailService;
+import com.mir.homesync.events.UserDeletedEvent;
 import com.mir.homesync.events.UserInvitedEvent;
+import com.mir.homesync.events.UserRegisteredEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -45,6 +47,34 @@ class NotificationEventListenerTest {
         Method method = NotificationEventListener.class.getMethod("handleUserInvitedEvent", UserInvitedEvent.class);
         TransactionalEventListener annotation = method.getAnnotation(TransactionalEventListener.class);
 
+        assertThat(annotation).isNotNull();
+        assertThat(annotation.phase()).isEqualTo(TransactionPhase.AFTER_COMMIT);
+    }
+
+    @Test
+    void handleUserRegistered_sendsWelcomeEmailAndIsAfterCommit() throws NoSuchMethodException {
+        NotificationEventListener listener = new NotificationEventListener(emailService, "https://syncomir.duckdns.org");
+
+        listener.handleUserRegistered(new UserRegisteredEvent("new@mail.com", "Alice"));
+
+        verify(emailService, times(1)).sendWelcomeEmail("new@mail.com", "Alice", "https://syncomir.duckdns.org");
+
+        Method method = NotificationEventListener.class.getMethod("handleUserRegistered", UserRegisteredEvent.class);
+        TransactionalEventListener annotation = method.getAnnotation(TransactionalEventListener.class);
+        assertThat(annotation).isNotNull();
+        assertThat(annotation.phase()).isEqualTo(TransactionPhase.AFTER_COMMIT);
+    }
+
+    @Test
+    void handleUserDeleted_sendsAccountDeletedEmailAndIsAfterCommit() throws NoSuchMethodException {
+        NotificationEventListener listener = new NotificationEventListener(emailService, "https://syncomir.duckdns.org");
+
+        listener.handleUserDeleted(new UserDeletedEvent("bye@mail.com", "Bob"));
+
+        verify(emailService, times(1)).sendAccountDeletedEmail("bye@mail.com", "Bob");
+
+        Method method = NotificationEventListener.class.getMethod("handleUserDeleted", UserDeletedEvent.class);
+        TransactionalEventListener annotation = method.getAnnotation(TransactionalEventListener.class);
         assertThat(annotation).isNotNull();
         assertThat(annotation.phase()).isEqualTo(TransactionPhase.AFTER_COMMIT);
     }

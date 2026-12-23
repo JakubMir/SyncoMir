@@ -4,11 +4,13 @@ import com.mir.homesync.auth.dto.*;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
 import com.mir.homesync.domain.workspace.WorkspaceInviteService;
+import com.mir.homesync.events.UserRegisteredEvent;
 import com.mir.homesync.utils.exceptions.ConflictException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
 import com.mir.homesync.utils.helpers.AuthUtils;
 import com.mir.homesync.utils.helpers.EmailNormalizer;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final OAuthUserInfoProvider oauthUserInfoProvider;
     private final WorkspaceInviteService workspaceInviteService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${homesync.jwt.refresh-expiration}")
     private long refreshExpiration;
@@ -37,7 +40,8 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             OAuthUserInfoProvider oauthUserInfoProvider,
-            WorkspaceInviteService workspaceInviteService
+            WorkspaceInviteService workspaceInviteService,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
@@ -45,6 +49,7 @@ public class AuthService {
         this.jwtService = jwtService;
         this.oauthUserInfoProvider = oauthUserInfoProvider;
         this.workspaceInviteService = workspaceInviteService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -62,6 +67,8 @@ public class AuthService {
         if (request.getToken() != null && !request.getToken().isBlank()) {
             workspaceInviteService.processInviteToken(user, request.getToken());
         }
+
+        eventPublisher.publishEvent(new UserRegisteredEvent(user.getEmail(), user.getName()));
 
         return issueSession(user, refreshExpiration, false);
     }
@@ -90,7 +97,9 @@ public class AuthService {
         String normalizedEmail = EmailNormalizer.normalize(userInfo.email());
 
         // Find existing user or auto-register with a random password (user logs in via Google)
+        boolean[] isNewUser = {false};
         User user = userRepository.findByEmail(normalizedEmail).orElseGet(() -> {
+            isNewUser[0] = true;
             String randomPassword = UUID.randomUUID().toString();
             String hash = passwordEncoder.encode(randomPassword);
             User newUser = new User(normalizedEmail, hash, userInfo.name());
@@ -100,6 +109,10 @@ public class AuthService {
         // Process workspace invite outside any OAuth catch block so Forbidden/NotFound propagate cleanly
         if (request.getToken() != null && !request.getToken().isBlank()) {
             workspaceInviteService.processInviteToken(user, request.getToken());
+        }
+
+        if (isNewUser[0]) {
+            eventPublisher.publishEvent(new UserRegisteredEvent(user.getEmail(), user.getName()));
         }
 
         return issueSession(user, refreshExpiration, false);

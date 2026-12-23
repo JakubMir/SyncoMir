@@ -8,6 +8,7 @@ import com.mir.homesync.domain.user.dto.UserUpdateRequest;
 import com.mir.homesync.domain.workspace.Workspace;
 import com.mir.homesync.domain.workspace.WorkspaceRepository;
 import com.mir.homesync.domain.workspace.WorkspaceSseService;
+import com.mir.homesync.events.UserDeletedEvent;
 import com.mir.homesync.events.workspace.WorkspaceMembersRemovedEvent;
 import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.ConflictException;
@@ -107,6 +108,8 @@ public class UserService {
     @Transactional
     public void deleteUser(UUID id) {
         User user = userRepository.findById(id).orElseThrow(NotFoundException::new);
+        String userEmail = user.getEmail();
+        String userName = user.getName();
 
         List<Workspace> memberWorkspaces = workspaceRepository.findAllByMembers_IdOrderByCreatedAtDesc(user.getId());
 
@@ -138,6 +141,8 @@ public class UserService {
         }
 
         userRepository.deleteById(id);
+
+        eventPublisher.publishEvent(new UserDeletedEvent(userEmail, userName));
 
         // Notify remaining members of shared workspaces after commit so open tabs drop the deleted member
         for (UUID workspaceId : otherMemberWorkspaceIds) {

@@ -2,7 +2,9 @@ package com.mir.homesync.listeners;
 
 import com.mir.homesync.auth.EmailService;
 import com.mir.homesync.events.PasswordResetRequestedEvent;
+import com.mir.homesync.events.UserDeletedEvent;
 import com.mir.homesync.events.UserInvitedEvent;
+import com.mir.homesync.events.UserRegisteredEvent;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
@@ -54,6 +56,28 @@ public class NotificationEventListener {
             emailService.sendPasswordResetEmail(event.getEmail(), resetLink);
         } catch (MailException e) {
             log.error("Error while sending password reset email to {}", event.getEmail(), e);
+        }
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleUserRegistered(UserRegisteredEvent event) {
+        try {
+            log.info("Sending welcome e-mail to {}", event.getEmail());
+            emailService.sendWelcomeEmail(event.getEmail(), event.getName(), frontendUrl);
+        } catch (MailException e) {
+            log.error("Error while sending welcome email to {}", event.getEmail(), e);
+        }
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleUserDeleted(UserDeletedEvent event) {
+        try {
+            log.info("Sending account deleted confirmation e-mail to {}", event.getEmail());
+            emailService.sendAccountDeletedEmail(event.getEmail(), event.getName());
+        } catch (MailException e) {
+            log.error("Error while sending account deleted email to {}", event.getEmail(), e);
         }
     }
 }
