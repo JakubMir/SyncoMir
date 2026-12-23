@@ -28,8 +28,8 @@ public interface WorkspaceRepository extends JpaRepository<Workspace, UUID> {
     @Query("SELECT w FROM Workspace w JOIN w.members m WHERE w.id = :workspaceId AND m.id = :userId")
     Optional<Workspace> findByIdAndMemberId( UUID workspaceId, UUID userId);
 
-    // Bulk delete - avoid N+1 problem
-    @Modifying
+    // Bulk delete - avoid N+1 problem; flush & clear persistence context so managed Workspace.members don't hold stale User refs
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = "DELETE FROM workspace_members WHERE user_id = :userId", nativeQuery = true)
     void removeUserFromAllWorkspaces(UUID userId);
 

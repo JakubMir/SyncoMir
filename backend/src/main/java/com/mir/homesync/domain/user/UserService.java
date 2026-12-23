@@ -117,27 +117,27 @@ public class UserService {
             throw new BadRequestException();
         }
 
-        List<Workspace> soloOwnedWorkspaces = memberWorkspaces.stream()
+        List<UUID> soloOwnedWorkspaceIds = memberWorkspaces.stream()
                 .filter(ws -> ws.isOwnedBy(id))
+                .map(Workspace::getId)
                 .toList();
         List<UUID> otherMemberWorkspaceIds = memberWorkspaces.stream()
                 .filter(ws -> !ws.isOwnedBy(id))
                 .map(Workspace::getId)
                 .toList();
 
-        refreshTokenRepository.deleteByUser_Id(user.getId());
-        passwordResetTokenRepository.deleteByUserId(user.getId());
+        refreshTokenRepository.deleteByUser_Id(id);
+        passwordResetTokenRepository.deleteByUserId(id);
 
-        taskRepository.clearAssigneeFromAllTasks(user.getId());
-        workspaceRepository.removeUserFromAllWorkspaces(user.getId());
+        taskRepository.clearAssigneeFromAllTasks(id);
+        workspaceRepository.removeUserFromAllWorkspaces(id);
 
         // Auto-delete solo workspaces owned by the user (tasks, shop items, meal plans, invites cascade in DB)
-        if (!soloOwnedWorkspaces.isEmpty()) {
-            workspaceRepository.deleteAll(soloOwnedWorkspaces);
-            workspaceRepository.flush();
+        if (!soloOwnedWorkspaceIds.isEmpty()) {
+            workspaceRepository.deleteAllByIdInBatch(soloOwnedWorkspaceIds);
         }
 
-        userRepository.delete(user);
+        userRepository.deleteById(id);
 
         // Notify remaining members of shared workspaces after commit so open tabs drop the deleted member
         for (UUID workspaceId : otherMemberWorkspaceIds) {

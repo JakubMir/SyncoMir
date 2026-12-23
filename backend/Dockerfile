@@ -20,7 +20,7 @@ COPY --from=build --chown=app:app /app/build/libs/*.jar app.jar
 USER app
 EXPOSE 8090
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+HEALTHCHECK --interval=15s --timeout=5s --start-period=120s --retries=5 \
     CMD wget -qO- http://localhost:8090/actuator/health | grep -q '"status":"UP"' || exit 1
 
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
