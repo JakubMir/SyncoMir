@@ -57,8 +57,8 @@
 <body>
   <main class="card">
     <img id="offline-logo" src="/logo-light.png" alt="SyncoMir" width="48" height="48" />
-    <h1 id="offline-title">You are offline</h1>
-    <p id="offline-desc">SyncoMir needs an internet connection to sync your shared shopping lists, tasks, and meal plans.</p>
+    <h1 id="offline-title">SyncoMir is temporarily unavailable</h1>
+    <p id="offline-desc">The server is currently unreachable or undergoing brief maintenance. Please try again in a moment.</p>
     <button id="offline-retry" type="button" onclick="window.location.reload()">Try Again</button>
   </main>
   <script>
@@ -69,15 +69,56 @@
         if (logo) logo.src = isDark ? "/logo-dark.png" : "/logo-light.png";
 
         var storedLang = localStorage.getItem("syncomir-lang");
-        var lang = storedLang || (navigator.language || "en").toLowerCase();
-        if (lang.indexOf("cs") === 0 || lang.indexOf("sk") === 0) {
-          document.documentElement.lang = "cs";
-          document.title = "Offline — SyncoMir";
-          document.getElementById("offline-title").textContent = "Jste offline";
-          document.getElementById("offline-desc").textContent =
-            "SyncoMir potřebuje připojení k internetu pro synchronizaci sdílených nákupních seznamů, úkolů a jídelníčku.";
-          document.getElementById("offline-retry").textContent = "Zkusit znovu";
+        var lang = (storedLang || navigator.language || "en").toLowerCase();
+        var isCs = lang.indexOf("cs") === 0 || lang.indexOf("sk") === 0;
+        if (isCs) document.documentElement.lang = "cs";
+
+        function updateCopy() {
+          var isOffline = navigator.onLine === false;
+          var titleEl = document.getElementById("offline-title");
+          var descEl = document.getElementById("offline-desc");
+          var retryEl = document.getElementById("offline-retry");
+
+          if (isCs) {
+            if (retryEl) retryEl.textContent = "Zkusit znovu";
+            if (isOffline) {
+              document.title = "Offline — SyncoMir";
+              if (titleEl) titleEl.textContent = "Jste offline";
+              if (descEl) {
+                descEl.textContent =
+                  "SyncoMir potřebuje připojení k internetu pro synchronizaci sdílených nákupních seznamů, úkolů a jídelníčku.";
+              }
+            } else {
+              document.title = "Nedostupné — SyncoMir";
+              if (titleEl) titleEl.textContent = "SyncoMir není momentálně k dispozici";
+              if (descEl) {
+                descEl.textContent =
+                  "Server momentálně neodpovídá nebo probíhá krátká údržba. Zkuste to prosím za chvíli znovu.";
+              }
+            }
+          } else {
+            if (retryEl) retryEl.textContent = "Try Again";
+            if (isOffline) {
+              document.title = "Offline — SyncoMir";
+              if (titleEl) titleEl.textContent = "You are offline";
+              if (descEl) {
+                descEl.textContent =
+                  "SyncoMir needs an internet connection to sync your shared shopping lists, tasks, and meal plans.";
+              }
+            } else {
+              document.title = "Unavailable — SyncoMir";
+              if (titleEl) titleEl.textContent = "SyncoMir is temporarily unavailable";
+              if (descEl) {
+                descEl.textContent =
+                  "The server is currently unreachable or undergoing brief maintenance. Please try again in a moment.";
+              }
+            }
+          }
         }
+
+        updateCopy();
+        window.addEventListener("online", updateCopy);
+        window.addEventListener("offline", updateCopy);
       } catch (e) {}
     })();
   </script>

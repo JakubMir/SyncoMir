@@ -1,4 +1,4 @@
-const CACHE_NAME = 'syncomir-shell-v2';
+const CACHE_NAME = 'syncomir-shell-v3';
 const STATIC_OFFLINE_LOGOS = ['/logo-light.png', '/logo-dark.png'];
 const REVALIDATED_SHELL = ['/offline.html', '/manifest.webmanifest'];
 const PRECACHE_ASSETS = [...STATIC_OFFLINE_LOGOS, ...REVALIDATED_SHELL];
