@@ -37,7 +37,20 @@ public class SseNotificationListener {
         List<UUID> explicitRecipients = event.getExplicitRecipientIds();
         List<UUID> additionalRecipients = event.getAdditionalRecipientIds();
 
-        for (UUID workspaceId : event.getTargetWorkspaceIds()) {
+        List<UUID> targetWorkspaceIds = event.getTargetWorkspaceIds();
+        if (targetWorkspaceIds.isEmpty()) {
+            if (explicitRecipients != null && !explicitRecipients.isEmpty()) {
+                sseService.sendFatEventToUsers(
+                        explicitRecipients,
+                        null,
+                        event.getEventType(),
+                        event.getPayload()
+                );
+            }
+            return;
+        }
+
+        for (UUID workspaceId : targetWorkspaceIds) {
             List<UUID> recipients;
             if (explicitRecipients != null) {
                 recipients = explicitRecipients;

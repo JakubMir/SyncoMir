@@ -1,5 +1,6 @@
 package com.mir.homesync.domain.workspace;
 
+import com.mir.homesync.domain.group.WorkspaceGroupService;
 import com.mir.homesync.domain.shopitem.ShopItemRepository;
 import com.mir.homesync.domain.task.TaskRepository;
 import com.mir.homesync.domain.user.User;
@@ -39,6 +40,8 @@ class WorkspaceInviteSecurityTest {
     @Mock
     private WorkspaceInviteRepository inviteRepository;
     @Mock
+    private WorkspaceGroupService workspaceGroupService;
+    @Mock
     private ApplicationEventPublisher eventPublisher;
 
     private WorkspaceInviteService inviteService;
@@ -55,6 +58,7 @@ class WorkspaceInviteSecurityTest {
                 taskRepository,
                 shopItemRepository,
                 inviteService,
+                workspaceGroupService,
                 eventPublisher
         );
     }

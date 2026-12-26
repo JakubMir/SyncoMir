@@ -1,5 +1,6 @@
 package com.mir.homesync.domain.workspace;
 
+import com.mir.homesync.domain.group.WorkspaceGroupService;
 import com.mir.homesync.domain.shopitem.ShopItemRepository;
 import com.mir.homesync.domain.task.TaskRepository;
 import com.mir.homesync.domain.user.User;
@@ -31,6 +32,7 @@ public class WorkspaceService {
     private final ShopItemRepository shopItemRepository;
     private final UserService userService;
     private final WorkspaceInviteService inviteService;
+    private final WorkspaceGroupService workspaceGroupService;
     private final ApplicationEventPublisher eventPublisher;
 
     public WorkspaceService(
@@ -40,6 +42,7 @@ public class WorkspaceService {
             TaskRepository taskRepository,
             ShopItemRepository shopItemRepository,
             WorkspaceInviteService inviteService,
+            WorkspaceGroupService workspaceGroupService,
             ApplicationEventPublisher eventPublisher
     ) {
         this.repository = workspaceRepository;
@@ -48,6 +51,7 @@ public class WorkspaceService {
         this.taskRepository = taskRepository;
         this.shopItemRepository = shopItemRepository;
         this.inviteService = inviteService;
+        this.workspaceGroupService = workspaceGroupService;
         this.eventPublisher = eventPublisher;
     }
 
@@ -157,6 +161,8 @@ public class WorkspaceService {
             workspace.removeMember(user);
         }
         repository.save(workspace);
+
+        workspaceGroupService.pruneWorkspaceForRemovedUsers(workspaceId, userIdsToRemove);
 
         eventPublisher.publishEvent(new WorkspaceMembersRemovedEvent(this, workspaceId, userIdsToRemove));
     }

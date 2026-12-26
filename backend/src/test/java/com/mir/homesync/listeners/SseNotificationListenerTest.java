@@ -4,6 +4,7 @@ import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.workspace.Workspace;
 import com.mir.homesync.domain.workspace.WorkspaceRepository;
 import com.mir.homesync.domain.workspace.WorkspaceSseService;
+import com.mir.homesync.events.group.WorkspaceGroupChangedEvent;
 import com.mir.homesync.events.meal.RecipeDeletedEvent;
 import com.mir.homesync.events.workspace.WorkspaceDeletedEvent;
 import com.mir.homesync.events.workspace.WorkspaceMembersRemovedEvent;
@@ -112,5 +113,18 @@ class SseNotificationListenerTest {
 
         verify(sseService).sendFatEventToUsers(List.of(u1Id), ws1, "RECIPE_DELETED", recipeId);
         verify(sseService).sendFatEventToUsers(List.of(u2Id), ws2, "RECIPE_DELETED", recipeId);
+    }
+
+    @Test
+    void handleWorkspaceSseEvent_userScopedGroupEvent_deliversWithNullWorkspaceId() {
+        UUID groupId = UUID.randomUUID();
+        UUID u1 = UUID.randomUUID();
+        UUID u2 = UUID.randomUUID();
+
+        WorkspaceGroupChangedEvent event = new WorkspaceGroupChangedEvent(this, groupId, "CREATED", List.of(u1, u2));
+        listener.handleWorkspaceSseEvent(event);
+
+        verifyNoInteractions(workspaceRepository);
+        verify(sseService).sendFatEventToUsers(List.of(u1, u2), null, "GROUPS_CHANGED", event.getPayload());
     }
 }

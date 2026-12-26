@@ -2,6 +2,7 @@ package com.mir.homesync.domain.user;
 
 import com.mir.homesync.auth.PasswordResetTokenRepository;
 import com.mir.homesync.auth.RefreshTokenRepository;
+import com.mir.homesync.domain.group.WorkspaceGroupService;
 import com.mir.homesync.domain.task.TaskRepository;
 import com.mir.homesync.domain.user.dto.PasswordChangeRequest;
 import com.mir.homesync.domain.user.dto.UserUpdateRequest;
@@ -38,6 +39,7 @@ public class UserService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final WorkspaceSseService workspaceSseService;
+    private final WorkspaceGroupService workspaceGroupService;
     private final ApplicationEventPublisher eventPublisher;
 
     public UserService(
@@ -48,6 +50,7 @@ public class UserService {
             RefreshTokenRepository refreshTokenRepository,
             PasswordResetTokenRepository passwordResetTokenRepository,
             WorkspaceSseService workspaceSseService,
+            WorkspaceGroupService workspaceGroupService,
             ApplicationEventPublisher eventPublisher
     ) {
         this.userRepository = userRepository;
@@ -57,6 +60,7 @@ public class UserService {
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.workspaceSseService = workspaceSseService;
+        this.workspaceGroupService = workspaceGroupService;
         this.eventPublisher = eventPublisher;
     }
 
@@ -128,6 +132,8 @@ public class UserService {
                 .filter(ws -> !ws.isOwnedBy(id))
                 .map(Workspace::getId)
                 .toList();
+
+        workspaceGroupService.notifySharedGroupsOnUserDelete(id);
 
         refreshTokenRepository.deleteByUser_Id(id);
         passwordResetTokenRepository.deleteByUserId(id);
