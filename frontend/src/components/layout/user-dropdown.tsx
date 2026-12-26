@@ -62,7 +62,7 @@ function UserDropdown({ children, side = "bottom", align = "end" }: UserDropdown
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => navigate(ROUTES.ACCOUNT_SETTINGS)} className="cursor-pointer">
-                    <Settings className="mr-2 h-4 w-4" aria-hidden="true" />
+                    <Settings className="h-4 w-4" aria-hidden="true" />
                     {t("nav.accountSettings")}
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -70,17 +70,15 @@ function UserDropdown({ children, side = "bottom", align = "end" }: UserDropdown
                     className="cursor-pointer"
                 >
                     {resolvedTheme === "dark" ? (
-                        <Sun className="mr-2 h-4 w-4" aria-hidden="true" />
+                        <Sun className="h-4 w-4" aria-hidden="true" />
                     ) : (
-                        <Moon className="mr-2 h-4 w-4" aria-hidden="true" />
+                        <Moon className="h-4 w-4" aria-hidden="true" />
                     )}
                     {t("nav.toggleTheme")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleToggleLanguage} className="cursor-pointer justify-between">
-                    <span className="flex items-center">
-                        <Languages className="mr-2 h-4 w-4" aria-hidden="true" />
-                        {t("common.language")}
-                    </span>
+                <DropdownMenuItem onClick={handleToggleLanguage} className="cursor-pointer">
+                    <Languages className="h-4 w-4" aria-hidden="true" />
+                    <span className="flex-1">{t("common.language")}</span>
                     <span className="text-xs font-semibold text-muted-foreground uppercase">
                         {currentLang === "cs" ? "CZ" : "EN"}
                     </span>
@@ -90,7 +88,7 @@ function UserDropdown({ children, side = "bottom", align = "end" }: UserDropdown
                     onClick={handleLogout}
                     className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
                 >
-                    <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
                     {t("nav.logOut")}
                 </DropdownMenuItem>
             </DropdownMenuContent>

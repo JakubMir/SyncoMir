@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { recipeService } from "@/services/recipeService";
 import type { RecipeRequest } from "@/types";
 import { shopItemKeys } from "@/hooks/use-shop-items";
+import { workspaceKeys } from "@/hooks/use-workspaces";
 import {mealKeys} from "@/hooks/use-meals.ts";
 import { isValidUuid } from "@/lib/utils";
 
@@ -65,6 +66,19 @@ export function useImportRecipeToShopList(workspaceId: string) {
         mutationFn: (recipeId: string) => recipeService.importRecipeToShopList(workspaceId, recipeId),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shopItemKeys.list(workspaceId) });
+            queryClient.invalidateQueries({ queryKey: workspaceKeys.overview(workspaceId) });
+        },
+    });
+}
+
+export function useImportRecipeToWorkspace() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ workspaceId, recipeId }: { workspaceId: string; recipeId: string }) =>
+            recipeService.importRecipeToShopList(workspaceId, recipeId),
+        onSuccess: (_data, { workspaceId }) => {
+            queryClient.invalidateQueries({ queryKey: shopItemKeys.list(workspaceId) });
+            queryClient.invalidateQueries({ queryKey: workspaceKeys.overview(workspaceId) });
         },
     });
 }
