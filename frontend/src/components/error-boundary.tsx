@@ -26,7 +26,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, Error
     render() {
         if (this.state.hasError) {
             return (
-                <div className="flex flex-col items-center justify-center min-h-screen px-4 text-center bg-background text-foreground">
+                <div className="flex flex-col items-center justify-center min-h-dvh px-4 text-center bg-background text-foreground">
                     <div className="w-12 h-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mb-4">
                         <AlertCircle className="w-6 h-6" aria-hidden="true" />
                     </div>

@@ -217,6 +217,13 @@ input[type="search"]::-webkit-search-cancel-button {
     }
 }
 
+/* Prevent rubber-band overscroll bounce on short/empty pages in installed PWA mode */
+@media (display-mode: standalone) {
+    html, body {
+        overscroll-behavior-y: none;
+    }
+}
+
 /* Honor user's reduced-motion preference (web-design-guidelines) */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {

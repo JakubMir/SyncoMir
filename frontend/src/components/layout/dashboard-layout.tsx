@@ -19,7 +19,7 @@ function DashboardLayout({children}: { children: React.ReactNode }) {
     return (<TooltipProvider delayDuration={0}>
         <SidebarProvider>
             <AppSidebar/>
-            <main className="flex w-full flex-col bg-muted/20 min-h-screen">
+            <main className="flex flex-1 min-w-0 w-full flex-col bg-muted/20">
                 <header
                     className="flex md:hidden select-none h-14 shrink-0 items-center gap-2 border-b px-4 justify-between bg-background sticky top-0 z-40">
                     <div className="flex items-center w-12 shrink-0">

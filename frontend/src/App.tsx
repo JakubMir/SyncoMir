@@ -71,6 +71,7 @@ const DocumentTitleSync = () => {
 
 function App() {
     const { theme } = useTheme();
+    const isAuthInitialized = useAuthStore((state) => state.isAuthInitialized);
 
     // Restore in-memory session once on initial page load using the HttpOnly refresh cookie
     useEffect(() => {
@@ -79,10 +80,28 @@ function App() {
         }
     }, []);
 
+    // Dismiss standalone PWA launch splash once initial auth bootstrap completes (with a failsafe timeout)
+    useEffect(() => {
+        const dismissSplash = () => {
+            const splash = document.getElementById("pwa-splash");
+            if (!splash || splash.classList.contains("pwa-splash--hide")) return;
+            splash.classList.add("pwa-splash--hide");
+            window.setTimeout(() => splash.remove(), 260);
+        };
+
+        if (isAuthInitialized) {
+            dismissSplash();
+            return;
+        }
+
+        const failsafeTimer = window.setTimeout(dismissSplash, 3000);
+        return () => window.clearTimeout(failsafeTimer);
+    }, [isAuthInitialized]);
+
     return (<ErrorBoundary><QueryClientProvider client={queryClient}>
             <BrowserRouter>
                 <DocumentTitleSync />
-                <div className="flex flex-col min-h-screen bg-background text-foreground antialiased">
+                <div className="flex flex-col min-h-dvh bg-background text-foreground antialiased">
                     <div className="flex-1 flex flex-col">
                         <Suspense fallback={<RouteFallback />}>
                             <Routes>
