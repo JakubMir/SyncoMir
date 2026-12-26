@@ -1,5 +1,5 @@
 import React from "react";
-import { Languages, LogOut, Moon, Settings, Sun } from "lucide-react";
+import { Languages, LogOut, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -11,7 +11,6 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuthStore } from "@/store/authStore";
-import { useTheme } from "@/components/theme-context";
 import { authService } from "@/services/authService";
 import { ROUTES } from "@/config/routes";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -26,7 +25,6 @@ interface UserDropdownProps {
 
 function UserDropdown({ children, side = "bottom", align = "end" }: UserDropdownProps) {
     const user = useAuthStore((state) => state.user);
-    const { resolvedTheme, setTheme } = useTheme();
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
 
@@ -64,17 +62,6 @@ function UserDropdown({ children, side = "bottom", align = "end" }: UserDropdown
                 <DropdownMenuItem onClick={() => navigate(ROUTES.ACCOUNT_SETTINGS)} className="cursor-pointer">
                     <Settings className="h-4 w-4" aria-hidden="true" />
                     {t("nav.accountSettings")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                    onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-                    className="cursor-pointer"
-                >
-                    {resolvedTheme === "dark" ? (
-                        <Sun className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                        <Moon className="h-4 w-4" aria-hidden="true" />
-                    )}
-                    {t("nav.toggleTheme")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleToggleLanguage} className="cursor-pointer">
                     <Languages className="h-4 w-4" aria-hidden="true" />

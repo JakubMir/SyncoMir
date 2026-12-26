@@ -42,7 +42,7 @@
     "recipes": "Recipes",
     "newRecipe": "New Recipe",
     "editRecipe": "Edit Recipe",
-    "accountSettings": "Account Settings"
+    "accountSettings": "Settings"
   },
   "nav": {
     "signIn": "Sign In",
@@ -60,8 +60,7 @@
     "createWorkspace": "Create workspace",
     "settingsFor": "Settings for {{name}}",
     "userMenu": "User menu",
-    "accountSettings": "Account settings",
-    "toggleTheme": "Toggle theme",
+    "accountSettings": "Settings",
     "logOut": "Log out"
   },
   "landing": {
@@ -139,14 +138,25 @@
     "googleInviteEmailMismatch": "This invitation belongs to a different email address."
   },
   "account": {
-    "title": "Account Settings",
-    "description": "Manage your profile details, password, and account security.",
+    "title": "Settings",
+    "description": "Manage your profile, appearance, password, and account security.",
     "profileTitle": "Profile",
     "profileDesc": "Update your display name and account email address.",
     "namePlaceholder": "Your name",
     "profileUpdated": "Profile updated",
     "profileUpdateFailed": "Failed to update profile.",
     "emailInUse": "This email address is already in use.",
+    "appearanceTitle": "Appearance",
+    "appearanceDesc": "Customize display size and theme for this device.",
+    "displaySizeLabel": "Text & icon size",
+    "displaySizeHint": "Scales text, icons, and buttons across the app. Saved per device.",
+    "scaleCompact": "Compact",
+    "scaleDefault": "Default",
+    "scaleLarge": "Large",
+    "themeLabel": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
     "passwordTitle": "Change Password",
     "passwordDesc": "Updating your password signs you out of all active devices for security.",
     "currentPasswordLabel": "Current Password",

@@ -67,7 +67,7 @@ export function GroupIconStack({
         <div className={cn("relative h-7 w-7 shrink-0", className)} aria-hidden="true">
             {/* Back (top-left) workspace tile */}
             <div
-                className="absolute top-0 left-0 flex h-[19px] w-[19px] items-center justify-center rounded-[5px] border shadow-2xs"
+                className="absolute top-0 left-0 flex h-[68%] w-[68%] items-center justify-center rounded-[5px] border shadow-2xs"
                 style={{
                     backgroundColor: hexWithOpacity(firstColor, 0.14),
                     borderColor: hexWithOpacity(firstColor, 0.38),
@@ -79,7 +79,7 @@ export function GroupIconStack({
             {/* Front (bottom-right) workspace tile with solid surface backing for crisp dark-mode overlap */}
             <div
                 className={cn(
-                    "absolute bottom-0 right-0 h-[19px] w-[19px] rounded-[5px]",
+                    "absolute bottom-0 right-0 h-[68%] w-[68%] rounded-[5px]",
                     surfaceClassName
                 )}
             >

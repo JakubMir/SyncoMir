@@ -43,7 +43,7 @@ export default function WorkspaceOverviewPage() {
                         <TabsTrigger value="shopping" className="text-xs sm:text-sm gap-1.5 py-2.5">
                             {t("overview.tabShopping")}
                             {activeShopCount > 0 && (
-                                <span className="text-[10px] px-1.5 py-0.5 bg-muted rounded-full font-medium">
+                                <span className="text-[0.625rem] px-1.5 py-0.5 bg-muted rounded-full font-medium">
                                     {activeShopCount}
                                 </span>)}
                         </TabsTrigger>
@@ -53,7 +53,7 @@ export default function WorkspaceOverviewPage() {
                         <TabsTrigger value="tasks" className="text-xs sm:text-sm gap-1.5 py-2.5">
                             {t("overview.tabTasks")}
                             {openTasksCount > 0 && (
-                                <span className="text-[10px] px-1.5 py-0.5 bg-muted rounded-full font-medium">
+                                <span className="text-[0.625rem] px-1.5 py-0.5 bg-muted rounded-full font-medium">
                                     {openTasksCount}
                                 </span>)}
                         </TabsTrigger>

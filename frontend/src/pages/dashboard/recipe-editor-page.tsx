@@ -141,9 +141,10 @@ function RecipeEditorPage() {
     return (<div className="max-w-3xl mx-auto space-y-4 w-full">
             <div className="flex flex-col items-start justify-between">
                 <Button
-                    variant="link"
+                    variant="outline"
+                    size="sm"
                     asChild
-                    className="text-muted-foreground hover:text-foreground gap-2 pl-0 cursor-pointer"
+                    className="mb-3 gap-1.5 border-border/70 text-foreground"
                 >
                     <Link to={ROUTES.RECIPES}>
                         <ArrowLeft className="w-4 h-4" aria-hidden="true"/> {t("recipes.backToRecipes")}

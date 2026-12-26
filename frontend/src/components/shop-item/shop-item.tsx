@@ -250,7 +250,7 @@ export function ShopItem({ item, workspaceId, workspaceBadge }: ShopItemProps) {
             workspaceBadge={workspaceBadge}
             onEditClick={() => setIsEditing(true)}
             className="p-3.5 sm:p-4 bg-card border-border/50 hover:border-border hover:shadow-xs"
-            titleClassName="text-[15px] [overflow-wrap:anywhere]"
+            titleClassName="text-[0.9375rem] [overflow-wrap:anywhere]"
             descriptionClassName="text-sm [overflow-wrap:anywhere] line-clamp-2"
         />
     );
@@ -288,7 +288,7 @@ export function SortableShopItem({ item, workspaceId, workspaceBadge }: ShopItem
                 "p-3.5 sm:p-4 bg-card border-border/50 hover:border-border hover:shadow-xs",
                 isDragging && "opacity-50 z-50 ring-2 ring-primary/20"
             )}
-            titleClassName="text-[15px] [overflow-wrap:anywhere]"
+            titleClassName="text-[0.9375rem] [overflow-wrap:anywhere]"
             descriptionClassName="text-sm [overflow-wrap:anywhere] line-clamp-2"
             leading={
                 <button

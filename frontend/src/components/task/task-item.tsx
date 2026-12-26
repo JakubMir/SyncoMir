@@ -269,7 +269,7 @@ export function TaskItem({ task, workspaceId, workspaceBadge }: TaskItemProps) {
             <div className="flex-1 min-w-0">
                 <span
                     className={cn(
-                        "font-medium leading-6 transition-colors block min-w-0 [overflow-wrap:anywhere] text-[15px]",
+                        "font-medium leading-6 transition-colors block min-w-0 [overflow-wrap:anywhere] text-[0.9375rem]",
                         task.completed ? "line-through text-muted-foreground" : "text-foreground"
                     )}
                 >
@@ -291,7 +291,7 @@ export function TaskItem({ task, workspaceId, workspaceBadge }: TaskItemProps) {
                 )}
 
                 {task.assignee && (
-                    <TaskAssigneeAvatar name={task.assignee.name} sizeClass="size-6" textClass="text-[10px]" />
+                    <TaskAssigneeAvatar name={task.assignee.name} sizeClass="size-6" textClass="text-[0.625rem]" />
                 )}
 
                 {!task.completed && (
@@ -367,7 +367,7 @@ export function CompactTaskItem({ task, workspaceId, onEdit, workspaceBadge }: C
                         {dateConfig && (
                             <span
                                 className={cn(
-                                    "text-[10px] font-medium px-1.5 py-0.2 rounded border bg-muted/30 shrink-0",
+                                    "text-[0.625rem] font-medium px-1.5 py-0.2 rounded border bg-muted/30 shrink-0",
                                     dateConfig.cls
                                 )}
                             >
@@ -381,7 +381,7 @@ export function CompactTaskItem({ task, workspaceId, onEdit, workspaceBadge }: C
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 self-start h-6">
                 {task.assignee && (
-                    <TaskAssigneeAvatar name={task.assignee.name} sizeClass="size-5" textClass="text-[8px]" />
+                    <TaskAssigneeAvatar name={task.assignee.name} sizeClass="size-5" textClass="text-[0.5rem]" />
                 )}
 
                 {!task.completed && (

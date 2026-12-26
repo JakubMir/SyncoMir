@@ -23,7 +23,7 @@ input:-webkit-autofill:active  {
 [data-sidebar="menu-button"] svg {
     @apply shrink-0 transition-colors;
     /* force MUI icons size to be centered */
-    font-size: 21px !important;
+    font-size: 1.3125rem !important;
 }
 
 /* trigger transform in Rail mode */
@@ -54,7 +54,7 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 .avatar-initials-text{
-    font-size: 10px;
+    font-size: 0.625rem;
 }
 
 .bigger-calendar {
@@ -214,7 +214,26 @@ input[type="search"]::-webkit-search-cancel-button {
     }
   html {
     @apply font-sans;
+    font-size: 106%;
     }
+  html[data-scale="compact"] {
+    font-size: 100%;
+    }
+  html[data-scale="default"] {
+    font-size: 106%;
+    }
+  html[data-scale="large"] {
+    font-size: 114%;
+    }
+  @media (min-width: 640px) {
+    html,
+    html[data-scale="default"] {
+      font-size: 108%;
+    }
+    html[data-scale="large"] {
+      font-size: 120%;
+    }
+  }
 }
 
 /* Prevent rubber-band overscroll bounce on short/empty pages in installed PWA mode */

@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react"
 import {
+    applyDisplayScale,
+    DISPLAY_SCALE_STORAGE_KEY,
+    type DisplayScale,
+    readStoredDisplayScale,
     type ResolvedTheme,
     type Theme,
     ThemeProviderContext,
@@ -9,7 +13,9 @@ import {
 interface ThemeProviderProps {
     children: React.ReactNode
     defaultTheme?: Theme
+    defaultScale?: DisplayScale
     storageKey?: string
+    scaleStorageKey?: string
 }
 
 const getSystemTheme = (): ResolvedTheme =>
@@ -32,11 +38,16 @@ const readStoredTheme = (storageKey: string, fallback: Theme): Theme => {
 export function ThemeProvider({
                                   children,
                                   defaultTheme = "system",
+                                  defaultScale = "default",
                                   storageKey = "syncomir-theme",
+                                  scaleStorageKey = DISPLAY_SCALE_STORAGE_KEY,
                                   ...props
                               }: ThemeProviderProps) {
     const [theme, setTheme] = useState<Theme>(() => readStoredTheme(storageKey, defaultTheme))
     const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemTheme)
+    const [displayScale, setDisplayScaleState] = useState<DisplayScale>(() =>
+        readStoredDisplayScale(scaleStorageKey, defaultScale)
+    )
 
     const resolvedTheme: ResolvedTheme = theme === "system" ? systemTheme : theme
 
@@ -53,6 +64,10 @@ export function ThemeProvider({
         root.classList.add(resolvedTheme)
     }, [resolvedTheme])
 
+    useEffect(() => {
+        applyDisplayScale(displayScale)
+    }, [displayScale])
+
     const value: ThemeProviderState = {
         theme,
         resolvedTheme,
@@ -63,6 +78,15 @@ export function ThemeProvider({
                 // Ignore storage errors
             }
             setTheme(nextTheme)
+        },
+        displayScale,
+        setDisplayScale: (nextScale: DisplayScale) => {
+            try {
+                localStorage.setItem(scaleStorageKey, nextScale)
+            } catch {
+                // Ignore storage errors
+            }
+            setDisplayScaleState(nextScale)
         },
     }
 

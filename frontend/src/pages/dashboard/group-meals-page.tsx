@@ -122,7 +122,7 @@ function GroupDroppableDayRow({
                         onDelete={() => onDeleteMeal(entry)}
                         workspaceBadge={
                             showBadges ? (
-                                <WorkspaceBadge workspace={entry.workspace} className="py-0 text-[10px]" />
+                                <WorkspaceBadge workspace={entry.workspace} className="py-0 text-[0.625rem]" />
                             ) : undefined
                         }
                     />

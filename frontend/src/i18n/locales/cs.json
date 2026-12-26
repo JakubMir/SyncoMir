@@ -42,7 +42,7 @@
     "recipes": "Recepty",
     "newRecipe": "Nový recept",
     "editRecipe": "Upravit recept",
-    "accountSettings": "Nastavení účtu"
+    "accountSettings": "Nastavení"
   },
   "nav": {
     "signIn": "Přihlásit se",
@@ -60,8 +60,7 @@
     "createWorkspace": "Vytvořit prostor",
     "settingsFor": "Nastavení pro {{name}}",
     "userMenu": "Uživatelské menu",
-    "accountSettings": "Nastavení účtu",
-    "toggleTheme": "Přepnout vzhled",
+    "accountSettings": "Nastavení",
     "logOut": "Odhlásit se"
   },
   "landing": {
@@ -139,14 +138,25 @@
     "googleInviteEmailMismatch": "Tato pozvánka patří k jiné e-mailové adrese."
   },
   "account": {
-    "title": "Nastavení účtu",
-    "description": "Spravujte svůj profil, heslo a zabezpečení účtu.",
+    "title": "Nastavení",
+    "description": "Spravujte svůj profil, vzhled, heslo a zabezpečení účtu.",
     "profileTitle": "Profil",
     "profileDesc": "Upravte své zobrazované jméno a e-mailovou adresu.",
     "namePlaceholder": "Vaše jméno",
     "profileUpdated": "Profil byl aktualizován",
     "profileUpdateFailed": "Nepodařilo se aktualizovat profil.",
     "emailInUse": "Tuto e-mailovou adresu už používá jiný účet.",
+    "appearanceTitle": "Vzhled",
+    "appearanceDesc": "Přizpůsobte si velikost zobrazení a motiv pro toto zařízení.",
+    "displaySizeLabel": "Velikost textu a ikon",
+    "displaySizeHint": "Zvětší nebo zmenší text, ikonky i tlačítka v celé aplikaci. Ukládá se pro toto zařízení.",
+    "scaleCompact": "Kompaktní",
+    "scaleDefault": "Výchozí",
+    "scaleLarge": "Velký",
+    "themeLabel": "Motiv",
+    "themeSystem": "Systém",
+    "themeLight": "Světlý",
+    "themeDark": "Tmavý",
     "passwordTitle": "Změna hesla",
     "passwordDesc": "Změna hesla vás z bezpečnostních důvodů odhlásí ze všech aktivních zařízení.",
     "currentPasswordLabel": "Současné heslo",

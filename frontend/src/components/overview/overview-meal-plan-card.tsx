@@ -35,7 +35,7 @@ function OverviewMealPlanCard({workspaceId, todayMeals, tomorrowMeals}: Overview
 
             <CardContent className="flex-1 flex flex-col gap-4 min-h-0 p-4 py-0 overflow-y-auto">
                 <div className="space-y-2">
-                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t("common.today")}</h4>
+                    <h4 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground">{t("common.today")}</h4>
                     {todayMeals.length > 0 ? (<div className="space-y-1.5">
                             {todayMeals.map((meal) => (<div key={meal.id}
                                                             className="flex items-center gap-2 p-2.5 rounded-lg border border-border/40 bg-card shadow-2xs">
@@ -53,7 +53,7 @@ function OverviewMealPlanCard({workspaceId, todayMeals, tomorrowMeals}: Overview
                 </div>
 
                 <div className="space-y-2 pt-2 border-t border-border/30">
-                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t("common.tomorrow")}</h4>
+                    <h4 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground">{t("common.tomorrow")}</h4>
                     {tomorrowMeals.length > 0 ? (<div className="space-y-1.5">
                             {tomorrowMeals.map((meal) => (<div key={meal.id}
                                                                className="flex items-center gap-2 p-2.5 rounded-lg border border-border/40 bg-card shadow-2xs opacity-85">

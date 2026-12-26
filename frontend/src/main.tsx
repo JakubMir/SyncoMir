@@ -4,7 +4,11 @@ import './index.css'
 import '@/i18n'
 import App from './App.tsx'
 import {ThemeProvider} from "@/components/theme-provider.tsx";
+import {applyDisplayScale, readStoredDisplayScale} from "@/components/theme-context.ts";
 import {GoogleOAuthProvider} from "@react-oauth/google";
+
+// Apply stored display scale synchronously before first React paint
+applyDisplayScale(readStoredDisplayScale());
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || 'YOUR_GOOGLE_ID'
 

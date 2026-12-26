@@ -4,6 +4,7 @@ import { useAuthStore } from "@/store/authStore";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountProfileCard } from "@/components/account/account-profile-card";
+import { AccountAppearanceCard } from "@/components/account/account-appearance-card";
 import { AccountPasswordCard } from "@/components/account/account-password-card";
 import { AccountDangerZone } from "@/components/account/account-danger-zone";
 import { ROUTES } from "@/config/routes";
@@ -19,9 +20,10 @@ function AccountSettingsPage() {
         <div className="max-w-3xl mx-auto space-y-6 w-full">
             <div>
                 <Button
-                    variant="link"
+                    variant="outline"
+                    size="sm"
                     asChild
-                    className="text-muted-foreground hover:text-foreground gap-2 pl-0 cursor-pointer"
+                    className="mb-3 gap-1.5 border-border/70 text-foreground"
                 >
                     <Link to={ROUTES.DASHBOARD}>
                         <ArrowLeft className="w-4 h-4" aria-hidden="true" /> {t("errors.backToDashboard")}
@@ -34,6 +36,7 @@ function AccountSettingsPage() {
             </div>
 
             <AccountProfileCard user={user} />
+            <AccountAppearanceCard />
             <AccountPasswordCard />
             <AccountDangerZone user={user} />
         </div>
