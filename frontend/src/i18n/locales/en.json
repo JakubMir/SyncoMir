@@ -472,5 +472,14 @@
     "failedCreate": "Failed to create group",
     "failedUpdate": "Failed to update group",
     "failedDelete": "Failed to delete group"
+  },
+  "copy": {
+    "copyTo": "Copy to…",
+    "copyToNamed": "Copy to {{name}}",
+    "dialogTitle": "Copy to workspace",
+    "dialogDesc": "Choose a workspace to copy \"{{item}}\" into.",
+    "copiedTo": "Copied to {{workspace}}",
+    "failed": "Failed to copy item",
+    "failedMealLimit": "Target day already has the maximum number of meals"
   }
 }

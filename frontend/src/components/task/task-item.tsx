@@ -23,6 +23,11 @@ import InputField from "@/components/auth/input-field";
 import AssigneePicker from "@/components/task/assignee-picker";
 import DatePicker from "@/components/task/date-picker";
 import { useDeleteTask, useToggleTask, useUpdateTask } from "@/hooks/use-tasks";
+import { useCopyTaskToWorkspace } from "@/hooks/use-copy-to-workspace";
+import {
+    CopyToWorkspaceDialog,
+    CopyToWorkspaceMenuItem,
+} from "@/components/workspace/copy-to-workspace-action";
 import { cn, getInitials } from "@/lib/utils";
 import { taskSchema, type TaskValues } from "@/lib/validations/task-schema";
 import type { TaskResponse } from "@/types";
@@ -173,34 +178,59 @@ function TaskInlineEditForm({ task, workspaceId, onClose }: TaskInlineEditFormPr
 }
 
 interface TaskActionsMenuProps {
-    taskTitle: string;
+    task: TaskWithDescription;
+    workspaceId: string;
     onEdit: () => void;
     onDelete: () => void;
 }
 
-function TaskActionsMenu({ taskTitle, onEdit, onDelete }: TaskActionsMenuProps) {
+function TaskActionsMenu({ task, workspaceId, onEdit, onDelete }: TaskActionsMenuProps) {
     const { t } = useTranslation();
+    const [isCopyOpen, setIsCopyOpen] = useState(false);
+    const copyMutation = useCopyTaskToWorkspace();
+
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger
-                aria-label={t("tasks.optionsAria", { title: taskTitle })}
-                className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg text-muted-foreground hover:text-foreground"
-            >
-                <EllipsisVertical className="size-4" aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40">
-                <DropdownMenuItem onClick={onEdit} className="cursor-pointer gap-2">
-                    <Edit2 className="size-4" /> {t("common.edit")}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                    onClick={onDelete}
-                    className="cursor-pointer gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
+        <>
+            <DropdownMenu>
+                <DropdownMenuTrigger
+                    aria-label={t("tasks.optionsAria", { title: task.title })}
+                    className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg text-muted-foreground hover:text-foreground"
                 >
-                    <Trash2 className="size-4" /> {t("common.delete")}
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+                    <EllipsisVertical className="size-4" aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-44 max-w-60">
+                    <DropdownMenuItem onClick={onEdit} className="cursor-pointer gap-2">
+                        <Edit2 className="size-4" /> {t("common.edit")}
+                    </DropdownMenuItem>
+                    <CopyToWorkspaceMenuItem
+                        currentWorkspaceId={workspaceId}
+                        disabled={copyMutation.isPending}
+                        onCopyDirect={(targetWorkspace) =>
+                            copyMutation.mutate({ targetWorkspace, task })
+                        }
+                        onOpenPicker={() => setIsCopyOpen(true)}
+                    />
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                        onClick={onDelete}
+                        className="cursor-pointer gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
+                    >
+                        <Trash2 className="size-4" /> {t("common.delete")}
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+
+            <CopyToWorkspaceDialog
+                open={isCopyOpen}
+                onOpenChange={setIsCopyOpen}
+                currentWorkspaceId={workspaceId}
+                itemLabel={task.title}
+                isPending={copyMutation.isPending}
+                onSelectWorkspace={(targetWorkspace) =>
+                    copyMutation.mutate({ targetWorkspace, task })
+                }
+            />
+        </>
     );
 }
 
@@ -296,7 +326,8 @@ export function TaskItem({ task, workspaceId, workspaceBadge }: TaskItemProps) {
 
                 {!task.completed && (
                     <TaskActionsMenu
-                        taskTitle={task.title}
+                        task={task}
+                        workspaceId={workspaceId}
                         onEdit={() => setIsEditing(true)}
                         onDelete={() => deleteMutation.mutate(task.id)}
                     />
@@ -386,7 +417,8 @@ export function CompactTaskItem({ task, workspaceId, onEdit, workspaceBadge }: C
 
                 {!task.completed && (
                     <TaskActionsMenu
-                        taskTitle={task.title}
+                        task={task}
+                        workspaceId={workspaceId}
                         onEdit={() => onEdit(task)}
                         onDelete={() => deleteMutation.mutate(task.id)}
                     />

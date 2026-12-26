@@ -477,5 +477,14 @@
     "failedCreate": "Nepodařilo se vytvořit skupinu",
     "failedUpdate": "Nepodařilo se uložit skupinu",
     "failedDelete": "Nepodařilo se smazat skupinu"
+  },
+  "copy": {
+    "copyTo": "Kopírovat do…",
+    "copyToNamed": "Kopírovat do {{name}}",
+    "dialogTitle": "Kopírovat do prostoru",
+    "dialogDesc": "Vyberte prostor, do kterého chcete zkopírovat „{{item}}“.",
+    "copiedTo": "Zkopírováno do {{workspace}}",
+    "failed": "Nepodařilo se zkopírovat položku",
+    "failedMealLimit": "Vybraný den v cílovém prostoru má již maximální počet jídel"
   }
 }

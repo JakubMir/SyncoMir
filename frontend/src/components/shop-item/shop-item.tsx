@@ -17,6 +17,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import InputField from "@/components/auth/input-field";
 import { useDeleteShopItem, useUpdateShopItem } from "@/hooks/use-shop-items";
+import { useCopyShopItemToWorkspace } from "@/hooks/use-copy-to-workspace";
+import {
+    CopyToWorkspaceDialog,
+    CopyToWorkspaceMenuItem,
+} from "@/components/workspace/copy-to-workspace-action";
 import { cn } from "@/lib/utils";
 import { shopItemSchema, type ShopItemValues } from "@/lib/validations/shop-item-schema";
 import type { ShopItem as ShopItemType } from "@/types";
@@ -140,8 +145,10 @@ function ShopItemRow({
     descriptionClassName,
 }: ShopItemRowProps) {
     const { t } = useTranslation();
+    const [isCopyOpen, setIsCopyOpen] = useState(false);
     const updateMutation = useUpdateShopItem(workspaceId);
     const deleteMutation = useDeleteShopItem(workspaceId);
+    const copyMutation = useCopyShopItemToWorkspace();
 
     return (
         <div
@@ -201,27 +208,48 @@ function ShopItemRow({
 
             <div className="flex items-center shrink-0 self-start h-6">
                 {!item.isBought && (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger
-                            aria-label={t("shopping.optionsAria", { title: item.title })}
-                            className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg text-muted-foreground hover:text-foreground"
-                        >
-                            <EllipsisVertical className="size-4" aria-hidden="true" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem onClick={onEditClick} className="cursor-pointer gap-2">
-                                <Edit2 className="size-4" /> {t("common.edit")}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                                onClick={() => deleteMutation.mutate(item.id)}
-                                disabled={deleteMutation.isPending}
-                                className="cursor-pointer gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
+                    <>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
+                                aria-label={t("shopping.optionsAria", { title: item.title })}
+                                className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg text-muted-foreground hover:text-foreground"
                             >
-                                <Trash2 className="size-4" /> {t("common.delete")}
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                                <EllipsisVertical className="size-4" aria-hidden="true" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="min-w-44 max-w-60">
+                                <DropdownMenuItem onClick={onEditClick} className="cursor-pointer gap-2">
+                                    <Edit2 className="size-4" /> {t("common.edit")}
+                                </DropdownMenuItem>
+                                <CopyToWorkspaceMenuItem
+                                    currentWorkspaceId={workspaceId}
+                                    disabled={copyMutation.isPending}
+                                    onCopyDirect={(targetWorkspace) =>
+                                        copyMutation.mutate({ targetWorkspace, item })
+                                    }
+                                    onOpenPicker={() => setIsCopyOpen(true)}
+                                />
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    onClick={() => deleteMutation.mutate(item.id)}
+                                    disabled={deleteMutation.isPending}
+                                    className="cursor-pointer gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                >
+                                    <Trash2 className="size-4" /> {t("common.delete")}
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+
+                        <CopyToWorkspaceDialog
+                            open={isCopyOpen}
+                            onOpenChange={setIsCopyOpen}
+                            currentWorkspaceId={workspaceId}
+                            itemLabel={item.title}
+                            isPending={copyMutation.isPending}
+                            onSelectWorkspace={(targetWorkspace) =>
+                                copyMutation.mutate({ targetWorkspace, item })
+                            }
+                        />
+                    </>
                 )}
             </div>
         </div>
