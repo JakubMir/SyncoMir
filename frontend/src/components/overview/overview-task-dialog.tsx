@@ -27,6 +27,7 @@ interface OverviewTaskDialogProps {
     mode: "create" | "edit";
     workspaceId: string;
     initialTask?: TaskResponse | null;
+    headerSlot?: React.ReactNode;
     onSubmit: (payload: OverviewTaskPayload) => Promise<void>;
 }
 
@@ -34,6 +35,7 @@ interface OverviewTaskFormProps {
     mode: "create" | "edit";
     workspaceId: string;
     initialTask?: TaskResponse | null;
+    headerSlot?: React.ReactNode;
     onCancel: () => void;
     onSubmit: (payload: OverviewTaskPayload) => Promise<void>;
 }
@@ -43,6 +45,7 @@ function OverviewTaskForm({
     mode,
     workspaceId,
     initialTask,
+    headerSlot,
     onCancel,
     onSubmit,
 }: OverviewTaskFormProps) {
@@ -51,7 +54,14 @@ function OverviewTaskForm({
     const [desc, setDesc] = useState(initialTask?.description ?? "");
     const [dueDate, setDueDate] = useState<string | null>(initialTask?.dueDate ?? null);
     const [assigneeId, setAssigneeId] = useState<string | null>(initialTask?.assignee?.id ?? null);
+    const [prevWorkspaceId, setPrevWorkspaceId] = useState(workspaceId);
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    // Reset assignee when target workspace changes in Group create mode
+    if (prevWorkspaceId !== workspaceId) {
+        setPrevWorkspaceId(workspaceId);
+        setAssigneeId(null);
+    }
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -73,6 +83,7 @@ function OverviewTaskForm({
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
+            {headerSlot}
             <Input
                 placeholder={t("tasks.titlePlaceholder")}
                 aria-label={t("tasks.titleAria")}
@@ -115,6 +126,7 @@ function OverviewTaskDialog({
     mode,
     workspaceId,
     initialTask,
+    headerSlot,
     onSubmit,
 }: OverviewTaskDialogProps) {
     const { t } = useTranslation();
@@ -133,6 +145,7 @@ function OverviewTaskDialog({
                         mode={mode}
                         workspaceId={workspaceId}
                         initialTask={initialTask}
+                        headerSlot={headerSlot}
                         onCancel={() => onOpenChange(false)}
                         onSubmit={onSubmit}
                     />

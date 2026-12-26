@@ -8,6 +8,7 @@ import {cn} from "@/lib/utils";
 import type {MealPlan} from "@/types";
 import {useImportRecipeToShopList} from "@/hooks/use-recipes.ts";
 import RecipePreviewDialog from "@/components/meal/recipe-preview-dialog.tsx";
+import type { ReactNode } from "react";
 import {useState} from "react";
 import {toast} from "sonner";
 import {useTranslation} from "react-i18next";
@@ -17,9 +18,10 @@ interface DraggableMealChipProps {
     workspaceId: string;
     onEdit: (meal: MealPlan) => void;
     onDelete: (id: string) => void;
+    workspaceBadge?: ReactNode;
 }
 
-function DraggableMealChip({meal, workspaceId, onEdit, onDelete}: DraggableMealChipProps) {
+function DraggableMealChip({meal, workspaceId, onEdit, onDelete, workspaceBadge}: DraggableMealChipProps) {
     const {t} = useTranslation();
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
@@ -63,6 +65,8 @@ function DraggableMealChip({meal, workspaceId, onEdit, onDelete}: DraggableMealC
                 {isRecipe && <ChefHat className="w-3.5 h-3.5 shrink-0" aria-hidden="true"/>}
 
                 <span className="truncate max-w-37.5 md:max-w-45">{displayName}</span>
+
+                {workspaceBadge}
 
                 <DropdownMenu>
                     <DropdownMenuTrigger aria-label={t("meals.mealOptionsAria", {name: displayName})} className="cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">

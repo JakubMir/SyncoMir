@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {useState} from "react";
 import {useForm, useWatch} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -24,10 +25,11 @@ interface MealPlanDialogProps {
     onOpenChange: (open: boolean) => void;
     initialDate?: Date;
     initialValues?: MealPlanFormValues;
+    headerSlot?: ReactNode;
     onSubmit: (values: MealPlanFormValues) => Promise<void> | void;
 }
 
-function MealPlanDialog({mode, open, onOpenChange, initialDate, initialValues, onSubmit}: MealPlanDialogProps) {
+function MealPlanDialog({mode, open, onOpenChange, initialDate, initialValues, headerSlot, onSubmit}: MealPlanDialogProps) {
     const {t, i18n} = useTranslation();
     const locale = getDateFnsLocale(i18n.language);
     const isCzech = i18n.language.startsWith("cs");
@@ -142,6 +144,7 @@ function MealPlanDialog({mode, open, onOpenChange, initialDate, initialValues, o
                 <form onSubmit={handleSubmit(handleFormSubmit)} onKeyDown={preventSubmitOnEnterKey}
                       className="space-y-5 mt-1 min-w-0 w-full overflow-hidden">
                     {step === "detail" ? (<div className="space-y-4 min-w-0 w-full">
+                            {headerSlot}
                             <RecipeSelector
                                 recipeId={watchRecipeId ?? null}
                                 customName={watchCustomName ?? null}

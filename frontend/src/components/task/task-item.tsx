@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -227,10 +228,11 @@ function TaskAssigneeAvatar({ name, sizeClass, textClass }: TaskAssigneeAvatarPr
 interface TaskItemProps {
     task: TaskWithDescription;
     workspaceId: string;
+    workspaceBadge?: ReactNode;
 }
 
 /** Standard task list item with inline editing. */
-export function TaskItem({ task, workspaceId }: TaskItemProps) {
+export function TaskItem({ task, workspaceId, workspaceBadge }: TaskItemProps) {
     const { t, i18n } = useTranslation();
     const toggleMutation = useToggleTask(workspaceId);
     const deleteMutation = useDeleteTask(workspaceId);
@@ -274,10 +276,11 @@ export function TaskItem({ task, workspaceId }: TaskItemProps) {
                     {task.title}
                 </span>
                 {task.description && (
-                    <p className="text-muted-foreground leading-relaxed block min-w-0 [overflow-wrap:anywhere] mt-0.5 text-sm line-clamp-2">
+                    <p className="text-muted-foreground leading-relaxed min-w-0 [overflow-wrap:anywhere] mt-0.5 text-sm line-clamp-2">
                         {task.description}
                     </p>
                 )}
+                {workspaceBadge && <div className="mt-1.5">{workspaceBadge}</div>}
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 self-start h-6">
@@ -307,10 +310,11 @@ interface CompactTaskItemProps {
     task: TaskWithDescription;
     workspaceId: string;
     onEdit: (task: TaskResponse) => void;
+    workspaceBadge?: ReactNode;
 }
 
 /** Compact overview card task item (delegates editing to an external dialog, zero form overhead). */
-export function CompactTaskItem({ task, workspaceId, onEdit }: CompactTaskItemProps) {
+export function CompactTaskItem({ task, workspaceId, onEdit, workspaceBadge }: CompactTaskItemProps) {
     const { t, i18n } = useTranslation();
     const toggleMutation = useToggleTask(workspaceId);
     const deleteMutation = useDeleteTask(workspaceId);
@@ -343,27 +347,34 @@ export function CompactTaskItem({ task, workspaceId, onEdit }: CompactTaskItemPr
             <div className="flex-1 min-w-0">
                 <span
                     className={cn(
-                        "font-medium leading-6 transition-colors block min-w-0 [overflow-wrap:anywhere] text-sm line-clamp-2",
+                        "font-medium leading-6 transition-colors block min-w-0 truncate text-sm",
                         task.completed ? "line-through text-muted-foreground" : "text-foreground"
                     )}
+                    title={task.title}
                 >
                     {task.title}
                 </span>
                 {task.description && (
-                    <p className="text-muted-foreground leading-relaxed block min-w-0 [overflow-wrap:anywhere] mt-0.5 text-xs line-clamp-1">
+                    <p
+                        className="text-muted-foreground leading-snug min-w-0 truncate mt-0.5 text-xs"
+                        title={task.description}
+                    >
                         {task.description}
                     </p>
                 )}
-                {dateConfig && (
-                    <div className="flex items-center gap-2 mt-1">
-                        <span
-                            className={cn(
-                                "text-[10px] font-medium px-1.5 py-0.2 rounded border bg-muted/30",
-                                dateConfig.cls
-                            )}
-                        >
-                            {dateConfig.text}
-                        </span>
+                {(dateConfig || workspaceBadge) && (
+                    <div className="flex items-center gap-2 mt-1 min-w-0">
+                        {dateConfig && (
+                            <span
+                                className={cn(
+                                    "text-[10px] font-medium px-1.5 py-0.2 rounded border bg-muted/30 shrink-0",
+                                    dateConfig.cls
+                                )}
+                            >
+                                {dateConfig.text}
+                            </span>
+                        )}
+                        {workspaceBadge}
                     </div>
                 )}
             </div>

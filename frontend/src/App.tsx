@@ -15,6 +15,7 @@ import DashboardLayout from "@/components/layout/dashboard-layout.tsx";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client.ts";
 import WorkspaceGuard from "@/components/workspace/workspace-guard.tsx";
+import GroupGuard from "@/components/group/group-guard.tsx";
 import ErrorBoundary from "@/components/error-boundary.tsx";
 import { Toaster } from "sonner";
 import { useTheme } from "@/components/theme-context";
@@ -28,6 +29,11 @@ const WorkspaceSettingsPage = lazy(() => import("@/pages/dashboard/workspace-set
 const TasksPage = lazy(() => import("@/pages/dashboard/tasks-page.tsx"));
 const ShopItemsPage = lazy(() => import("@/pages/dashboard/shop-items-page.tsx"));
 const MealsPage = lazy(() => import("@/pages/dashboard/meals-page.tsx"));
+const GroupOverviewPage = lazy(() => import("@/pages/dashboard/group-overview-page.tsx"));
+const GroupSettingsPage = lazy(() => import("@/pages/dashboard/group-settings-page.tsx"));
+const GroupTasksPage = lazy(() => import("@/pages/dashboard/group-tasks-page.tsx"));
+const GroupShopItemsPage = lazy(() => import("@/pages/dashboard/group-shop-items-page.tsx"));
+const GroupMealsPage = lazy(() => import("@/pages/dashboard/group-meals-page.tsx"));
 const RecipesPage = lazy(() => import("@/pages/dashboard/recipes-page.tsx"));
 const RecipeEditorPage = lazy(() => import("@/pages/dashboard/recipe-editor-page.tsx"));
 const AccountSettingsPage = lazy(() => import("@/pages/dashboard/account-settings-page.tsx"));
@@ -108,6 +114,14 @@ function App() {
                                             <Route path={ROUTES.WORKSPACE_TASKS} element={<TasksPage/>} />
                                             <Route path={ROUTES.WORKSPACE_SHOP_ITEMS} element={<ShopItemsPage/>} />
                                             <Route path={ROUTES.WORKSPACE_MEALS} element={<MealsPage/>} />
+                                        </Route>
+
+                                        <Route element={<GroupGuard/>}>
+                                            <Route path={ROUTES.GROUP_OVERVIEW} element={<GroupOverviewPage />} />
+                                            <Route path={ROUTES.GROUP_SETTINGS} element={<GroupSettingsPage />} />
+                                            <Route path={ROUTES.GROUP_TASKS} element={<GroupTasksPage />} />
+                                            <Route path={ROUTES.GROUP_SHOP_ITEMS} element={<GroupShopItemsPage />} />
+                                            <Route path={ROUTES.GROUP_MEALS} element={<GroupMealsPage />} />
                                         </Route>
                                     </Route>
                                 </Route>

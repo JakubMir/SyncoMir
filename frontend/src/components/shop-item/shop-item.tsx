@@ -119,6 +119,7 @@ interface ShopItemRowProps {
     workspaceId: string;
     onEditClick: () => void;
     leading?: ReactNode;
+    workspaceBadge?: ReactNode;
     containerRef?: (node: HTMLElement | null) => void;
     containerStyle?: CSSProperties;
     className?: string;
@@ -131,6 +132,7 @@ function ShopItemRow({
     workspaceId,
     onEditClick,
     leading,
+    workspaceBadge,
     containerRef,
     containerStyle,
     className,
@@ -175,23 +177,26 @@ function ShopItemRow({
             <div className="flex-1 min-w-0">
                 <span
                     className={cn(
-                        "font-medium leading-6 transition-colors block min-w-0 [overflow-wrap:anywhere]",
+                        "font-medium leading-6 transition-colors block min-w-0",
                         titleClassName,
                         item.isBought ? "line-through text-muted-foreground" : "text-foreground"
                     )}
+                    title={item.title}
                 >
                     {item.title}
                 </span>
                 {item.description && (
                     <p
                         className={cn(
-                            "text-muted-foreground leading-relaxed block min-w-0 [overflow-wrap:anywhere] mt-0.5",
+                            "text-muted-foreground leading-snug min-w-0 mt-0.5",
                             descriptionClassName
                         )}
+                        title={item.description}
                     >
                         {item.description}
                     </p>
                 )}
+                {workspaceBadge && <div className="mt-1">{workspaceBadge}</div>}
             </div>
 
             <div className="flex items-center shrink-0 self-start h-6">
@@ -226,10 +231,11 @@ function ShopItemRow({
 interface ShopItemProps {
     item: ShopItemType;
     workspaceId: string;
+    workspaceBadge?: ReactNode;
 }
 
 /** Standard shopping list item with inline editing (no drag-and-drop overhead). */
-export function ShopItem({ item, workspaceId }: ShopItemProps) {
+export function ShopItem({ item, workspaceId, workspaceBadge }: ShopItemProps) {
     const [isEditing, setIsEditing] = useState(false);
 
     if (!item) return null;
@@ -241,16 +247,17 @@ export function ShopItem({ item, workspaceId }: ShopItemProps) {
         <ShopItemRow
             item={item}
             workspaceId={workspaceId}
+            workspaceBadge={workspaceBadge}
             onEditClick={() => setIsEditing(true)}
             className="p-3.5 sm:p-4 bg-card border-border/50 hover:border-border hover:shadow-xs"
-            titleClassName="text-[15px]"
-            descriptionClassName="text-sm line-clamp-2"
+            titleClassName="text-[15px] [overflow-wrap:anywhere]"
+            descriptionClassName="text-sm [overflow-wrap:anywhere] line-clamp-2"
         />
     );
 }
 
 /** Sortable shopping list item with dnd-kit drag handle and inline editing. */
-export function SortableShopItem({ item, workspaceId }: ShopItemProps) {
+export function SortableShopItem({ item, workspaceId, workspaceBadge }: ShopItemProps) {
     const { t } = useTranslation();
     const [isEditing, setIsEditing] = useState(false);
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -273,6 +280,7 @@ export function SortableShopItem({ item, workspaceId }: ShopItemProps) {
         <ShopItemRow
             item={item}
             workspaceId={workspaceId}
+            workspaceBadge={workspaceBadge}
             onEditClick={() => setIsEditing(true)}
             containerRef={setNodeRef}
             containerStyle={style}
@@ -280,8 +288,8 @@ export function SortableShopItem({ item, workspaceId }: ShopItemProps) {
                 "p-3.5 sm:p-4 bg-card border-border/50 hover:border-border hover:shadow-xs",
                 isDragging && "opacity-50 z-50 ring-2 ring-primary/20"
             )}
-            titleClassName="text-[15px]"
-            descriptionClassName="text-sm line-clamp-2"
+            titleClassName="text-[15px] [overflow-wrap:anywhere]"
+            descriptionClassName="text-sm [overflow-wrap:anywhere] line-clamp-2"
             leading={
                 <button
                     {...attributes}
@@ -301,20 +309,22 @@ interface CompactShopItemProps {
     item: ShopItemType;
     workspaceId: string;
     onEdit: (item: ShopItemType) => void;
+    workspaceBadge?: ReactNode;
 }
 
 /** Compact overview shopping card item (delegates editing to an external dialog, zero dnd/form overhead). */
-export function CompactShopItem({ item, workspaceId, onEdit }: CompactShopItemProps) {
+export function CompactShopItem({ item, workspaceId, onEdit, workspaceBadge }: CompactShopItemProps) {
     if (!item) return null;
 
     return (
         <ShopItemRow
             item={item}
             workspaceId={workspaceId}
+            workspaceBadge={workspaceBadge}
             onEditClick={() => onEdit(item)}
             className="p-2.5 bg-card/60 border-border/40"
-            titleClassName="text-sm line-clamp-2"
-            descriptionClassName="text-xs line-clamp-1"
+            titleClassName="text-sm truncate"
+            descriptionClassName="text-xs truncate"
         />
     );
 }

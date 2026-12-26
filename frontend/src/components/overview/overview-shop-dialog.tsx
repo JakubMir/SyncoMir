@@ -17,18 +17,20 @@ interface OverviewShopDialogProps {
     onOpenChange: (open: boolean) => void;
     mode: "create" | "edit";
     initialItem?: ShopItem | null;
+    headerSlot?: React.ReactNode;
     onSubmit: (title: string, description: string | null) => Promise<void>;
 }
 
 interface OverviewShopFormProps {
     mode: "create" | "edit";
     initialItem?: ShopItem | null;
+    headerSlot?: React.ReactNode;
     onCancel: () => void;
     onSubmit: (title: string, description: string | null) => Promise<void>;
 }
 
 // Mounted fresh on each open/item change via key — avoids useEffect state sync
-function OverviewShopForm({ mode, initialItem, onCancel, onSubmit }: OverviewShopFormProps) {
+function OverviewShopForm({ mode, initialItem, headerSlot, onCancel, onSubmit }: OverviewShopFormProps) {
     const { t } = useTranslation();
     const [title, setTitle] = useState(initialItem?.title ?? "");
     const [desc, setDesc] = useState(initialItem?.description ?? "");
@@ -49,6 +51,7 @@ function OverviewShopForm({ mode, initialItem, onCancel, onSubmit }: OverviewSho
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
+            {headerSlot}
             <Input
                 placeholder={t("shopping.shortTitlePlaceholder")}
                 aria-label={t("shopping.titleAria")}
@@ -86,6 +89,7 @@ function OverviewShopDialog({
     onOpenChange,
     mode,
     initialItem,
+    headerSlot,
     onSubmit,
 }: OverviewShopDialogProps) {
     const { t } = useTranslation();
@@ -103,6 +107,7 @@ function OverviewShopDialog({
                         key={`${mode}-${initialItem?.id ?? "new"}`}
                         mode={mode}
                         initialItem={initialItem}
+                        headerSlot={headerSlot}
                         onCancel={() => onOpenChange(false)}
                         onSubmit={onSubmit}
                     />

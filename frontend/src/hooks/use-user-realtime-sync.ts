@@ -8,10 +8,11 @@ import { taskKeys } from '@/hooks/use-tasks';
 import { shopItemKeys } from '@/hooks/use-shop-items';
 import { mealKeys } from '@/hooks/use-meals';
 import { WORKSPACES_QUERY_KEY, workspaceKeys } from '@/hooks/use-workspaces';
+import { GROUPS_QUERY_KEY, groupKeys } from '@/hooks/use-groups';
 import { ROUTES } from '@/config/routes';
 import type { TaskResponse } from '@/types/api/task/TaskResponse';
 import type { WorkspaceMemberResponse } from '@/types/api/workspace/WorkspaceMemberResponse';
-import type { ShopItem, Workspace } from '@/types';
+import type { ShopItem, Workspace, WorkspaceGroup } from '@/types';
 
 class FatalSseError extends Error {}
 
@@ -44,8 +45,21 @@ export function useUserRealtimeSync() {
             queryClient.removeQueries({ queryKey: mealKeys.list(evictedWorkspaceId) });
             queryClient.removeQueries({ queryKey: workspaceKeys.overview(evictedWorkspaceId) });
 
-            // Invalidate only global list of workspaces (for sidebar etc.)
+            // Strip evicted workspace from cached group details immediately so mounted group views don't re-fire 403s
+            queryClient.setQueriesData<WorkspaceGroup>(
+                { queryKey: [...GROUPS_QUERY_KEY, 'detail'] },
+                (oldGroup) =>
+                    oldGroup
+                        ? {
+                              ...oldGroup,
+                              workspaces: oldGroup.workspaces.filter((ws) => ws.id !== evictedWorkspaceId),
+                          }
+                        : oldGroup
+            );
+
+            // Invalidate global lists (workspaces + groups in sidebar)
             queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
+            queryClient.invalidateQueries({ queryKey: GROUPS_QUERY_KEY });
 
             // Safe redirect if user is in the workspace
             if (window.location.pathname.includes(`/workspace/${evictedWorkspaceId}`)) {
@@ -94,6 +108,23 @@ export function useUserRealtimeSync() {
                     const workspaceId = parsed.workspaceId;
                     const payload = parsed.data;
 
+                    // GROUPS
+                    if (event.event === 'GROUPS_CHANGED') {
+                        const groupPayload = payload as { groupId?: string; action?: string } | null;
+                        const changedGroupId = groupPayload?.groupId;
+
+                        if (groupPayload?.action === 'DELETED' && changedGroupId) {
+                            queryClient.removeQueries({ queryKey: groupKeys.detail(changedGroupId) });
+                            if (window.location.pathname.includes(`/group/${changedGroupId}`)) {
+                                navigate(ROUTES.DASHBOARD, { replace: true });
+                            }
+                        } else if (changedGroupId) {
+                            queryClient.invalidateQueries({ queryKey: groupKeys.detail(changedGroupId) });
+                        }
+                        queryClient.invalidateQueries({ queryKey: GROUPS_QUERY_KEY });
+                        return;
+                    }
+
                     // WORKSPACE & MEMBERS
                     if (event.event === 'WORKSPACE_UPDATED') {
                         const updatedWs = payload as Workspace;
@@ -102,6 +133,7 @@ export function useUserRealtimeSync() {
                             updatedWs
                         );
                         queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
+                        queryClient.invalidateQueries({ queryKey: GROUPS_QUERY_KEY });
                     }
 
                     if (event.event === 'WORKSPACE_DELETED') {
@@ -120,6 +152,7 @@ export function useUserRealtimeSync() {
                             }
                         );
                         queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
+                        queryClient.invalidateQueries({ queryKey: GROUPS_QUERY_KEY });
                     }
 
                     if (event.event === 'MEMBERS_REMOVED' || event.event === 'MEMBER_REMOVED') {
@@ -151,6 +184,7 @@ export function useUserRealtimeSync() {
                         );
 
                         invalidateOverview(workspaceId);
+                        queryClient.invalidateQueries({ queryKey: GROUPS_QUERY_KEY });
                     }
 
                     if (event.event === 'WORKSPACE_OWNER_CHANGED') {
