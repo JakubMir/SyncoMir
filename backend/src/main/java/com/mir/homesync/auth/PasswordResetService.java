@@ -4,6 +4,7 @@ import com.mir.homesync.auth.dto.ForgotPasswordRequest;
 import com.mir.homesync.auth.dto.ResetPasswordRequest;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
+import com.mir.homesync.domain.workspace.WorkspaceSseService;
 import com.mir.homesync.events.PasswordResetRequestedEvent;
 import com.mir.homesync.utils.exceptions.BadRequestException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
@@ -25,6 +26,7 @@ public class PasswordResetService {
     private final PasswordResetTokenRepository resetTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
+    private final WorkspaceSseService workspaceSseService;
     private final ApplicationEventPublisher eventPublisher;
 
     @Value("${homesync.jwt.reset-password-expiration}")
@@ -35,12 +37,14 @@ public class PasswordResetService {
             PasswordResetTokenRepository resetTokenRepository,
             RefreshTokenRepository refreshTokenRepository,
             PasswordEncoder passwordEncoder,
+            WorkspaceSseService workspaceSseService,
             ApplicationEventPublisher eventPublisher
     ) {
         this.userRepository = userRepository;
         this.resetTokenRepository = resetTokenRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
+        this.workspaceSseService = workspaceSseService;
         this.eventPublisher = eventPublisher;
     }
 
@@ -94,10 +98,13 @@ public class PasswordResetService {
 
         User user = resetToken.getUser();
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        // Completing a password reset via emailed link proves ownership of the email address
+        user.setEmailVerified(true);
         userRepository.save(user);
 
-        // Invalidate remaining reset tokens and revoke all active sessions
+        // Invalidate remaining reset tokens, revoke all active sessions, and disconnect live SSE streams
         resetTokenRepository.deleteByUserId(user.getId());
         refreshTokenRepository.deleteByUser_Id(user.getId());
+        workspaceSseService.disconnectUserAfterCommit(user.getId());
     }
 }

@@ -6,6 +6,7 @@ import com.mir.homesync.auth.dto.ResetPasswordRequest;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
 import com.mir.homesync.domain.workspace.WorkspaceInviteService;
+import com.mir.homesync.domain.workspace.WorkspaceSseService;
 import com.mir.homesync.utils.exceptions.ForbiddenException;
 import com.mir.homesync.utils.helpers.AuthUtils;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -47,6 +50,8 @@ class AuthServiceSecurityTest {
     @Mock
     private WorkspaceInviteService workspaceInviteService;
     @Mock
+    private WorkspaceSseService workspaceSseService;
+    @Mock
     private ApplicationEventPublisher eventPublisher;
 
     private AuthService authService;
@@ -61,6 +66,7 @@ class AuthServiceSecurityTest {
                 jwtService,
                 oauthUserInfoProvider,
                 workspaceInviteService,
+                workspaceSseService,
                 eventPublisher
         );
         ReflectionTestUtils.setField(authService, "refreshExpiration", 86400000L);
@@ -71,6 +77,7 @@ class AuthServiceSecurityTest {
                 resetTokenRepository,
                 refreshTokenRepository,
                 passwordEncoder,
+                workspaceSseService,
                 eventPublisher
         );
         ReflectionTestUtils.setField(passwordResetService, "resetPasswordExpiration", 900000L);
@@ -99,6 +106,8 @@ class AuthServiceSecurityTest {
         passwordResetService.resetPassword(request);
 
         verify(refreshTokenRepository).deleteByUser_Id(userId);
+        verify(workspaceSseService).disconnectUserAfterCommit(userId);
+        assertThat(user.isEmailVerified()).isTrue();
     }
 
     @Test
@@ -120,6 +129,7 @@ class AuthServiceSecurityTest {
     @Test
     void loginWithGoogle_whenInviteTokenThrowsForbidden_doesNotSwallowIntoUnauthorized() {
         User user = new User("google@mail.com", "hash", "Google User");
+        user.setEmailVerified(true);
         ReflectionTestUtils.setField(user, "id", UUID.randomUUID());
 
         when(oauthUserInfoProvider.verifyAndFetchUser("valid-token"))
@@ -131,6 +141,30 @@ class AuthServiceSecurityTest {
 
         assertThatThrownBy(() -> authService.loginWithGoogle(req))
                 .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void loginWithGoogle_whenExistingAccountIsUnverified_rotatesPasswordRevokesSessionsAndDisconnectsSse() {
+        UUID userId = UUID.randomUUID();
+        User preRegistered = new User("victim@gmail.com", "attacker-password-hash", "Attacker");
+        preRegistered.setEmailVerified(false);
+        ReflectionTestUtils.setField(preRegistered, "id", userId);
+
+        when(oauthUserInfoProvider.verifyAndFetchUser("valid-google-token"))
+                .thenReturn(new OAuthUserInfoProvider.OAuthUserInfo("victim@gmail.com", "Real Owner"));
+        when(userRepository.findByEmail("victim@gmail.com")).thenReturn(Optional.of(preRegistered));
+        when(passwordEncoder.encode(anyString())).thenReturn("rotated-random-hash");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(jwtService.generateToken(userId)).thenReturn("fresh-jwt");
+
+        AuthSessionResult result = authService.loginWithGoogle(new GoogleLoginRequest("valid-google-token", null));
+
+        assertThat(preRegistered.getPasswordHash()).isEqualTo("rotated-random-hash");
+        assertThat(preRegistered.isEmailVerified()).isTrue();
+        assertThat(preRegistered.getName()).isEqualTo("Real Owner");
+        assertThat(result.response().getName()).isEqualTo("Real Owner");
+        verify(refreshTokenRepository).deleteByUser_Id(userId);
+        verify(workspaceSseService).disconnectUserAfterCommit(userId);
     }
 
     @Test

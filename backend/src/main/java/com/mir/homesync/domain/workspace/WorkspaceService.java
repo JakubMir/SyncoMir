@@ -19,6 +19,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -148,9 +149,14 @@ public class WorkspaceService {
             throw new BadRequestException(); // Can't remove owner
         }
 
-        List<User> usersToRemove = userService.getUsersByEmails(uniqueEmails);
-        if (usersToRemove.size() != uniqueEmails.size()) {
-            throw new NotFoundException();
+        // Restrict removal strictly to actual workspace members (avoids registered-email enumeration & SSE leaks to non-members)
+        Set<String> emailSet = new HashSet<>(uniqueEmails);
+        List<User> usersToRemove = workspace.getMembers().stream()
+                .filter(member -> emailSet.contains(EmailNormalizer.normalize(member.getEmail())))
+                .toList();
+
+        if (usersToRemove.isEmpty()) {
+            return;
         }
 
         List<UUID> userIdsToRemove = usersToRemove.stream().map(User::getId).toList();
@@ -171,6 +177,8 @@ public class WorkspaceService {
     public void deleteWorkspace(UUID workspaceId, UUID currentUserId) {
         Workspace workspace = repository.findByIdWithMembers(workspaceId).orElseThrow(NotFoundException::new);
         accessGuard.requireOwner(workspace, currentUserId);
+
+        workspaceGroupService.notifyGroupsOnWorkspaceDelete(workspaceId);
 
         List<UUID> memberIds = workspace.getMembers().stream().map(User::getId).toList();
         eventPublisher.publishEvent(new WorkspaceDeletedEvent(this, workspaceId, memberIds));

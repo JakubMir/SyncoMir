@@ -129,7 +129,8 @@ class WorkspaceGroupServiceTest {
         verify(eventPublisher).publishEvent(eventCaptor.capture());
         WorkspaceGroupChangedEvent event = eventCaptor.getValue();
         assertThat(event.getAction()).isEqualTo("CREATED");
-        assertThat(event.getExplicitRecipientIds()).containsExactlyInAnyOrder(owner.getId(), partner.getId(), mom.getId());
+        // mom is only in ws1 (1 workspace < 2) and must NOT receive private groupId SSE events
+        assertThat(event.getExplicitRecipientIds()).containsExactlyInAnyOrder(owner.getId(), partner.getId());
     }
 
     @Test
@@ -219,7 +220,7 @@ class WorkspaceGroupServiceTest {
         ArgumentCaptor<WorkspaceGroupChangedEvent> eventCaptor = ArgumentCaptor.forClass(WorkspaceGroupChangedEvent.class);
         verify(eventPublisher).publishEvent(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getAction()).isEqualTo("DELETED");
-        assertThat(eventCaptor.getValue().getExplicitRecipientIds()).containsExactlyInAnyOrder(owner.getId(), partner.getId(), mom.getId());
+        assertThat(eventCaptor.getValue().getExplicitRecipientIds()).containsExactlyInAnyOrder(owner.getId(), partner.getId());
     }
 
     @Test
@@ -235,13 +236,13 @@ class WorkspaceGroupServiceTest {
         ArgumentCaptor<WorkspaceGroupChangedEvent> eventCaptor = ArgumentCaptor.forClass(WorkspaceGroupChangedEvent.class);
         verify(eventPublisher).publishEvent(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getAction()).isEqualTo("UPDATED");
-        assertThat(eventCaptor.getValue().getExplicitRecipientIds()).containsExactlyInAnyOrder(owner.getId(), partner.getId(), mom.getId());
+        assertThat(eventCaptor.getValue().getExplicitRecipientIds()).containsExactlyInAnyOrder(owner.getId(), partner.getId());
     }
 
     @Test
-    void pruneWorkspaceForRemovedUsers_prunesJoinRowsAndNotifiesSharedMembers() {
+    void pruneWorkspaceForRemovedUsers_prunesJoinRowsAndNotifiesEligibleMembers() {
         WorkspaceGroup group = createGroup(partner, true, Set.of(ws1, ws2));
-        when(groupRepository.findAllByOwnerIdsAndWorkspaceId(List.of(partner.getId()), ws1.getId()))
+        when(groupRepository.findAllByWorkspaceId(ws1.getId()))
                 .thenReturn(List.of(group));
 
         service.pruneWorkspaceForRemovedUsers(ws1.getId(), List.of(partner.getId()));
@@ -250,11 +251,24 @@ class WorkspaceGroupServiceTest {
         ArgumentCaptor<WorkspaceGroupChangedEvent> eventCaptor = ArgumentCaptor.forClass(WorkspaceGroupChangedEvent.class);
         verify(eventPublisher).publishEvent(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getAction()).isEqualTo("UPDATED");
-        assertThat(eventCaptor.getValue().getExplicitRecipientIds()).containsExactlyInAnyOrder(owner.getId(), partner.getId(), mom.getId());
+        assertThat(eventCaptor.getValue().getExplicitRecipientIds()).containsExactlyInAnyOrder(owner.getId(), partner.getId());
     }
 
     @Test
-    void notifySharedGroupsOnUserDelete_notifiesOtherMembersExcludingDeletedOwner() {
+    void notifyGroupsOnWorkspaceDelete_notifiesOwnerAndEligibleSharedMembersOnly() {
+        WorkspaceGroup group = createGroup(owner, true, Set.of(ws1, ws2));
+        when(groupRepository.findAllByWorkspaceId(ws1.getId())).thenReturn(List.of(group));
+
+        service.notifyGroupsOnWorkspaceDelete(ws1.getId());
+
+        ArgumentCaptor<WorkspaceGroupChangedEvent> eventCaptor = ArgumentCaptor.forClass(WorkspaceGroupChangedEvent.class);
+        verify(eventPublisher).publishEvent(eventCaptor.capture());
+        assertThat(eventCaptor.getValue().getAction()).isEqualTo("UPDATED");
+        assertThat(eventCaptor.getValue().getExplicitRecipientIds()).containsExactlyInAnyOrder(owner.getId(), partner.getId());
+    }
+
+    @Test
+    void notifySharedGroupsOnUserDelete_notifiesEligibleMembersExcludingDeletedOwner() {
         WorkspaceGroup sharedGroup = createGroup(owner, true, Set.of(ws1, ws2));
         when(groupRepository.findAllByOwner_IdAndSharedTrue(owner.getId())).thenReturn(List.of(sharedGroup));
 
@@ -263,7 +277,7 @@ class WorkspaceGroupServiceTest {
         ArgumentCaptor<WorkspaceGroupChangedEvent> eventCaptor = ArgumentCaptor.forClass(WorkspaceGroupChangedEvent.class);
         verify(eventPublisher).publishEvent(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getAction()).isEqualTo("DELETED");
-        assertThat(eventCaptor.getValue().getExplicitRecipientIds()).containsExactlyInAnyOrder(partner.getId(), mom.getId());
+        assertThat(eventCaptor.getValue().getExplicitRecipientIds()).containsExactlyInAnyOrder(partner.getId());
     }
 
     private User createUser(String email, String name) {

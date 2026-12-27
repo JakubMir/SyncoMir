@@ -138,22 +138,55 @@ public class WorkspaceGroupService {
             return;
         }
 
-        List<WorkspaceGroup> affectedGroups = groupRepository.findAllByOwnerIdsAndWorkspaceId(removedUserIds, workspaceId);
+        List<WorkspaceGroup> affectedGroups = groupRepository.findAllByWorkspaceId(workspaceId);
         if (affectedGroups.isEmpty()) {
             return;
         }
 
-        // Capture recipients before native SQL clears the persistence context
+        Set<UUID> removedSet = new HashSet<>(removedUserIds);
+        boolean hasOwnedGroupsToPrune = false;
+
+        // Capture eligible recipients before native SQL clears the persistence context
         Map<UUID, Set<UUID>> notifications = new LinkedHashMap<>();
         for (WorkspaceGroup group : affectedGroups) {
-            notifications.put(group.getId(), collectRecipients(group, group.isShared(), Set.of()));
+            boolean ownedByRemovedUser = group.getOwner() != null && removedSet.contains(group.getOwner().getId());
+            if (ownedByRemovedUser) {
+                hasOwnedGroupsToPrune = true;
+                notifications.put(group.getId(), collectRecipients(group, group.isShared(), Set.of()));
+            } else if (group.isShared()) {
+                // Notify removed users who were eligible viewers of another user's shared group
+                // (counting the just-removed workspace too so they drop the group if now < 2 workspaces)
+                Set<UUID> sharedRecipients = new LinkedHashSet<>();
+                for (UUID removedId : removedSet) {
+                    int remainingAccessible = filterAccessibleWorkspaces(group, removedId).size();
+                    if (remainingAccessible + 1 >= MIN_WORKSPACES) {
+                        sharedRecipients.add(removedId);
+                    }
+                }
+                if (!sharedRecipients.isEmpty()) {
+                    notifications.put(group.getId(), sharedRecipients);
+                }
+            }
         }
 
-        groupRepository.removeWorkspaceFromGroupsOwnedByUsers(workspaceId, removedUserIds);
+        if (hasOwnedGroupsToPrune) {
+            groupRepository.removeWorkspaceFromGroupsOwnedByUsers(workspaceId, removedUserIds);
+        }
 
         notifications.forEach((groupId, recipients) ->
                 eventPublisher.publishEvent(new WorkspaceGroupChangedEvent(this, groupId, "UPDATED", recipients))
         );
+    }
+
+    @Transactional
+    public void notifyGroupsOnWorkspaceDelete(UUID workspaceId) {
+        List<WorkspaceGroup> affectedGroups = groupRepository.findAllByWorkspaceId(workspaceId);
+        for (WorkspaceGroup group : affectedGroups) {
+            Set<UUID> recipients = collectRecipients(group, group.isShared(), Set.of());
+            if (!recipients.isEmpty()) {
+                eventPublisher.publishEvent(new WorkspaceGroupChangedEvent(this, group.getId(), "UPDATED", recipients));
+            }
+        }
     }
 
     @Transactional
@@ -218,13 +251,21 @@ public class WorkspaceGroupService {
             recipients.add(group.getOwner().getId());
         }
         if (includeWorkspaceMembers) {
+            // Only notify non-owners who are members of at least MIN_WORKSPACES (2) workspaces in this group,
+            // matching canViewGroup / findVisibleForUser so 1-workspace members never receive private groupId events.
+            Map<UUID, Integer> membershipCounts = new LinkedHashMap<>();
             for (Workspace ws : group.getWorkspaces()) {
                 for (User member : ws.getMembers()) {
                     if (member.getId() != null) {
-                        recipients.add(member.getId());
+                        membershipCounts.merge(member.getId(), 1, Integer::sum);
                     }
                 }
             }
+            membershipCounts.forEach((memberId, count) -> {
+                if (count >= MIN_WORKSPACES) {
+                    recipients.add(memberId);
+                }
+            });
         }
         return recipients;
     }

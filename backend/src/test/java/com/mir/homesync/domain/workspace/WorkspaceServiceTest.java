@@ -85,11 +85,27 @@ class WorkspaceServiceTest {
         ReflectionTestUtils.setField(workspace, "id", workspaceId);
 
         when(workspaceRepository.findByIdWithMembers(workspaceId)).thenReturn(Optional.of(workspace));
-        when(userService.getUsersByEmails(List.of("member@mail.com"))).thenReturn(List.of(member));
 
         workspaceService.removeMembers(workspaceId, List.of("member@mail.com", "member@mail.com"), owner);
 
         verify(workspaceRepository).save(workspace);
+    }
+
+    @Test
+    void removeMembers_whenEmailIsNotAMember_doesNotEnumerateOrBroadcastSse() {
+        UUID workspaceId = UUID.randomUUID();
+        User owner = new User("owner@mail.com", "hash", "Owner");
+        ReflectionTestUtils.setField(owner, "id", UUID.randomUUID());
+
+        Workspace workspace = new Workspace("Home WS", owner);
+        ReflectionTestUtils.setField(workspace, "id", workspaceId);
+
+        when(workspaceRepository.findByIdWithMembers(workspaceId)).thenReturn(Optional.of(workspace));
+
+        workspaceService.removeMembers(workspaceId, List.of("stranger@mail.com"), owner);
+
+        verify(workspaceRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @Test

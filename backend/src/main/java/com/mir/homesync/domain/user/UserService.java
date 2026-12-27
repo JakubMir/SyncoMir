@@ -21,8 +21,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 import java.util.Optional;
@@ -84,14 +82,17 @@ public class UserService {
         User user = userRepository.findById(id).orElseThrow(NotFoundException::new);
         String normalizedEmail = EmailNormalizer.normalize(request.getEmail());
 
+        boolean emailChanged = !user.getEmail().equalsIgnoreCase(normalizedEmail);
         // check if email is taken
-        if (userRepository.findByEmail(normalizedEmail).isPresent() &&
-                !user.getEmail().equalsIgnoreCase(normalizedEmail)) {
+        if (emailChanged && userRepository.findByEmail(normalizedEmail).isPresent()) {
             throw new ConflictException();
         }
 
         user.setName(request.getName());
         user.setEmail(normalizedEmail);
+        if (emailChanged) {
+            user.setEmailVerified(false);
+        }
         return userRepository.save(user);
     }
 
@@ -107,6 +108,7 @@ public class UserService {
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
         refreshTokenRepository.deleteByUser_Id(user.getId());
+        workspaceSseService.disconnectUserAfterCommit(user.getId());
     }
 
     @Transactional
@@ -156,19 +158,6 @@ public class UserService {
         }
 
         // Disconnect the deleted user's SSE stream only after the DB transaction commits
-        disconnectUserAfterCommit(user.getId());
-    }
-
-    private void disconnectUserAfterCommit(UUID userId) {
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    workspaceSseService.disconnectUser(userId);
-                }
-            });
-        } else {
-            workspaceSseService.disconnectUser(userId);
-        }
+        workspaceSseService.disconnectUserAfterCommit(user.getId());
     }
 }

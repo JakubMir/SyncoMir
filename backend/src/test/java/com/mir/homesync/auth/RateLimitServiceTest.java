@@ -49,14 +49,17 @@ class RateLimitServiceTest {
     }
 
     @Test
-    void tryConsume_evictsWhenMaxBucketsReached() {
+    void tryConsume_evictsOldestEntriesWithoutWipingRecentBuckets() {
         rateLimitService.tryConsume("10.0.0.1", RateLimitService.Tier.AUTH);
         rateLimitService.tryConsume("10.0.0.2", RateLimitService.Tier.AUTH);
-        rateLimitService.tryConsume("10.0.0.3", RateLimitService.Tier.AUTH);
+        // Exhaust recent bucket 10.0.0.3 on SENSITIVE tier
+        rateLimitService.tryConsume("10.0.0.3", RateLimitService.Tier.SENSITIVE);
+        rateLimitService.tryConsume("10.0.0.3", RateLimitService.Tier.SENSITIVE);
         assertThat(rateLimitService.activeBucketCount()).isEqualTo(3);
 
-        // 4th distinct key triggers eviction cap so map size never grows unbounded
+        // 4th distinct key triggers partial oldest eviction, preserving recent throttled bucket 10.0.0.3
         rateLimitService.tryConsume("10.0.0.4", RateLimitService.Tier.AUTH);
         assertThat(rateLimitService.activeBucketCount()).isLessThanOrEqualTo(3);
+        assertThat(rateLimitService.tryConsume("10.0.0.3", RateLimitService.Tier.SENSITIVE).allowed()).isFalse();
     }
 }

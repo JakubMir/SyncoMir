@@ -37,6 +37,10 @@ public interface WorkspaceGroupRepository extends JpaRepository<WorkspaceGroup, 
     List<WorkspaceGroup> findAllByOwner_IdAndSharedTrue(UUID ownerId);
 
     @EntityGraph(attributePaths = {"owner", "workspaces", "workspaces.members"})
+    @Query("SELECT DISTINCT g FROM WorkspaceGroup g JOIN g.workspaces w WHERE w.id = :workspaceId")
+    List<WorkspaceGroup> findAllByWorkspaceId(@Param("workspaceId") UUID workspaceId);
+
+    @EntityGraph(attributePaths = {"owner", "workspaces", "workspaces.members"})
     @Query("SELECT DISTINCT g FROM WorkspaceGroup g JOIN g.workspaces w WHERE g.owner.id IN :ownerIds AND w.id = :workspaceId")
     List<WorkspaceGroup> findAllByOwnerIdsAndWorkspaceId(
             @Param("ownerIds") Collection<UUID> ownerIds,

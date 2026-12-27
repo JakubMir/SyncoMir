@@ -2,6 +2,8 @@ package com.mir.homesync.domain.workspace;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
@@ -102,6 +104,19 @@ public class WorkspaceSseService {
         CopyOnWriteArrayList<SseEmitter> userEmitters = emitters.remove(userId);
         if (userEmitters != null) {
             userEmitters.forEach(SseEmitter::complete);
+        }
+    }
+
+    public void disconnectUserAfterCommit(UUID userId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    disconnectUser(userId);
+                }
+            });
+        } else {
+            disconnectUser(userId);
         }
     }
 

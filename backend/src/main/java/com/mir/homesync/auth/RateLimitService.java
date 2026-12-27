@@ -6,6 +6,9 @@ import io.github.bucket4j.ConsumptionProbe;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -42,9 +45,11 @@ public class RateLimitService {
 
     public RateLimitResult tryConsume(String clientKey, Tier tier) {
         long now = System.nanoTime();
-        evictIfNeeded(now);
-
         String bucketKey = tier.name() + ":" + clientKey;
+        if (!buckets.containsKey(bucketKey)) {
+            evictIfNeeded(now);
+        }
+
         BucketEntry entry = buckets.computeIfAbsent(bucketKey, ignored ->
                 new BucketEntry(createBucket(tier), new AtomicLong(now))
         );
@@ -84,10 +89,17 @@ public class RateLimitService {
         if (buckets.size() < maxBuckets) {
             return;
         }
-        // First prune idle entries older than 10 minutes; if still full (e.g. random-IP flood), clear to cap RAM
+        // First prune idle entries older than 10 minutes
         buckets.entrySet().removeIf(e -> (nowNanos - e.getValue().lastAccessNanos().get()) > STALE_BUCKET_NANOS);
         if (buckets.size() >= maxBuckets) {
-            buckets.clear();
+            // Evict only the oldest 25% of entries instead of clearing all active rate-limit buckets
+            int toRemove = Math.max(1, buckets.size() / 4);
+            List<String> oldestKeys = buckets.entrySet().stream()
+                    .sorted(Comparator.comparingLong(e -> e.getValue().lastAccessNanos().get()))
+                    .limit(toRemove)
+                    .map(Map.Entry::getKey)
+                    .toList();
+            oldestKeys.forEach(buckets::remove);
         }
     }
 }

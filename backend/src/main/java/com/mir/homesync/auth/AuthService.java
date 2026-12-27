@@ -4,6 +4,7 @@ import com.mir.homesync.auth.dto.*;
 import com.mir.homesync.domain.user.User;
 import com.mir.homesync.domain.user.UserRepository;
 import com.mir.homesync.domain.workspace.WorkspaceInviteService;
+import com.mir.homesync.domain.workspace.WorkspaceSseService;
 import com.mir.homesync.events.UserRegisteredEvent;
 import com.mir.homesync.utils.exceptions.ConflictException;
 import com.mir.homesync.utils.exceptions.UnauthorizedException;
@@ -26,6 +27,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final OAuthUserInfoProvider oauthUserInfoProvider;
     private final WorkspaceInviteService workspaceInviteService;
+    private final WorkspaceSseService workspaceSseService;
     private final ApplicationEventPublisher eventPublisher;
 
     @Value("${homesync.jwt.refresh-expiration}")
@@ -41,6 +43,7 @@ public class AuthService {
             JwtService jwtService,
             OAuthUserInfoProvider oauthUserInfoProvider,
             WorkspaceInviteService workspaceInviteService,
+            WorkspaceSseService workspaceSseService,
             ApplicationEventPublisher eventPublisher
     ) {
         this.userRepository = userRepository;
@@ -49,6 +52,7 @@ public class AuthService {
         this.jwtService = jwtService;
         this.oauthUserInfoProvider = oauthUserInfoProvider;
         this.workspaceInviteService = workspaceInviteService;
+        this.workspaceSseService = workspaceSseService;
         this.eventPublisher = eventPublisher;
     }
 
@@ -103,8 +107,20 @@ public class AuthService {
             String randomPassword = UUID.randomUUID().toString();
             String hash = passwordEncoder.encode(randomPassword);
             User newUser = new User(normalizedEmail, hash, userInfo.name());
+            newUser.setEmailVerified(true);
             return userRepository.save(newUser);
         });
+
+        // Prevent pre-account takeover: if an unverified local account exists for this Google-verified email,
+        // rotate its password hash, revoke all active sessions/SSE streams, and mark the email verified.
+        if (!isNewUser[0] && !user.isEmailVerified()) {
+            user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
+            user.setName(userInfo.name());
+            user.setEmailVerified(true);
+            user = userRepository.save(user);
+            refreshTokenRepository.deleteByUser_Id(user.getId());
+            workspaceSseService.disconnectUserAfterCommit(user.getId());
+        }
 
         // Process workspace invite outside any OAuth catch block so Forbidden/NotFound propagate cleanly
         if (request.getToken() != null && !request.getToken().isBlank()) {
