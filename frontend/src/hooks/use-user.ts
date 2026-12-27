@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { clearSessionCache } from "@/api/api";
 import { userService, type ChangePasswordRequest, type UpdateProfileRequest } from "@/services/userService";
 import { useAuthStore } from "@/store/authStore";
 import { WORKSPACES_QUERY_KEY } from "@/hooks/use-workspaces";
@@ -19,24 +20,20 @@ export function useUpdateProfile() {
 }
 
 export function useChangePassword() {
-    const queryClient = useQueryClient();
-
     return useMutation({
         mutationFn: (data: ChangePasswordRequest) => userService.changePassword(data),
         onSuccess: () => {
             // Backend revokes all sessions on password change; callers navigate before calling logout()
-            queryClient.clear();
+            clearSessionCache();
         },
     });
 }
 
 export function useDeleteAccount() {
-    const queryClient = useQueryClient();
-
     return useMutation({
         mutationFn: () => userService.deleteAccount(),
         onSuccess: () => {
-            queryClient.clear();
+            clearSessionCache();
         },
     });
 }

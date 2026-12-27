@@ -1,12 +1,15 @@
-import api from '@/api/api.ts';
+import api, { clearSessionCache } from '@/api/api.ts';
 import { useAuthStore } from '@/store/authStore';
 import type { LoginValues } from '@/lib/validations/auth/login-schema';
 import type { AuthResponseDTO } from "@/types";
 import type { RegisterRequest } from "@/types/api/auth/RegisterRequest.ts";
-import { queryClient } from "@/lib/query-client.ts";
 
 const handleAuthSuccess = (authData: AuthResponseDTO) => {
     const { userId, email, name, accessToken } = authData;
+    const previousUserId = useAuthStore.getState().user?.id;
+    if (previousUserId && previousUserId !== userId) {
+        clearSessionCache();
+    }
     const user = { id: userId, email, name };
 
     useAuthStore.getState().setAuth(user, accessToken);
@@ -52,7 +55,7 @@ export const authService = {
             console.error("Failed to logout on backend", error);
         }
 
-        queryClient.clear();
+        clearSessionCache();
         useAuthStore.getState().logout();
     },
 

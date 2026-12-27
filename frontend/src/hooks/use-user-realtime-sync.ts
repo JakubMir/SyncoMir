@@ -71,6 +71,8 @@ export function useUserRealtimeSync() {
             queryClient.invalidateQueries({ queryKey: workspaceKeys.overview(wsId) });
         };
 
+        let hasConnectedOnce = false;
+
         const connectSse = async () => {
             const url = `${API_BASE_URL}/users/me/events`;
 
@@ -84,6 +86,13 @@ export function useUserRealtimeSync() {
                 async onopen(response) {
                     const contentType = response.headers.get('content-type') ?? '';
                     if (response.ok && contentType.includes(EventStreamContentType)) {
+                        if (hasConnectedOnce) {
+                            // Reconcile queries (especially staleTime: Infinity tasks) after an SSE reconnect
+                            queryClient.invalidateQueries({ queryKey: taskKeys.all });
+                            queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
+                            queryClient.invalidateQueries({ queryKey: GROUPS_QUERY_KEY });
+                        }
+                        hasConnectedOnce = true;
                         return;
                     }
                     // On 401 refresh token once via shared single-flight helper; updated token triggers effect reconnect
@@ -114,6 +123,7 @@ export function useUserRealtimeSync() {
                         const changedGroupId = groupPayload?.groupId;
 
                         if (groupPayload?.action === 'DELETED' && changedGroupId) {
+                            void queryClient.cancelQueries({ queryKey: groupKeys.detail(changedGroupId) });
                             queryClient.removeQueries({ queryKey: groupKeys.detail(changedGroupId) });
                             if (window.location.pathname.includes(`/group/${changedGroupId}`)) {
                                 navigate(ROUTES.DASHBOARD, { replace: true });

@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
-import { Info, Layers, Settings2 } from "lucide-react";
+import { ArrowLeft, Info, Layers, Settings2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { useAuthStore } from "@/store/authStore.ts";
-import { buildRoute } from "@/config/routes.ts";
+import { buildRoute, ROUTES } from "@/config/routes.ts";
 import type { WorkspaceGroup } from "@/types";
 
 interface DegradedGroupStateProps {
@@ -16,7 +16,7 @@ export function DegradedGroupState({ group }: DegradedGroupStateProps) {
     const currentUserId = useAuthStore((state) => state.user?.id);
 
     const isOwner = !!currentUserId && group.ownerId === currentUserId;
-    if (group.workspaces.length >= 2 || !isOwner) {
+    if (group.workspaces.length >= 2) {
         return null;
     }
 
@@ -33,15 +33,28 @@ export function DegradedGroupState({ group }: DegradedGroupStateProps) {
                     <CardDescription>{t("groups.emptyGroupDesc")}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex items-center justify-center gap-2">
-                    <Button asChild className="primary-btn-text gap-1.5">
-                        <Link to={settingsUrl}>
-                            <Settings2 className="h-4 w-4" aria-hidden="true" />
-                            {t("routes.groupSettings")}
-                        </Link>
-                    </Button>
+                    {isOwner ? (
+                        <Button asChild className="primary-btn-text gap-1.5">
+                            <Link to={settingsUrl}>
+                                <Settings2 className="h-4 w-4" aria-hidden="true" />
+                                {t("routes.groupSettings")}
+                            </Link>
+                        </Button>
+                    ) : (
+                        <Button asChild variant="outline" className="gap-1.5">
+                            <Link to={ROUTES.DASHBOARD}>
+                                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                                {t("errors.backToDashboard")}
+                            </Link>
+                        </Button>
+                    )}
                 </CardContent>
             </Card>
         );
+    }
+
+    if (!isOwner) {
+        return null;
     }
 
     return (

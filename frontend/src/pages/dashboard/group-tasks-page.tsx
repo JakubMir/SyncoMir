@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
@@ -80,11 +80,9 @@ export default function GroupTasksPage() {
     });
 
     // Guard against silent target-workspace fallback (e.g. SSE removal or group switch) leaking a foreign assigneeId
-    const [prevTargetWsId, setPrevTargetWsId] = useState(resolvedTargetWsId);
-    if (prevTargetWsId !== resolvedTargetWsId) {
-        setPrevTargetWsId(resolvedTargetWsId);
+    useEffect(() => {
         setValue("assigneeId", null);
-    }
+    }, [resolvedTargetWsId, setValue]);
 
     const selectedDate = useWatch({ control, name: "dueDate" });
     const selectedAssigneeId = useWatch({ control, name: "assigneeId" });

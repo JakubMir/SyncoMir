@@ -36,6 +36,23 @@ export function isValidUuid(id?: string | null): boolean {
     return UUID_REGEX.test(id);
 }
 
+/** Ensures post-login redirects stay strictly within same-origin relative app paths. */
+export function getSafeRedirectPath(pathname: string | null | undefined, fallback: string): string {
+    if (!pathname || !pathname.startsWith("/") || pathname.startsWith("//") || pathname.startsWith("/\\")) {
+        return fallback;
+    }
+    return pathname;
+}
+
+const pendingUndoCancellers = new Set<() => void>();
+
+/** Cancels all deferred withUndo deletions (e.g. on logout or user switch) so they never run under a new session. */
+export function cancelAllPendingUndos(): void {
+    const cancellers = Array.from(pendingUndoCancellers);
+    pendingUndoCancellers.clear();
+    cancellers.forEach((cancel) => cancel());
+}
+
 export const withUndo = <T>(
     mutationFn: (args: T) => Promise<void>,
     toastMessage: string | (() => string) = () => i18n.t("shopping.deletedToast")
@@ -48,11 +65,24 @@ export const withUndo = <T>(
             let intervalId: ReturnType<typeof setInterval> | undefined = undefined;
             let isExecutedOrCancelled = false;
 
+            const cleanup = () => {
+                window.clearTimeout(timeoutId);
+                window.clearInterval(intervalId);
+                pendingUndoCancellers.delete(cancelUndo);
+            };
+
+            const cancelUndo = () => {
+                if (isExecutedOrCancelled) return;
+                isExecutedOrCancelled = true;
+                cleanup();
+                toast.dismiss(toastId);
+                reject(new Error("UNDO_ACTION"));
+            };
+
             const executeMutation = async () => {
                 if (isExecutedOrCancelled) return;
                 isExecutedOrCancelled = true;
-                window.clearTimeout(timeoutId);
-                window.clearInterval(intervalId);
+                cleanup();
 
                 try {
                     const result = await mutationFn(args);
@@ -71,14 +101,7 @@ export const withUndo = <T>(
                 duration: 4000,
                 action: {
                     label: i18n.t("common.undo"),
-                    onClick: () => {
-                        if (isExecutedOrCancelled) return;
-                        isExecutedOrCancelled = true;
-                        window.clearTimeout(timeoutId);
-                        window.clearInterval(intervalId);
-                        toast.dismiss(toastId);
-                        reject(new Error("UNDO_ACTION"));
-                    }
+                    onClick: cancelUndo,
                 },
                 onDismiss: () => {
                     void executeMutation();
@@ -88,6 +111,8 @@ export const withUndo = <T>(
                     void executeMutation();
                 },
             });
+
+            pendingUndoCancellers.add(cancelUndo);
 
             intervalId = setInterval(() => {
                 timeLeft -= 1;

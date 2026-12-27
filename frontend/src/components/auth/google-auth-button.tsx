@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useGoogleLogin } from "@react-oauth/google";
 import { authService } from "@/services/authService";
 import { getAuthErrorMessage } from "@/lib/auth-errors";
+import { getSafeRedirectPath } from "@/lib/utils";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
 import { useTranslation } from "react-i18next";
@@ -16,7 +17,10 @@ export function GoogleAuthButton({ onError, inviteToken }: GoogleAuthButtonProps
     const { t } = useTranslation();
     const navigate = useNavigate();
     const location = useLocation();
-    const redirectTo = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || ROUTES.DASHBOARD;
+    const redirectTo = getSafeRedirectPath(
+        (location.state as { from?: { pathname?: string } } | null)?.from?.pathname,
+        ROUTES.DASHBOARD
+    );
     const [isLoading, setIsLoading] = useState(false);
 
     const googleLogin = useGoogleLogin({

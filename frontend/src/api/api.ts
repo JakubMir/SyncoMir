@@ -1,6 +1,7 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/store/authStore';
 import { queryClient } from '@/lib/query-client';
+import { cancelAllPendingUndos } from '@/lib/utils';
 import type { AuthResponseDTO } from '@/types';
 
 // Default to same-origin /api (proxied by Vite in dev and Caddy in production) so HttpOnly cookies stay first-party
@@ -23,8 +24,14 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
 
 let refreshPromise: Promise<string | null> | null = null;
 
-const forceLogout = () => {
+export const clearSessionCache = () => {
+    cancelAllPendingUndos();
+    void queryClient.cancelQueries();
     queryClient.clear();
+};
+
+const forceLogout = () => {
+    clearSessionCache();
     useAuthStore.getState().logout();
 };
 
@@ -54,6 +61,10 @@ export const refreshAccessToken = async (): Promise<string | null> => {
             );
 
             const { userId, email, name, accessToken } = response.data.data;
+            const previousUserId = useAuthStore.getState().user?.id;
+            if (previousUserId && previousUserId !== userId) {
+                clearSessionCache();
+            }
             useAuthStore.getState().setAuth({ id: userId, email, name }, accessToken);
 
             return accessToken;
@@ -104,9 +115,11 @@ api.interceptors.response.use(
         // When 401 and we did not try silent retry yet
         if (error.response?.status === 401 && !originalRequest._retry) {
             originalRequest._retry = true;
+            const requestUserId = useAuthStore.getState().user?.id;
 
             const newAccessToken = await refreshAccessToken();
-            if (!newAccessToken) {
+            const currentUserId = useAuthStore.getState().user?.id;
+            if (!newAccessToken || (requestUserId && currentUserId && requestUserId !== currentUserId)) {
                 return Promise.reject(error);
             }
 

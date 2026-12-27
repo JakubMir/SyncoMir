@@ -7,6 +7,7 @@ import {loginSchema, type LoginValues} from "@/lib/validations/auth/login-schema
 import {zodResolver} from "@hookform/resolvers/zod";
 import {authService} from "@/services/authService.ts";
 import {getAuthErrorMessage} from "@/lib/auth-errors.ts";
+import {getSafeRedirectPath} from "@/lib/utils.ts";
 import {Alert, AlertTitle} from "@/components/ui/alert.tsx";
 import {AlertCircleIcon} from "lucide-react";
 import {ROUTES} from "@/config/routes.ts";
@@ -19,7 +20,10 @@ function LoginPage() {
     const {t} = useTranslation();
     const navigate = useNavigate();
     const location = useLocation();
-    const redirectTo = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || ROUTES.DASHBOARD;
+    const redirectTo = getSafeRedirectPath(
+        (location.state as { from?: { pathname?: string } } | null)?.from?.pathname,
+        ROUTES.DASHBOARD
+    );
 
     const {
         register, control, handleSubmit, setValue, setError, formState: {errors, isSubmitting}
