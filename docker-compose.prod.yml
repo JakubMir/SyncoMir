@@ -1,5 +1,9 @@
 # Production Docker Compose stack (single-origin HTTPS via Caddy, internal-only DB & backend, automated PG backups)
-# Usage: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# Fast deploy via GHCR:
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod pull
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+# Local fallback build:
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 
 services:
   homesync-db:
@@ -45,6 +49,7 @@ services:
       - internal
 
   homesync-backend:
+    image: ghcr.io/jakubmir/homesync-backend:${IMAGE_TAG:-latest}
     build: ./backend
     container_name: homesync-backend
     restart: unless-stopped
@@ -74,6 +79,7 @@ services:
 
   # Public edge: automatic Let's Encrypt TLS + static React SPA + /api/* reverse proxy
   homesync-edge:
+    image: ghcr.io/jakubmir/homesync-edge:${IMAGE_TAG:-latest}
     build:
       context: ./frontend
       dockerfile: Dockerfile.prod
