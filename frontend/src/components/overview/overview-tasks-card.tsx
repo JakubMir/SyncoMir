@@ -50,7 +50,7 @@ function OverviewTasksCard({workspaceId, tasks}: OverviewTasksCardProps) {
                 await createMutation.mutateAsync({...payload, completed: false});
             } else if (selectedTask) {
                 await updateMutation.mutateAsync({
-                    taskId: selectedTask.id, data: {...payload, completed: false},
+                    taskId: selectedTask.id, data: {...payload, completed: selectedTask.completed},
                 });
             }
         } catch (error) {

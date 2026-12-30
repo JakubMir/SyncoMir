@@ -120,8 +120,12 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
         }
     };
 
-    const handleRemoveMember = async () => {
-        if (!memberToRemove) return;
+    const isMemberMutationPending =
+        addMembersMutation.isPending || removeMembersMutation.isPending || changeOwnerMutation.isPending;
+
+    const handleRemoveMember = async (e: React.MouseEvent) => {
+        e.preventDefault();
+        if (!memberToRemove || isMemberMutationPending) return;
         try {
             await removeMembersMutation.mutateAsync([memberToRemove.email]);
             setMemberToRemove(null);
@@ -130,8 +134,9 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
         }
     };
 
-    const handleChangeOwner = async () => {
-        if (!memberToMakeOwner) return;
+    const handleChangeOwner = async (e: React.MouseEvent) => {
+        e.preventDefault();
+        if (!memberToMakeOwner || isMemberMutationPending) return;
         try {
             await changeOwnerMutation.mutateAsync(memberToMakeOwner.id);
             setMemberToMakeOwner(null);
@@ -239,20 +244,22 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                                             </Badge>
                                             {isOwner && workspace.ownerId !== member.id && (<DropdownMenu>
                                                     <DropdownMenuTrigger
+                                                        disabled={isMemberMutationPending}
                                                         aria-label={t("workspace.memberOptionsAria", {name: member.name})}
-                                                        className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg ">
+                                                        className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg disabled:opacity-50 disabled:pointer-events-none">
                                                         <EllipsisVertical className="size-4" aria-hidden="true"/>
                                                     </DropdownMenuTrigger>
 
                                                     <DropdownMenuContent className="w-auto">
                                                         <DropdownMenuItem
+                                                            disabled={isMemberMutationPending}
                                                             onClick={() => setMemberToMakeOwner(member)}
                                                         >
                                                             {t("workspace.setAsOwner")}
                                                         </DropdownMenuItem>
                                                         <DropdownMenuItem
                                                             className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                                                            disabled={removeMembersMutation.isPending}
+                                                            disabled={isMemberMutationPending}
                                                             onClick={() => setMemberToRemove(member)}
                                                         >
                                                             {t("workspace.removeMember")}
@@ -266,7 +273,13 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                         </div>
 
                         {/* REMOVE MEMBER DIALOG */}
-                        <AlertDialog open={!!memberToRemove} onOpenChange={(isOpen) => !isOpen && setMemberToRemove(null)}>
+                        <AlertDialog
+                            open={!!memberToRemove}
+                            onOpenChange={(isOpen) => {
+                                if (removeMembersMutation.isPending) return;
+                                if (!isOpen) setMemberToRemove(null);
+                            }}
+                        >
                             <AlertDialogContent>
                                 <AlertDialogHeader>
                                     <AlertDialogTitle>{t("workspace.removeMemberTitle")}</AlertDialogTitle>
@@ -275,11 +288,13 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                    <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+                                    <AlertDialogCancel disabled={removeMembersMutation.isPending}>{t("common.cancel")}</AlertDialogCancel>
                                     <AlertDialogAction
                                         onClick={handleRemoveMember}
+                                        disabled={removeMembersMutation.isPending}
                                         variant='destructive'
                                     >
+                                        {removeMembersMutation.isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />}
                                         {t("common.remove")}
                                     </AlertDialogAction>
                                 </AlertDialogFooter>
@@ -287,7 +302,13 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                         </AlertDialog>
 
                         {/* SET NEW OWNER DIALOG */}
-                        <AlertDialog open={!!memberToMakeOwner} onOpenChange={(isOpen) => !isOpen && setMemberToMakeOwner(null)}>
+                        <AlertDialog
+                            open={!!memberToMakeOwner}
+                            onOpenChange={(isOpen) => {
+                                if (changeOwnerMutation.isPending) return;
+                                if (!isOpen) setMemberToMakeOwner(null);
+                            }}
+                        >
                             <AlertDialogContent>
                                 <AlertDialogHeader>
                                     <AlertDialogTitle>{t("workspace.transferTitle")}</AlertDialogTitle>

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Languages, LogOut, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -27,14 +27,21 @@ function UserDropdown({ children, side = "bottom", align = "end" }: UserDropdown
     const user = useAuthStore((state) => state.user);
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
 
     if (!user) return null;
 
     const currentLang = getCurrentLanguage();
 
     const handleLogout = async () => {
-        await authService.logout();
-        navigate(ROUTES.HOME);
+        if (isLoggingOut) return;
+        setIsLoggingOut(true);
+        try {
+            await authService.logout();
+            navigate(ROUTES.HOME);
+        } finally {
+            setIsLoggingOut(false);
+        }
     };
 
     const handleToggleLanguage = () => {
@@ -73,6 +80,7 @@ function UserDropdown({ children, side = "bottom", align = "end" }: UserDropdown
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                     onClick={handleLogout}
+                    disabled={isLoggingOut}
                     className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
                 >
                     <LogOut className="h-4 w-4" aria-hidden="true" />

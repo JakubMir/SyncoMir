@@ -69,6 +69,7 @@ export function GroupForm({
     const selectedSet = new Set(selectedIds);
 
     const toggleWorkspace = (workspaceId: string) => {
+        if (loading) return;
         if (selectedSet.has(workspaceId)) {
             setValue(
                 "workspaceIds",
@@ -109,6 +110,7 @@ export function GroupForm({
                     error={errors.name}
                     minLength={1}
                     maxLength={50}
+                    disabled={loading}
                     placeholder={t("groups.namePlaceholder")}
                 />
             </div>
@@ -128,7 +130,7 @@ export function GroupForm({
                 <div className="max-h-48 w-full min-w-0 overflow-y-auto overflow-x-hidden rounded-lg border border-border/70 divide-y divide-border/50">
                     {workspaces.map((ws) => {
                         const checked = selectedSet.has(ws.id);
-                        const disabled = !checked && selectedIds.length >= 10;
+                        const disabled = loading || (!checked && selectedIds.length >= 10);
                         const iconData =
                             WORKSPACE_ICONS[ws.icon as WorkspaceIconKey] || WORKSPACE_ICONS.HOUSE;
                         const colorData =
@@ -183,6 +185,7 @@ export function GroupForm({
                 <Switch
                     id="group-shared"
                     checked={Boolean(isShared)}
+                    disabled={loading}
                     onCheckedChange={(val) => setValue("shared", val)}
                     aria-describedby="group-shared-desc"
                 />
@@ -191,7 +194,7 @@ export function GroupForm({
             <DialogFooter className="sm:justify-between gap-2 pt-1">
                 <div className="flex items-center gap-2">
                     {footerLeading}
-                    <Button type="button" variant="outline" onClick={onCancel}>
+                    <Button type="button" variant="outline" disabled={loading} onClick={onCancel}>
                         {t("common.cancel")}
                     </Button>
                 </div>

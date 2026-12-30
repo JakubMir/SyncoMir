@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/authStore';
 import { taskKeys } from '@/hooks/use-tasks';
 import { shopItemKeys } from '@/hooks/use-shop-items';
 import { mealKeys } from '@/hooks/use-meals';
+import { recipeKeys } from '@/hooks/use-recipes';
 import { WORKSPACES_QUERY_KEY, workspaceKeys } from '@/hooks/use-workspaces';
 import { GROUPS_QUERY_KEY, groupKeys } from '@/hooks/use-groups';
 import { ROUTES } from '@/config/routes';
@@ -87,8 +88,11 @@ export function useUserRealtimeSync() {
                     const contentType = response.headers.get('content-type') ?? '';
                     if (response.ok && contentType.includes(EventStreamContentType)) {
                         if (hasConnectedOnce) {
-                            // Reconcile queries (especially staleTime: Infinity tasks) after an SSE reconnect
+                            // Reconcile queries after an SSE reconnect so missed events never stay stale
                             queryClient.invalidateQueries({ queryKey: taskKeys.all });
+                            queryClient.invalidateQueries({ queryKey: ['workspace'] });
+                            queryClient.invalidateQueries({ queryKey: mealKeys.all });
+                            queryClient.invalidateQueries({ queryKey: recipeKeys.all });
                             queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
                             queryClient.invalidateQueries({ queryKey: GROUPS_QUERY_KEY });
                         }

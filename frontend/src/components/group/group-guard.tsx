@@ -52,5 +52,5 @@ export default function GroupGuard() {
         return <WorkspaceErrorState />;
     }
 
-    return <Outlet />;
+    return <Outlet key={safeGroupId} />;
 }

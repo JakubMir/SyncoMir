@@ -163,6 +163,7 @@ export default function GroupTasksPage() {
     };
 
     const clearCompleted = async () => {
+        if (isBulkPending) return;
         const byWs = new Map<string, string[]>();
         for (const entry of completedEntries) {
             const list = byWs.get(entry.workspace.id);
@@ -171,26 +172,26 @@ export default function GroupTasksPage() {
         }
         if (byWs.size === 0) return;
 
+        setIsBulkPending(true);
         const entries = Array.from(byWs.entries());
         const snapshots = new Map<string, TaskResponse[] | undefined>();
 
-        await Promise.all(
-            entries.map(([wsId]) => queryClient.cancelQueries({ queryKey: taskKeys.list(wsId) }))
-        );
-        entries.forEach(([wsId, ids]) => {
-            const prev = queryClient.getQueryData<TaskResponse[]>(taskKeys.list(wsId));
-            snapshots.set(wsId, prev);
-            if (prev) {
-                const deletedSet = new Set(ids);
-                queryClient.setQueryData<TaskResponse[]>(
-                    taskKeys.list(wsId),
-                    prev.filter((item) => !deletedSet.has(item.id))
-                );
-            }
-        });
-
         try {
-            setIsBulkPending(true);
+            await Promise.all(
+                entries.map(([wsId]) => queryClient.cancelQueries({ queryKey: taskKeys.list(wsId) }))
+            );
+            entries.forEach(([wsId, ids]) => {
+                const prev = queryClient.getQueryData<TaskResponse[]>(taskKeys.list(wsId));
+                snapshots.set(wsId, prev);
+                if (prev) {
+                    const deletedSet = new Set(ids);
+                    queryClient.setQueryData<TaskResponse[]>(
+                        taskKeys.list(wsId),
+                        prev.filter((item) => !deletedSet.has(item.id))
+                    );
+                }
+            });
+
             await withUndo(
                 async () => {
                     const results = await Promise.allSettled(

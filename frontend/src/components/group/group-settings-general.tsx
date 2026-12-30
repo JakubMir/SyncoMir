@@ -52,6 +52,7 @@ export function GroupSettingsGeneral({
             shared: group.shared,
             workspaceIds: group.workspaces.map((w) => w.id),
         },
+        resetOptions: { keepDirtyValues: true },
         mode: "onSubmit",
     });
 

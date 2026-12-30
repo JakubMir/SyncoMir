@@ -29,8 +29,8 @@ function WorkspaceGuard() {
         return <WorkspaceErrorState />;
     }
 
-    // Render sub-pages (tasks, shop-items, meals) only when workspace exists and belongs to the user
-    return <Outlet />;
+    // Render sub-pages keyed by workspaceId so switching workspaces never retains stale draft/dialog state
+    return <Outlet key={safeWorkspaceId} />;
 }
 
 export default WorkspaceGuard;

@@ -46,7 +46,10 @@ export default function ShopItemsPage() {
 
     const items = itemsResponse ?? [];
 
-    const sensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, {coordinateGetter: sortableKeyboardCoordinates}));
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+        useSensor(KeyboardSensor, {coordinateGetter: sortableKeyboardCoordinates})
+    );
 
     if (isItemsLoading) {
         return (<div className="flex justify-center items-center min-h-[60vh]">
@@ -93,6 +96,7 @@ export default function ShopItemsPage() {
 
         const oldIndex = activeItems.findIndex((i) => i.id === active.id);
         const newIndex = activeItems.findIndex((i) => i.id === over.id);
+        if (oldIndex === -1 || newIndex === -1) return;
 
         const reorderedItems = arrayMove(activeItems, oldIndex, newIndex);
         const prevItem = reorderedItems[newIndex - 1];

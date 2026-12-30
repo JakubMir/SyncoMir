@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -22,11 +23,15 @@ import type { WorkspaceGroup } from "@/types";
 export function DeleteGroupDangerZone({ group }: { group: WorkspaceGroup }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const [dialogOpen, setDialogOpen] = useState(false);
     const deleteMutation = useDeleteWorkspaceGroup();
 
-    const handleDelete = async () => {
+    const handleDelete = async (e: React.MouseEvent) => {
+        e.preventDefault();
+        if (deleteMutation.isPending) return;
         try {
             await deleteMutation.mutateAsync(group.id);
+            setDialogOpen(false);
             toast.success(t("groups.deletedToast"));
             navigate(ROUTES.DASHBOARD, { replace: true });
         } catch {
@@ -46,7 +51,13 @@ export function DeleteGroupDangerZone({ group }: { group: WorkspaceGroup }) {
                     <p className="text-sm text-muted-foreground">{t("groups.deleteGroupDesc")}</p>
                 </div>
 
-                <AlertDialog>
+                <AlertDialog
+                    open={dialogOpen}
+                    onOpenChange={(next) => {
+                        if (deleteMutation.isPending) return;
+                        setDialogOpen(next);
+                    }}
+                >
                     <AlertDialogTrigger asChild>
                         <Button
                             variant="destructive"
@@ -71,8 +82,9 @@ export function DeleteGroupDangerZone({ group }: { group: WorkspaceGroup }) {
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-                            <AlertDialogAction onClick={handleDelete} variant="destructive">
+                            <AlertDialogCancel disabled={deleteMutation.isPending}>{t("common.cancel")}</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleDelete} disabled={deleteMutation.isPending} variant="destructive">
+                                {deleteMutation.isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />}
                                 {t("common.delete")}
                             </AlertDialogAction>
                         </AlertDialogFooter>

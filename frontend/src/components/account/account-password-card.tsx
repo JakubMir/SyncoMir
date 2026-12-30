@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,6 +22,8 @@ export function AccountPasswordCard() {
     const navigate = useNavigate();
     const changePasswordMutation = useChangePassword();
 
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+
     const {
         register,
         control,
@@ -29,7 +31,7 @@ export function AccountPasswordCard() {
         trigger,
         setError,
         clearErrors,
-        formState: { errors, isSubmitting },
+        formState: { errors, isSubmitting, dirtyFields },
     } = useForm<ChangePasswordValues>({
         resolver: zodResolver(changePasswordSchema),
         defaultValues: {
@@ -43,12 +45,13 @@ export function AccountPasswordCard() {
     const newPasswordValue = useWatch({ control, name: "newPassword" });
 
     useEffect(() => {
-        if (newPasswordValue) {
+        if (newPasswordValue && dirtyFields.confirmPassword) {
             void trigger("confirmPassword");
         }
-    }, [newPasswordValue, trigger]);
+    }, [newPasswordValue, dirtyFields.confirmPassword, trigger]);
 
     const onSubmit = async (values: ChangePasswordValues) => {
+        if (isLoggingOut) return;
         clearErrors("root");
         try {
             await changePasswordMutation.mutateAsync({
@@ -56,8 +59,8 @@ export function AccountPasswordCard() {
                 newPassword: values.newPassword,
             });
             toast.success(t("account.passwordUpdatedToast"));
-            navigate(ROUTES.LOGIN, { replace: true });
             useAuthStore.getState().logout();
+            navigate(ROUTES.LOGIN, { replace: true });
         } catch (error) {
             setError("root", {
                 type: "server",
@@ -70,11 +73,17 @@ export function AccountPasswordCard() {
 
     // Google-only users have no known password; sign out cleanly before opening the public reset page
     const handleResetFlow = async () => {
-        await authService.logout();
-        navigate(ROUTES.FORGOT_PASSWORD, { replace: true });
+        if (isLoggingOut || isSubmitting || changePasswordMutation.isPending) return;
+        setIsLoggingOut(true);
+        try {
+            await authService.logout();
+            navigate(ROUTES.FORGOT_PASSWORD, { replace: true });
+        } finally {
+            setIsLoggingOut(false);
+        }
     };
 
-    const isPending = isSubmitting || changePasswordMutation.isPending;
+    const isPending = isSubmitting || changePasswordMutation.isPending || isLoggingOut;
 
     return (
         <Card className="border-border/60 shadow-sm">

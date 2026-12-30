@@ -29,6 +29,7 @@ function WorkspaceSettingsGeneral({workspace, isOwner}: {workspace: Workspace, i
             icon: (workspace.icon as WorkspaceIconKey) || "HOUSE",
             color: (workspace.color as WorkspaceColorKey) || "BLUE",
         } : undefined,
+        resetOptions: { keepDirtyValues: true },
         mode: "onSubmit"
     });
 
@@ -73,7 +74,7 @@ function WorkspaceSettingsGeneral({workspace, isOwner}: {workspace: Workspace, i
                         <Label className="text-sm">{t("workspace.iconLabel")}</Label>
                         <div className="grid grid-cols-6 sm:grid-cols-8 gap-2">
                             {(Object.entries(WORKSPACE_ICONS) as [WorkspaceIconKey, AppIconType][]).map(([key, icon]) => (
-                                <WorkspaceIconButton key={key} disabled={!isOwner} icon={icon}
+                                <WorkspaceIconButton key={key} disabled={!isOwner || updateMutation.isPending} icon={icon}
                                                      selected={selectedIcon === key}
                                                      onClick={() => setValue("icon", key)}
                                 />
@@ -85,7 +86,7 @@ function WorkspaceSettingsGeneral({workspace, isOwner}: {workspace: Workspace, i
                         <Label className="text-sm">{t("workspace.colorLabel")}</Label>
                         <div className="flex flex-wrap gap-2 sm:gap-3">
                             {(Object.entries(WORKSPACE_COLORS) as [WorkspaceColorKey, string][]).map(([key, color]) => (
-                                <WorkspaceColorButton key={key} disabled={!isOwner} color={color}
+                                <WorkspaceColorButton key={key} disabled={!isOwner || updateMutation.isPending} color={color}
                                                       selected={selectedColor === key}
                                                       onClick={() => setValue("color", key)}
                                 />

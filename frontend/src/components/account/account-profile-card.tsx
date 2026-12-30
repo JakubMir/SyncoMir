@@ -29,6 +29,7 @@ export function AccountProfileCard({ user }: { user: User }) {
             name: user.name,
             email: user.email,
         },
+        resetOptions: { keepDirtyValues: true },
         mode: "onChange",
     });
 

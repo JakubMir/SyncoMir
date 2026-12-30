@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, LogOut, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -50,11 +50,15 @@ function DangerZoneCard({ actionTitle, actionDescription, children }: DangerZone
 export function DeleteWorkspaceDangerZone({ workspace }: { workspace: Workspace }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const [dialogOpen, setDialogOpen] = useState(false);
     const deleteMutation = useDeleteWorkspace();
 
-    const handleDelete = async () => {
+    const handleDelete = async (e: React.MouseEvent) => {
+        e.preventDefault();
+        if (deleteMutation.isPending) return;
         try {
             await deleteMutation.mutateAsync(workspace.id!);
+            setDialogOpen(false);
             navigate(ROUTES.DASHBOARD, { replace: true });
         } catch {
             toast.error(t("workspace.deleteWorkspaceFailed"));
@@ -66,7 +70,13 @@ export function DeleteWorkspaceDangerZone({ workspace }: { workspace: Workspace 
             actionTitle={t("workspace.deleteWorkspaceTitle")}
             actionDescription={t("workspace.deleteWorkspaceDesc")}
         >
-            <AlertDialog>
+            <AlertDialog
+                open={dialogOpen}
+                onOpenChange={(next) => {
+                    if (deleteMutation.isPending) return;
+                    setDialogOpen(next);
+                }}
+            >
                 <AlertDialogTrigger asChild>
                     <Button
                         variant="destructive"
@@ -91,8 +101,9 @@ export function DeleteWorkspaceDangerZone({ workspace }: { workspace: Workspace 
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete} variant="destructive">
+                        <AlertDialogCancel disabled={deleteMutation.isPending}>{t("common.cancel")}</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete} disabled={deleteMutation.isPending} variant="destructive">
+                            {deleteMutation.isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />}
                             {t("common.delete")}
                         </AlertDialogAction>
                     </AlertDialogFooter>
@@ -106,13 +117,16 @@ export function DeleteWorkspaceDangerZone({ workspace }: { workspace: Workspace 
 export function LeaveWorkspaceDangerZone({ workspace }: { workspace: Workspace }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const [dialogOpen, setDialogOpen] = useState(false);
     const currentUser = useAuthStore((state) => state.user);
     const removeMembersMutation = useRemoveMembers(workspace.id!);
 
-    const handleLeaveWorkspace = async () => {
-        if (!currentUser?.email) return;
+    const handleLeaveWorkspace = async (e: React.MouseEvent) => {
+        e.preventDefault();
+        if (!currentUser?.email || removeMembersMutation.isPending) return;
         try {
             await removeMembersMutation.mutateAsync([currentUser.email]);
+            setDialogOpen(false);
             navigate(ROUTES.DASHBOARD, { replace: true });
         } catch {
             toast.error(t("workspace.leaveWorkspaceFailed"));
@@ -124,7 +138,13 @@ export function LeaveWorkspaceDangerZone({ workspace }: { workspace: Workspace }
             actionTitle={t("workspace.leaveWorkspaceTitle")}
             actionDescription={t("workspace.leaveWorkspaceDesc")}
         >
-            <AlertDialog>
+            <AlertDialog
+                open={dialogOpen}
+                onOpenChange={(next) => {
+                    if (removeMembersMutation.isPending) return;
+                    setDialogOpen(next);
+                }}
+            >
                 <AlertDialogTrigger asChild>
                     <Button
                         variant="destructive"
@@ -147,8 +167,9 @@ export function LeaveWorkspaceDangerZone({ workspace }: { workspace: Workspace }
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleLeaveWorkspace} variant="destructive">
+                        <AlertDialogCancel disabled={removeMembersMutation.isPending}>{t("common.cancel")}</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleLeaveWorkspace} disabled={removeMembersMutation.isPending} variant="destructive">
+                            {removeMembersMutation.isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />}
                             {t("workspace.leaveButton")}
                         </AlertDialogAction>
                     </AlertDialogFooter>

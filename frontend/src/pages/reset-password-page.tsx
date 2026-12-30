@@ -24,7 +24,7 @@ function ResetPasswordPage() {
     const [isSuccess, setIsSuccess] = useState(false);
 
     const {
-        register, handleSubmit, watch, trigger, setError, formState: {errors, isSubmitting}
+        register, handleSubmit, watch, trigger, setError, formState: {errors, isSubmitting, dirtyFields}
     } = useForm<PasswordResetValues>({
         resolver: zodResolver(passwordResetSchema),
         defaultValues: {
@@ -36,30 +36,43 @@ function ResetPasswordPage() {
     const passwordValue = watch("newPassword");
 
     useEffect(() => {
-        if (passwordValue) {
-            trigger("confirmPassword");
+        if (passwordValue && dirtyFields.confirmPassword) {
+            void trigger("confirmPassword");
         }
-    }, [passwordValue, trigger]);
+    }, [passwordValue, dirtyFields.confirmPassword, trigger]);
 
     useEffect(() => {
+        let cancelled = false;
         const checkToken = async () => {
+            setIsSuccess(false);
             if (!token) {
                 setIsValidating(false);
                 setIsTokenValid(false);
                 return;
             }
 
+            setIsValidating(true);
+            setIsTokenValid(false);
             try {
                 await authService.validateResetToken(token);
-                setIsTokenValid(true);
+                if (!cancelled) {
+                    setIsTokenValid(true);
+                }
             } catch {
-                setIsTokenValid(false);
+                if (!cancelled) {
+                    setIsTokenValid(false);
+                }
             } finally {
-                setIsValidating(false);
+                if (!cancelled) {
+                    setIsValidating(false);
+                }
             }
         };
 
-        checkToken();
+        void checkToken();
+        return () => {
+            cancelled = true;
+        };
     }, [token]);
 
     const onSubmit = async (data: PasswordResetValues) => {

@@ -37,6 +37,7 @@ interface OverviewTaskFormProps {
     initialTask?: TaskResponse | null;
     headerSlot?: React.ReactNode;
     onCancel: () => void;
+    onSubmittingChange: (submitting: boolean) => void;
     onSubmit: (payload: OverviewTaskPayload) => Promise<void>;
 }
 
@@ -47,6 +48,7 @@ function OverviewTaskForm({
     initialTask,
     headerSlot,
     onCancel,
+    onSubmittingChange,
     onSubmit,
 }: OverviewTaskFormProps) {
     const { t } = useTranslation();
@@ -69,6 +71,7 @@ function OverviewTaskForm({
 
         try {
             setIsSubmitting(true);
+            onSubmittingChange(true);
             await onSubmit({
                 title: title.trim(),
                 description: desc.trim() || null,
@@ -78,6 +81,7 @@ function OverviewTaskForm({
             onCancel();
         } finally {
             setIsSubmitting(false);
+            onSubmittingChange(false);
         }
     };
 
@@ -90,6 +94,7 @@ function OverviewTaskForm({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={50}
+                disabled={isSubmitting}
                 autoFocus
             />
             <Input
@@ -98,13 +103,14 @@ function OverviewTaskForm({
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
                 maxLength={100}
+                disabled={isSubmitting}
             />
             <div className="grid grid-cols-2 gap-2 pt-2">
                 <AssigneePicker workspaceId={workspaceId} value={assigneeId} onChange={setAssigneeId} />
                 <DatePicker value={dueDate} onChange={setDueDate} />
             </div>
             <DialogFooter className="pt-2">
-                <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+                <Button type="button" variant="ghost" size="sm" disabled={isSubmitting} onClick={onCancel}>
                     {t("common.cancel")}
                 </Button>
                 <Button
@@ -130,8 +136,15 @@ function OverviewTaskDialog({
     onSubmit,
 }: OverviewTaskDialogProps) {
     const { t } = useTranslation();
+    const [isSubmitting, setIsSubmitting] = useState(false);
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog
+            open={open}
+            onOpenChange={(next) => {
+                if (!next && isSubmitting) return;
+                onOpenChange(next);
+            }}
+        >
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>{mode === "create" ? t("tasks.addTaskTitle") : t("tasks.editTaskTitle")}</DialogTitle>
@@ -147,6 +160,7 @@ function OverviewTaskDialog({
                         initialTask={initialTask}
                         headerSlot={headerSlot}
                         onCancel={() => onOpenChange(false)}
+                        onSubmittingChange={setIsSubmitting}
                         onSubmit={onSubmit}
                     />
                 )}

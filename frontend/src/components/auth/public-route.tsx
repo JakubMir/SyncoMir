@@ -1,9 +1,11 @@
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { ROUTES } from "@/config/routes";
+import { getSafeRedirectPath } from "@/lib/utils";
 
 export function PublicRoute() {
+    const location = useLocation();
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
     const isAuthInitialized = useAuthStore((state) => state.isAuthInitialized);
 
@@ -16,7 +18,11 @@ export function PublicRoute() {
     }
 
     if (isAuthenticated) {
-        return <Navigate to={ROUTES.DASHBOARD} replace />;
+        const redirectTo = getSafeRedirectPath(
+            (location.state as { from?: { pathname?: string } } | null)?.from?.pathname,
+            ROUTES.DASHBOARD
+        );
+        return <Navigate to={redirectTo} replace />;
     }
 
     return <Outlet />;

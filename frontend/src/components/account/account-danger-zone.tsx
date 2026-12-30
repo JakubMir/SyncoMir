@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -25,19 +26,23 @@ import { useTranslation } from "react-i18next";
 export function AccountDangerZone({ user }: { user: User }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const { data: workspaces = [], isLoading: isWorkspacesLoading } = useWorkspaces();
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const { data: workspaces = [], isLoading: isWorkspacesLoading, isError: isWorkspacesError } = useWorkspaces();
     const deleteAccountMutation = useDeleteAccount();
 
     // Only shared workspaces owned by the user block deletion; solo workspaces are deleted automatically
     const ownedCount = workspaces.filter((ws) => ws.ownerId === user.id && (ws.memberCount ?? 1) > 1).length;
     const isBlockedByOwnership = ownedCount > 0;
 
-    const handleDeleteAccount = async () => {
+    const handleDeleteAccount = async (e: React.MouseEvent) => {
+        e.preventDefault();
+        if (deleteAccountMutation.isPending) return;
         try {
             await deleteAccountMutation.mutateAsync();
+            setDialogOpen(false);
             toast.success(t("account.accountDeletedToast"));
-            navigate(ROUTES.HOME, { replace: true });
             useAuthStore.getState().logout();
+            navigate(ROUTES.HOME, { replace: true });
         } catch (error) {
             toast.error(
                 getAuthErrorMessage(error, t("account.deleteAccountFailed"), {
@@ -66,11 +71,17 @@ export function AccountDangerZone({ user }: { user: User }) {
                     )}
                 </div>
 
-                <AlertDialog>
+                <AlertDialog
+                    open={dialogOpen}
+                    onOpenChange={(next) => {
+                        if (deleteAccountMutation.isPending) return;
+                        setDialogOpen(next);
+                    }}
+                >
                     <AlertDialogTrigger asChild>
                         <Button
                             variant="destructive"
-                            disabled={deleteAccountMutation.isPending || isWorkspacesLoading || isBlockedByOwnership}
+                            disabled={deleteAccountMutation.isPending || isWorkspacesLoading || isWorkspacesError || isBlockedByOwnership}
                             className="w-full sm:w-auto shrink-0 cursor-pointer"
                         >
                             {deleteAccountMutation.isPending ? (
@@ -89,8 +100,15 @@ export function AccountDangerZone({ user }: { user: User }) {
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-                            <AlertDialogAction onClick={handleDeleteAccount} variant="destructive">
+                            <AlertDialogCancel disabled={deleteAccountMutation.isPending}>{t("common.cancel")}</AlertDialogCancel>
+                            <AlertDialogAction
+                                onClick={handleDeleteAccount}
+                                disabled={deleteAccountMutation.isPending}
+                                variant="destructive"
+                            >
+                                {deleteAccountMutation.isPending && (
+                                    <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />
+                                )}
                                 {t("account.deleteAccountTitle")}
                             </AlertDialogAction>
                         </AlertDialogFooter>

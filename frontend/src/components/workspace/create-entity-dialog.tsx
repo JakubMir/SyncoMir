@@ -64,6 +64,7 @@ export function CreateEntityDialog({
     const selectedColor = useWatch({ control, name: "color" });
 
     const handleOpenChange = (isOpen: boolean) => {
+        if (!isOpen && loading) return;
         if (!isOpen) {
             reset({ name: "", icon: "HOUSE", color: "BLUE" });
             setActiveTab("workspace");
@@ -72,30 +73,43 @@ export function CreateEntityDialog({
     };
 
     const submitWorkspace = async (values: WorkspaceValues) => {
+        if (loading) return;
         try {
             setLoading(true);
             await onCreateWorkspace(values);
-            handleOpenChange(false);
+            reset({ name: "", icon: "HOUSE", color: "BLUE" });
+            setActiveTab("workspace");
+            onOpenChange(false);
         } finally {
             setLoading(false);
         }
     };
 
     const submitGroup = async (values: GroupValues) => {
+        if (loading) return;
         await onCreateGroup(values);
-        handleOpenChange(false);
+        reset({ name: "", icon: "HOUSE", color: "BLUE" });
+        setActiveTab("workspace");
+        onOpenChange(false);
     };
 
     return (
-        <Dialog open={open} onOpenChange={handleOpenChange} modal={!loading}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent
                 className="sm:max-w-md max-h-[90vh] overflow-y-auto overflow-x-hidden"
                 onOpenAutoFocus={(e) => e.preventDefault()}
                 onCloseAutoFocus={(e) => e.preventDefault()}
-                onInteractOutside={() => {
+                onInteractOutside={(e) => {
+                    if (loading) {
+                        e.preventDefault();
+                        return;
+                    }
                     setTimeout(() => {
                         document.body.style.pointerEvents = "";
                     }, 0);
+                }}
+                onEscapeKeyDown={(e) => {
+                    if (loading) e.preventDefault();
                 }}
             >
                 <DialogHeader className="min-w-0">
@@ -113,12 +127,15 @@ export function CreateEntityDialog({
 
                 <Tabs
                     value={activeTab}
-                    onValueChange={(val) => setActiveTab(val as "workspace" | "group")}
+                    onValueChange={(val) => {
+                        if (loading) return;
+                        setActiveTab(val as "workspace" | "group");
+                    }}
                     className="w-full min-w-0"
                 >
                     <TabsList className="grid w-full grid-cols-2 mb-4">
-                        <TabsTrigger value="workspace">{t("groups.tabWorkspace")}</TabsTrigger>
-                        <TabsTrigger value="group">{t("groups.tabGroup")}</TabsTrigger>
+                        <TabsTrigger value="workspace" disabled={loading}>{t("groups.tabWorkspace")}</TabsTrigger>
+                        <TabsTrigger value="group" disabled={loading}>{t("groups.tabGroup")}</TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="workspace" className="mt-0 min-w-0">
@@ -136,6 +153,7 @@ export function CreateEntityDialog({
                                     error={errors.name}
                                     minLength={1}
                                     maxLength={50}
+                                    disabled={loading}
                                     placeholder={t("workspace.namePlaceholder")}
                                 />
                             </div>
@@ -152,6 +170,7 @@ export function CreateEntityDialog({
                                         <WorkspaceIconButton
                                             key={key}
                                             icon={icon}
+                                            disabled={loading}
                                             selected={selectedIcon === key}
                                             onClick={() => setValue("icon", key)}
                                         />
@@ -171,6 +190,7 @@ export function CreateEntityDialog({
                                         <WorkspaceColorButton
                                             key={key}
                                             color={color}
+                                            disabled={loading}
                                             selected={selectedColor === key}
                                             onClick={() => setValue("color", key)}
                                         />
@@ -182,6 +202,7 @@ export function CreateEntityDialog({
                                 <Button
                                     type="button"
                                     variant="outline"
+                                    disabled={loading}
                                     onClick={() => handleOpenChange(false)}
                                 >
                                     {t("common.cancel")}

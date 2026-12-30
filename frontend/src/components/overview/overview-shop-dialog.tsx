@@ -26,11 +26,19 @@ interface OverviewShopFormProps {
     initialItem?: ShopItem | null;
     headerSlot?: React.ReactNode;
     onCancel: () => void;
+    onSubmittingChange: (submitting: boolean) => void;
     onSubmit: (title: string, description: string | null) => Promise<void>;
 }
 
 // Mounted fresh on each open/item change via key — avoids useEffect state sync
-function OverviewShopForm({ mode, initialItem, headerSlot, onCancel, onSubmit }: OverviewShopFormProps) {
+function OverviewShopForm({
+    mode,
+    initialItem,
+    headerSlot,
+    onCancel,
+    onSubmittingChange,
+    onSubmit,
+}: OverviewShopFormProps) {
     const { t } = useTranslation();
     const [title, setTitle] = useState(initialItem?.title ?? "");
     const [desc, setDesc] = useState(initialItem?.description ?? "");
@@ -42,10 +50,12 @@ function OverviewShopForm({ mode, initialItem, headerSlot, onCancel, onSubmit }:
 
         try {
             setIsSubmitting(true);
+            onSubmittingChange(true);
             await onSubmit(title.trim(), desc.trim() || null);
             onCancel();
         } finally {
             setIsSubmitting(false);
+            onSubmittingChange(false);
         }
     };
 
@@ -58,6 +68,7 @@ function OverviewShopForm({ mode, initialItem, headerSlot, onCancel, onSubmit }:
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={50}
+                disabled={isSubmitting}
                 autoFocus
             />
             <Input
@@ -66,9 +77,10 @@ function OverviewShopForm({ mode, initialItem, headerSlot, onCancel, onSubmit }:
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
                 maxLength={100}
+                disabled={isSubmitting}
             />
             <DialogFooter className="pt-2">
-                <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+                <Button type="button" variant="ghost" size="sm" disabled={isSubmitting} onClick={onCancel}>
                     {t("common.cancel")}
                 </Button>
                 <Button
@@ -93,8 +105,15 @@ function OverviewShopDialog({
     onSubmit,
 }: OverviewShopDialogProps) {
     const { t } = useTranslation();
+    const [isSubmitting, setIsSubmitting] = useState(false);
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog
+            open={open}
+            onOpenChange={(next) => {
+                if (!next && isSubmitting) return;
+                onOpenChange(next);
+            }}
+        >
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>{mode === "create" ? t("shopping.addItemTitle") : t("shopping.editItemTitle")}</DialogTitle>
@@ -109,6 +128,7 @@ function OverviewShopDialog({
                         initialItem={initialItem}
                         headerSlot={headerSlot}
                         onCancel={() => onOpenChange(false)}
+                        onSubmittingChange={setIsSubmitting}
                         onSubmit={onSubmit}
                     />
                 )}

@@ -108,6 +108,7 @@ function MealPlanDialog({mode, open, onOpenChange, initialDate, initialValues, h
     };
 
     const handleDialogOpenChange = (nextOpen: boolean) => {
+        if (!nextOpen && isSubmitting) return;
         if (!nextOpen) {
             setStep("detail");
         }

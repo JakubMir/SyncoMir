@@ -11,9 +11,16 @@ import { useTranslation } from "react-i18next";
 interface GoogleAuthButtonProps {
     onError: (message: string) => void;
     inviteToken?: string | null;
+    disabled?: boolean;
+    onLoadingChange?: (loading: boolean) => void;
 }
 
-export function GoogleAuthButton({ onError, inviteToken }: GoogleAuthButtonProps) {
+export function GoogleAuthButton({
+    onError,
+    inviteToken,
+    disabled = false,
+    onLoadingChange,
+}: GoogleAuthButtonProps) {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const location = useLocation();
@@ -23,10 +30,15 @@ export function GoogleAuthButton({ onError, inviteToken }: GoogleAuthButtonProps
     );
     const [isLoading, setIsLoading] = useState(false);
 
+    const updateLoading = (next: boolean) => {
+        setIsLoading(next);
+        onLoadingChange?.(next);
+    };
+
     const googleLogin = useGoogleLogin({
         onSuccess: async (tokenResponse) => {
             try {
-                setIsLoading(true);
+                updateLoading(true);
                 await authService.loginWithGoogle(tokenResponse.access_token, inviteToken ?? undefined);
                 navigate(redirectTo, { replace: true });
             } catch (error) {
@@ -36,22 +48,32 @@ export function GoogleAuthButton({ onError, inviteToken }: GoogleAuthButtonProps
                         403: t("auth.googleInviteEmailMismatch"),
                     })
                 );
-                setIsLoading(false);
+                updateLoading(false);
             }
         },
         onError: () => {
             console.error("Google login popup failed/closed");
             onError(t("auth.googleAuthInterrupted"));
-            setIsLoading(false);
-        }
+            updateLoading(false);
+        },
+        onNonOAuthError: () => {
+            // Popup closed or blocked by user — release loading lock cleanly without showing an error
+            updateLoading(false);
+        },
     });
+
+    const handleClick = () => {
+        if (disabled || isLoading) return;
+        updateLoading(true);
+        googleLogin();
+    };
 
     return (
         <Button
             variant="outline"
             type="button"
-            onClick={() => googleLogin()}
-            disabled={isLoading}
+            onClick={handleClick}
+            disabled={disabled || isLoading}
             className="w-full flex items-center justify-center gap-1 cursor-pointer"
         >
             <img src="/google.svg" alt="Google" width={20} height={20} className="h-5 w-5" />
