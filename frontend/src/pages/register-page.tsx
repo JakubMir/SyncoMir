@@ -25,43 +25,64 @@ function RegisterPage() {
     const [isVerifying, setIsVerifying] = useState(!!inviteToken);
     const [inviteInvalid, setInviteInvalid] = useState(false);
     const [workspaceName, setWorkspaceName] = useState<string | null>(null);
+    const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
     const {
-        register, handleSubmit, setError, watch, trigger, setValue, formState: {errors, isSubmitting}
+        register, handleSubmit, setError, watch, trigger, setValue, formState: {errors, isSubmitting, dirtyFields}
     } = useForm<RegisterValues>({
         resolver: zodResolver(registerSchema),
         defaultValues: {email: "", name: "", password: "", confirmPassword: ""},
         mode: "onChange"
     });
 
+    const isBusy = isSubmitting || isGoogleLoading;
+
     useEffect(() => {
+        let cancelled = false;
         const validateToken = async () => {
-            if (!inviteToken) return;
+            if (!inviteToken) {
+                setIsVerifying(false);
+                setInviteInvalid(false);
+                setWorkspaceName(null);
+                return;
+            }
+
+            setIsVerifying(true);
+            setInviteInvalid(false);
+            setWorkspaceName(null);
 
             try {
                 const data = await authService.verifyInvite(inviteToken);
+                if (cancelled) return;
                 setWorkspaceName(data.workspaceName);
 
                 setValue("email", data.email, { shouldValidate: true });
             } catch {
+                if (cancelled) return;
                 setInviteInvalid(true);
             } finally {
-                setIsVerifying(false);
+                if (!cancelled) {
+                    setIsVerifying(false);
+                }
             }
         };
 
-        validateToken();
+        void validateToken();
+        return () => {
+            cancelled = true;
+        };
     }, [inviteToken, setValue]);
 
     const passwordValue = watch("password");
 
     useEffect(() => {
-        if (passwordValue) {
-            trigger("confirmPassword");
+        if (passwordValue && dirtyFields.confirmPassword) {
+            void trigger("confirmPassword");
         }
-    }, [passwordValue, trigger]);
+    }, [passwordValue, dirtyFields.confirmPassword, trigger]);
 
     const onSubmit = async (data: RegisterValues) => {
+        if (isGoogleLoading) return;
         try {
             const payload: RegisterRequest = {
                 ...data,
@@ -124,14 +145,14 @@ function RegisterPage() {
             <FieldSet>
                 <FieldGroup>
                     <InputField label={t("auth.fullNameLabel")} id="name" type="text" autoComplete="name" placeholder={t("auth.fullNamePlaceholder")}
-                                registration={register("name")} error={errors.name} disabled={isSubmitting}/>
+                                registration={register("name")} error={errors.name} disabled={isBusy}/>
                     <InputField label={t("auth.emailLabel")} id="email" type="email" autoComplete="email" spellCheck={false} placeholder={t("auth.emailPlaceholder")}
-                                registration={register("email")} error={errors.email} disabled={isSubmitting || !!inviteToken}/>
+                                registration={register("email")} error={errors.email} disabled={isBusy || !!inviteToken}/>
                     <InputField label={t("auth.passwordLabel")} id="password" type="password" autoComplete="new-password" placeholder="••••••••"
-                                registration={register("password")} error={errors.password} disabled={isSubmitting} maxLength={72}/>
+                                registration={register("password")} error={errors.password} disabled={isBusy} maxLength={72}/>
                     <InputField label={t("auth.confirmPasswordLabel")} id="confirmPassword" type="password" autoComplete="new-password" placeholder="••••••••"
-                                registration={register("confirmPassword")} error={errors.confirmPassword} disabled={isSubmitting} maxLength={72}/>
-                    <Button type="submit" disabled={isSubmitting} className="primary-btn-text w-full mt-2 cursor-pointer">
+                                registration={register("confirmPassword")} error={errors.confirmPassword} disabled={isBusy} maxLength={72}/>
+                    <Button type="submit" disabled={isBusy} className="primary-btn-text w-full mt-2 cursor-pointer">
                         {isSubmitting ? t("auth.creatingAccount") : t("auth.signUpButton")}
                     </Button>
                 </FieldGroup>
@@ -151,6 +172,8 @@ function RegisterPage() {
 
             <GoogleAuthButton
                 inviteToken={inviteToken}
+                disabled={isSubmitting}
+                onLoadingChange={setIsGoogleLoading}
                 onError={(msg) => setError("root", {type: "server", message: msg})}
             />
         </div>

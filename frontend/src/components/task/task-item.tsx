@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -28,6 +28,7 @@ import {
     CopyToWorkspaceDialog,
     CopyToWorkspaceMenuItem,
 } from "@/components/workspace/copy-to-workspace-action";
+import { useTheme } from "@/components/theme-context";
 import { cn, getInitials } from "@/lib/utils";
 import { taskSchema, type TaskValues } from "@/lib/validations/task-schema";
 import type { TaskResponse } from "@/types";
@@ -88,6 +89,7 @@ function TaskInlineEditForm({ task, workspaceId, onClose }: TaskInlineEditFormPr
             dueDate: task.dueDate || null,
             assigneeId: task.assignee?.id || null,
         },
+        resetOptions: { keepDirtyValues: true },
     });
 
     const editDate = useWatch({ control, name: "dueDate" });
@@ -126,6 +128,7 @@ function TaskInlineEditForm({ task, workspaceId, onClose }: TaskInlineEditFormPr
                         error={errors.title}
                         minLength={1}
                         maxLength={50}
+                        disabled={isSubmitting}
                         autoFocus
                     />
                     <InputField
@@ -134,6 +137,7 @@ function TaskInlineEditForm({ task, workspaceId, onClose }: TaskInlineEditFormPr
                         placeholder={t("tasks.descriptionPlaceholder")}
                         error={errors.description}
                         maxLength={100}
+                        disabled={isSubmitting}
                     />
                 </div>
 
@@ -182,29 +186,44 @@ interface TaskActionsMenuProps {
     workspaceId: string;
     onEdit: () => void;
     onDelete: () => void;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    align?: "start" | "end";
+    disabled?: boolean;
 }
 
-function TaskActionsMenu({ task, workspaceId, onEdit, onDelete }: TaskActionsMenuProps) {
+function TaskActionsMenu({
+    task,
+    workspaceId,
+    onEdit,
+    onDelete,
+    open,
+    onOpenChange,
+    align = "end",
+    disabled = false,
+}: TaskActionsMenuProps) {
     const { t } = useTranslation();
     const [isCopyOpen, setIsCopyOpen] = useState(false);
     const copyMutation = useCopyTaskToWorkspace();
+    const isBusy = disabled || copyMutation.isPending;
 
     return (
         <>
-            <DropdownMenu>
+            <DropdownMenu open={open} onOpenChange={onOpenChange}>
                 <DropdownMenuTrigger
+                    disabled={isBusy}
                     aria-label={t("tasks.optionsAria", { title: task.title })}
-                    className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg text-muted-foreground hover:text-foreground"
+                    className="flex items-center justify-center size-7 cursor-pointer hover:bg-muted/50 transition-colors rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-50 disabled:pointer-events-none"
                 >
                     <EllipsisVertical className="size-4" aria-hidden="true" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-44 max-w-60">
-                    <DropdownMenuItem onClick={onEdit} className="cursor-pointer gap-2">
+                <DropdownMenuContent align={align} className="min-w-44 max-w-60">
+                    <DropdownMenuItem onClick={onEdit} disabled={isBusy} className="cursor-pointer gap-2">
                         <Edit2 className="size-4" /> {t("common.edit")}
                     </DropdownMenuItem>
                     <CopyToWorkspaceMenuItem
                         currentWorkspaceId={workspaceId}
-                        disabled={copyMutation.isPending}
+                        disabled={isBusy}
                         onCopyDirect={(targetWorkspace) =>
                             copyMutation.mutate({ targetWorkspace, task })
                         }
@@ -213,6 +232,7 @@ function TaskActionsMenu({ task, workspaceId, onEdit, onDelete }: TaskActionsMen
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                         onClick={onDelete}
+                        disabled={isBusy}
                         className="cursor-pointer gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
                     >
                         <Trash2 className="size-4" /> {t("common.delete")}
@@ -264,9 +284,11 @@ interface TaskItemProps {
 /** Standard task list item with inline editing. */
 export function TaskItem({ task, workspaceId, workspaceBadge }: TaskItemProps) {
     const { t, i18n } = useTranslation();
+    const { controlsSide, tapItemToAct } = useTheme();
     const toggleMutation = useToggleTask(workspaceId);
     const deleteMutation = useDeleteTask(workspaceId);
     const [isEditing, setIsEditing] = useState(false);
+    const [menuOpen, setMenuOpen] = useState(false);
 
     if (!task) return null;
     if (isEditing) {
@@ -274,6 +296,42 @@ export function TaskItem({ task, workspaceId, workspaceBadge }: TaskItemProps) {
     }
 
     const dateConfig = getDueDateConfig(task.dueDate, t, getDateFnsLocale(i18n.language), i18n.language.startsWith("cs"));
+    const isRight = controlsSide === "right";
+    const isRowBusy = toggleMutation.isPending || deleteMutation.isPending;
+    const canTapBody = tapItemToAct && !task.completed && !isRowBusy;
+
+    const handleBodyKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+        if (!canTapBody) return;
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setMenuOpen(true);
+        }
+    };
+
+    const checkboxSlot = (
+        <div className="flex items-center shrink-0 self-start h-6">
+            <Checkbox
+                checked={task.completed}
+                aria-label={t("tasks.markCompletedAria", { title: task.title })}
+                onCheckedChange={() => toggleMutation.mutate(task.id)}
+                disabled={isRowBusy}
+                className="size-4.5 rounded-[5px]"
+            />
+        </div>
+    );
+
+    const actionsMenu = !task.completed ? (
+        <TaskActionsMenu
+            task={task}
+            workspaceId={workspaceId}
+            onEdit={() => setIsEditing(true)}
+            onDelete={() => deleteMutation.mutate(task.id)}
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+            align={isRight ? "start" : "end"}
+            disabled={isRowBusy}
+        />
+    ) : null;
 
     return (
         <div
@@ -286,17 +344,27 @@ export function TaskItem({ task, workspaceId, workspaceBadge }: TaskItemProps) {
                 <div className={cn("absolute left-0 top-3 bottom-3 w-1 rounded-r-full", dateConfig.strip)} />
             )}
 
-            <div className="flex items-center shrink-0 self-start h-6">
-                <Checkbox
-                    checked={task.completed}
-                    aria-label={t("tasks.markCompletedAria", { title: task.title })}
-                    onCheckedChange={() => toggleMutation.mutate(task.id)}
-                    disabled={toggleMutation.isPending}
-                    className="size-4.5 rounded-[5px]"
-                />
-            </div>
+            {isRight ? (
+                actionsMenu && (
+                    <div className="flex items-center shrink-0 self-start h-6">
+                        {actionsMenu}
+                    </div>
+                )
+            ) : (
+                checkboxSlot
+            )}
 
-            <div className="flex-1 min-w-0">
+            <div
+                className={cn(
+                    "flex-1 min-w-0",
+                    canTapBody && "cursor-pointer select-none rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                )}
+                role={canTapBody ? "button" : undefined}
+                tabIndex={canTapBody ? 0 : undefined}
+                aria-label={canTapBody ? t("tasks.optionsAria", { title: task.title }) : undefined}
+                onClick={canTapBody ? () => setMenuOpen(true) : undefined}
+                onKeyDown={canTapBody ? handleBodyKeyDown : undefined}
+            >
                 <span
                     className={cn(
                         "font-medium leading-6 transition-colors block min-w-0 [overflow-wrap:anywhere] text-[0.9375rem]",
@@ -324,14 +392,7 @@ export function TaskItem({ task, workspaceId, workspaceBadge }: TaskItemProps) {
                     <TaskAssigneeAvatar name={task.assignee.name} sizeClass="size-6" textClass="text-[0.625rem]" />
                 )}
 
-                {!task.completed && (
-                    <TaskActionsMenu
-                        task={task}
-                        workspaceId={workspaceId}
-                        onEdit={() => setIsEditing(true)}
-                        onDelete={() => deleteMutation.mutate(task.id)}
-                    />
-                )}
+                {isRight ? checkboxSlot : actionsMenu}
             </div>
         </div>
     );
@@ -347,12 +408,50 @@ interface CompactTaskItemProps {
 /** Compact overview card task item (delegates editing to an external dialog, zero form overhead). */
 export function CompactTaskItem({ task, workspaceId, onEdit, workspaceBadge }: CompactTaskItemProps) {
     const { t, i18n } = useTranslation();
+    const { controlsSide, tapItemToAct } = useTheme();
     const toggleMutation = useToggleTask(workspaceId);
     const deleteMutation = useDeleteTask(workspaceId);
+    const [menuOpen, setMenuOpen] = useState(false);
 
     if (!task) return null;
 
     const dateConfig = getDueDateConfig(task.dueDate, t, getDateFnsLocale(i18n.language), i18n.language.startsWith("cs"));
+    const isRight = controlsSide === "right";
+    const isRowBusy = toggleMutation.isPending || deleteMutation.isPending;
+    const canTapBody = tapItemToAct && !task.completed && !isRowBusy;
+
+    const handleBodyKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+        if (!canTapBody) return;
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setMenuOpen(true);
+        }
+    };
+
+    const checkboxSlot = (
+        <div className="flex items-center shrink-0 self-start h-6">
+            <Checkbox
+                checked={task.completed}
+                aria-label={t("tasks.markCompletedAria", { title: task.title })}
+                onCheckedChange={() => toggleMutation.mutate(task.id)}
+                disabled={isRowBusy}
+                className="size-4.5 rounded-[5px]"
+            />
+        </div>
+    );
+
+    const actionsMenu = !task.completed ? (
+        <TaskActionsMenu
+            task={task}
+            workspaceId={workspaceId}
+            onEdit={() => onEdit(task)}
+            onDelete={() => deleteMutation.mutate(task.id)}
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+            align={isRight ? "start" : "end"}
+            disabled={isRowBusy}
+        />
+    ) : null;
 
     return (
         <div
@@ -365,17 +464,27 @@ export function CompactTaskItem({ task, workspaceId, onEdit, workspaceBadge }: C
                 <div className={cn("absolute left-0 top-3 bottom-3 w-1 rounded-r-full", dateConfig.strip)} />
             )}
 
-            <div className="flex items-center shrink-0 self-start h-6">
-                <Checkbox
-                    checked={task.completed}
-                    aria-label={t("tasks.markCompletedAria", { title: task.title })}
-                    onCheckedChange={() => toggleMutation.mutate(task.id)}
-                    disabled={toggleMutation.isPending}
-                    className="size-4.5 rounded-[5px]"
-                />
-            </div>
+            {isRight ? (
+                actionsMenu && (
+                    <div className="flex items-center shrink-0 self-start h-6">
+                        {actionsMenu}
+                    </div>
+                )
+            ) : (
+                checkboxSlot
+            )}
 
-            <div className="flex-1 min-w-0">
+            <div
+                className={cn(
+                    "flex-1 min-w-0",
+                    canTapBody && "cursor-pointer select-none rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                )}
+                role={canTapBody ? "button" : undefined}
+                tabIndex={canTapBody ? 0 : undefined}
+                aria-label={canTapBody ? t("tasks.optionsAria", { title: task.title }) : undefined}
+                onClick={canTapBody ? () => setMenuOpen(true) : undefined}
+                onKeyDown={canTapBody ? handleBodyKeyDown : undefined}
+            >
                 <span
                     className={cn(
                         "font-medium leading-6 transition-colors block min-w-0 truncate text-sm",
@@ -415,14 +524,7 @@ export function CompactTaskItem({ task, workspaceId, onEdit, workspaceBadge }: C
                     <TaskAssigneeAvatar name={task.assignee.name} sizeClass="size-5" textClass="text-[0.5rem]" />
                 )}
 
-                {!task.completed && (
-                    <TaskActionsMenu
-                        task={task}
-                        workspaceId={workspaceId}
-                        onEdit={() => onEdit(task)}
-                        onDelete={() => deleteMutation.mutate(task.id)}
-                    />
-                )}
+                {isRight ? checkboxSlot : actionsMenu}
             </div>
         </div>
     );

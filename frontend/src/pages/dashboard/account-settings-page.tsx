@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountProfileCard } from "@/components/account/account-profile-card";
 import { AccountAppearanceCard } from "@/components/account/account-appearance-card";
+import { AccountControlsCard } from "@/components/account/account-controls-card";
 import { AccountPasswordCard } from "@/components/account/account-password-card";
 import { AccountDangerZone } from "@/components/account/account-danger-zone";
 import { ROUTES } from "@/config/routes";
@@ -37,6 +38,7 @@ function AccountSettingsPage() {
 
             <AccountProfileCard user={user} />
             <AccountAppearanceCard />
+            <AccountControlsCard />
             <AccountPasswordCard />
             <AccountDangerZone user={user} />
         </div>

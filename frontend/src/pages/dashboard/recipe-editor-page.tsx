@@ -29,13 +29,17 @@ function RecipeEditorPage() {
     const {editingId, startEditing, stopEditing, isEditing} = useSingleItemEdit();
 
     const pendingNewEditRef = useRef<boolean>(!isEditMode);
+    const isAddingIngredientRef = useRef<boolean>(false);
 
     const form = useForm<RecipeFormValues>({
-        resolver: zodResolver(recipeSchema), values: existingRecipe ? {
+        resolver: zodResolver(recipeSchema),
+        values: existingRecipe ? {
             name: existingRecipe.name, ingredients: existingRecipe.ingredients.map(ing => ({
                 name: ing.name, amount: ing.amount || ""
             }))
-        } : undefined, defaultValues: {
+        } : undefined,
+        resetOptions: { keepDirtyValues: true },
+        defaultValues: {
             name: "", ingredients: [{name: "", amount: ""}]
         }
     });
@@ -65,13 +69,17 @@ function RecipeEditorPage() {
     };
 
     const handleAddIngredient = async () => {
-        if (fields.length >= 50 || isSubmitting) return;
+        if (fields.length >= 50 || isSubmitting || isAddingIngredientRef.current) return;
+        isAddingIngredientRef.current = true;
+        try {
+            const isValid = await validateCurrentEditing();
+            if (!isValid) return;
 
-        const isValid = await validateCurrentEditing();
-        if (!isValid) return;
-
-        pendingNewEditRef.current = true;
-        prepend({name: "", amount: ""});
+            pendingNewEditRef.current = true;
+            prepend({name: "", amount: ""});
+        } finally {
+            isAddingIngredientRef.current = false;
+        }
     };
 
     const handleStartEdit = async (fieldId: string) => {

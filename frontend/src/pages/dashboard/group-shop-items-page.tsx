@@ -174,6 +174,7 @@ export default function GroupShopItemsPage() {
     };
 
     const clearCompleted = async () => {
+        if (isBulkPending) return;
         const byWs = new Map<string, string[]>();
         for (const entry of boughtEntries) {
             const list = byWs.get(entry.workspace.id);
@@ -182,26 +183,26 @@ export default function GroupShopItemsPage() {
         }
         if (byWs.size === 0) return;
 
+        setIsBulkPending(true);
         const entries = Array.from(byWs.entries());
         const snapshots = new Map<string, ShopItemType[] | undefined>();
 
-        await Promise.all(
-            entries.map(([wsId]) => queryClient.cancelQueries({ queryKey: shopItemKeys.list(wsId) }))
-        );
-        entries.forEach(([wsId, ids]) => {
-            const prev = queryClient.getQueryData<ShopItemType[]>(shopItemKeys.list(wsId));
-            snapshots.set(wsId, prev);
-            if (prev) {
-                const deletedSet = new Set(ids);
-                queryClient.setQueryData<ShopItemType[]>(
-                    shopItemKeys.list(wsId),
-                    prev.filter((i) => !deletedSet.has(i.id))
-                );
-            }
-        });
-
         try {
-            setIsBulkPending(true);
+            await Promise.all(
+                entries.map(([wsId]) => queryClient.cancelQueries({ queryKey: shopItemKeys.list(wsId) }))
+            );
+            entries.forEach(([wsId, ids]) => {
+                const prev = queryClient.getQueryData<ShopItemType[]>(shopItemKeys.list(wsId));
+                snapshots.set(wsId, prev);
+                if (prev) {
+                    const deletedSet = new Set(ids);
+                    queryClient.setQueryData<ShopItemType[]>(
+                        shopItemKeys.list(wsId),
+                        prev.filter((i) => !deletedSet.has(i.id))
+                    );
+                }
+            });
+
             await withUndo(
                 async () => {
                     const results = await Promise.allSettled(

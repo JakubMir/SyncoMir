@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react"
 import {
     applyDisplayScale,
+    CONTROLS_SIDE_STORAGE_KEY,
+    type ControlsSide,
     DISPLAY_SCALE_STORAGE_KEY,
     type DisplayScale,
+    readStoredControlsSide,
     readStoredDisplayScale,
+    readStoredTapItemToAct,
     type ResolvedTheme,
+    TAP_ITEM_TO_ACT_STORAGE_KEY,
     type Theme,
     ThemeProviderContext,
     type ThemeProviderState,
@@ -48,6 +53,12 @@ export function ThemeProvider({
     const [displayScale, setDisplayScaleState] = useState<DisplayScale>(() =>
         readStoredDisplayScale(scaleStorageKey, defaultScale)
     )
+    const [controlsSide, setControlsSideState] = useState<ControlsSide>(() =>
+        readStoredControlsSide(CONTROLS_SIDE_STORAGE_KEY, "left")
+    )
+    const [tapItemToAct, setTapItemToActState] = useState<boolean>(() =>
+        readStoredTapItemToAct(TAP_ITEM_TO_ACT_STORAGE_KEY, false)
+    )
 
     const resolvedTheme: ResolvedTheme = theme === "system" ? systemTheme : theme
 
@@ -87,6 +98,24 @@ export function ThemeProvider({
                 // Ignore storage errors
             }
             setDisplayScaleState(nextScale)
+        },
+        controlsSide,
+        setControlsSide: (nextSide: ControlsSide) => {
+            try {
+                localStorage.setItem(CONTROLS_SIDE_STORAGE_KEY, nextSide)
+            } catch {
+                // Ignore storage errors
+            }
+            setControlsSideState(nextSide)
+        },
+        tapItemToAct,
+        setTapItemToAct: (nextEnabled: boolean) => {
+            try {
+                localStorage.setItem(TAP_ITEM_TO_ACT_STORAGE_KEY, String(nextEnabled))
+            } catch {
+                // Ignore storage errors
+            }
+            setTapItemToActState(nextEnabled)
         },
     }
 

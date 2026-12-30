@@ -194,8 +194,9 @@ function RecipesPage() {
             r.ingredients.some((ing) => ing.name.toLowerCase().includes(normalizedQuery))
     );
 
-    const handleConfirmDelete = async () => {
-        if (!recipeToDelete) return;
+    const handleConfirmDelete = async (e: React.MouseEvent) => {
+        e.preventDefault();
+        if (!recipeToDelete || deleteMutation.isPending) return;
         try {
             await deleteMutation.mutateAsync(recipeToDelete.id);
             setRecipeToDelete(null);
@@ -349,7 +350,10 @@ function RecipesPage() {
                     })}
                     <AlertDialog
                         open={!!recipeToDelete}
-                        onOpenChange={(open) => !open && setRecipeToDelete(null)}
+                        onOpenChange={(open) => {
+                            if (deleteMutation.isPending) return;
+                            if (!open) setRecipeToDelete(null);
+                        }}
                     >
                         <AlertDialogContent>
                             <AlertDialogHeader>

@@ -18,6 +18,7 @@ import {getPageTitle} from "@/config/routes.ts";
 import {PageHeader} from "@/components/layout/page-header.tsx";
 import {useTranslation} from "react-i18next";
 import {getDateFnsLocale} from "@/i18n";
+import {useHorizontalSwipe} from "@/hooks/use-horizontal-swipe";
 
 export default function MealsPage() {
     const {t, i18n} = useTranslation();
@@ -29,6 +30,7 @@ export default function MealsPage() {
 
     const [currentDate, setCurrentDate] = useState(() => new Date());
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [isDraggingMeal, setIsDraggingMeal] = useState(false);
     const [dialogMode, setDialogMode] = useState<"create" | "edit">("create");
     const [editingMeal, setEditingMeal] = useState<MealPlan | null>(null);
     const [selectedDateForDialog, setSelectedDateForDialog] = useState<Date | undefined>(undefined);
@@ -71,7 +73,18 @@ export default function MealsPage() {
     const prevWeek = () => setCurrentDate(prev => subWeeks(prev, 1));
     const jumpToToday = () => setCurrentDate(new Date());
 
+    const swipeHandlers = useHorizontalSwipe({
+        enabled: !isDraggingMeal && !isDialogOpen,
+        onSwipeLeft: () => {
+            if (!isNextDisabled) nextWeek();
+        },
+        onSwipeRight: () => {
+            if (!isPrevDisabled) prevWeek();
+        },
+    });
+
     const handleDragEnd = (event: DragEndEvent) => {
+        setIsDraggingMeal(false);
         const {active, over} = event;
         if (!over || active.id === over.id) return;
 
@@ -130,8 +143,13 @@ export default function MealsPage() {
         return <WorkspaceErrorState />;
     }
 
-    return (<DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-        <div className="max-w-5xl mx-auto space-y-6 w-full">
+    return (<DndContext
+        sensors={sensors}
+        onDragStart={() => setIsDraggingMeal(true)}
+        onDragEnd={handleDragEnd}
+        onDragCancel={() => setIsDraggingMeal(false)}
+    >
+        <div className="flex flex-1 flex-col max-w-5xl mx-auto space-y-6 w-full">
             <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <PageHeader
                     title={getPageTitle()}
@@ -157,7 +175,7 @@ export default function MealsPage() {
                 </nav>
             </header>
 
-            <div>
+            <div {...swipeHandlers} className="flex-1">
                 <ul className="flex flex-col border border-border/60 rounded-xl overflow-hidden bg-card shadow-sm divide-y divide-border/40"
                     role="list">
                     {weekDays.map((day) => {

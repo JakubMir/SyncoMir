@@ -46,6 +46,7 @@ import type { MealPlanFormValues } from "@/lib/validations/meal-plan-schema.ts";
 import type { AggregatedItem, MealPlan, MealPlanResponse } from "@/types";
 import { cn, isValidUuid, withUndo } from "@/lib/utils.ts";
 import { getDateFnsLocale } from "@/i18n";
+import { useHorizontalSwipe } from "@/hooks/use-horizontal-swipe.ts";
 
 interface GroupDroppableDayRowProps {
     day: Date;
@@ -162,6 +163,7 @@ export default function GroupMealsPage() {
     const [targetWorkspaceId, setTargetWorkspaceId] = useState<string>("");
     const [currentDate, setCurrentDate] = useState(() => new Date());
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [isDraggingMeal, setIsDraggingMeal] = useState(false);
     const [dialogMode, setDialogMode] = useState<"create" | "edit">("create");
     const [editingEntry, setEditingEntry] = useState<AggregatedItem<MealPlan> | null>(null);
     const [selectedDateForDialog, setSelectedDateForDialog] = useState<Date | undefined>(undefined);
@@ -213,6 +215,16 @@ export default function GroupMealsPage() {
     const isPrevDisabled = isBefore(weekStart, subDays(today, 60));
     const isNextDisabled = isAfter(addDays(weekStart, 6), addDays(today, 90));
 
+    const swipeHandlers = useHorizontalSwipe({
+        enabled: !isDraggingMeal && !isDialogOpen,
+        onSwipeLeft: () => {
+            if (!isNextDisabled) setCurrentDate((prev) => addWeeks(prev, 1));
+        },
+        onSwipeRight: () => {
+            if (!isPrevDisabled) setCurrentDate((prev) => subWeeks(prev, 1));
+        },
+    });
+
     if (isGroupLoading || isMealsLoading) {
         return (
             <div className="flex justify-center items-center min-h-[60vh]">
@@ -233,6 +245,7 @@ export default function GroupMealsPage() {
     };
 
     const handleDragEnd = async (event: DragEndEvent) => {
+        setIsDraggingMeal(false);
         const { active, over } = event;
         if (!over || active.id === over.id) return;
 
@@ -350,7 +363,7 @@ export default function GroupMealsPage() {
     );
 
     return (
-        <div className="max-w-4xl mx-auto space-y-4 w-full pb-10">
+        <div className="flex flex-1 flex-col max-w-4xl mx-auto space-y-4 w-full pb-10">
             <PageHeader
                 title={getPageTitle()}
                 description={weekRangeLabel}
@@ -372,24 +385,31 @@ export default function GroupMealsPage() {
                         onSelect={setSelectedWorkspaceId}
                     />
 
-                    <DndContext sensors={sensors} onDragEnd={(e) => void handleDragEnd(e)}>
-                        <ul className="bg-card border rounded-2xl shadow-sm overflow-hidden divide-y divide-border/40">
-                            {weekDays.map((day) => {
-                                const dateKey = format(day, "yyyy-MM-dd");
-                                return (
-                                    <GroupDroppableDayRow
-                                        key={dateKey}
-                                        day={day}
-                                        isCurrentDay={isToday(day)}
-                                        dailyEntries={mealsByDate.get(dateKey) ?? []}
-                                        showBadges={showBadges}
-                                        onAddClick={() => openCreateDialog(day)}
-                                        onEditMeal={openEditDialog}
-                                        onDeleteMeal={(entry) => void handleDeleteMeal(entry)}
-                                    />
-                                );
-                            })}
-                        </ul>
+                    <DndContext
+                        sensors={sensors}
+                        onDragStart={() => setIsDraggingMeal(true)}
+                        onDragEnd={(e) => void handleDragEnd(e)}
+                        onDragCancel={() => setIsDraggingMeal(false)}
+                    >
+                        <div {...swipeHandlers} className="flex-1">
+                            <ul className="bg-card border rounded-2xl shadow-sm overflow-hidden divide-y divide-border/40">
+                                {weekDays.map((day) => {
+                                    const dateKey = format(day, "yyyy-MM-dd");
+                                    return (
+                                        <GroupDroppableDayRow
+                                            key={dateKey}
+                                            day={day}
+                                            isCurrentDay={isToday(day)}
+                                            dailyEntries={mealsByDate.get(dateKey) ?? []}
+                                            showBadges={showBadges}
+                                            onAddClick={() => openCreateDialog(day)}
+                                            onEditMeal={openEditDialog}
+                                            onDeleteMeal={(entry) => void handleDeleteMeal(entry)}
+                                        />
+                                    );
+                                })}
+                            </ul>
+                        </div>
                     </DndContext>
 
                     <MealPlanDialog

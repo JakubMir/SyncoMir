@@ -27,8 +27,12 @@ import { WorkspaceTargetSelector } from "@/components/group/workspace-target-sel
 import { DegradedGroupState } from "@/components/group/degraded-group-state.tsx";
 import { GroupPartialErrorBanner } from "@/components/group/group-partial-error-banner.tsx";
 import WorkspaceErrorState from "@/components/workspace/workspace-error-state.tsx";
+import { useHorizontalSwipe } from "@/hooks/use-horizontal-swipe.ts";
 import { isValidUuid } from "@/lib/utils.ts";
 import type { AggregatedItem, MealPlan, ShopItem, TaskResponse, Workspace } from "@/types";
+
+const OVERVIEW_TABS = ["shopping", "meals", "tasks"] as const;
+type OverviewTab = (typeof OVERVIEW_TABS)[number];
 
 interface GroupShoppingCardProps {
     groupId: string;
@@ -469,6 +473,18 @@ export default function GroupOverviewPage() {
     const { data: group, isLoading: isGroupLoading, isError: isGroupError } = useWorkspaceGroup(safeGroupId);
     const workspaces = group?.workspaces ?? [];
     const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null);
+    const [activeTab, setActiveTab] = useState<OverviewTab>("shopping");
+
+    const swipeHandlers = useHorizontalSwipe({
+        onSwipeLeft: () => {
+            const idx = OVERVIEW_TABS.indexOf(activeTab);
+            if (idx < OVERVIEW_TABS.length - 1) setActiveTab(OVERVIEW_TABS[idx + 1]);
+        },
+        onSwipeRight: () => {
+            const idx = OVERVIEW_TABS.indexOf(activeTab);
+            if (idx > 0) setActiveTab(OVERVIEW_TABS[idx - 1]);
+        },
+    });
 
     const effectiveFilterId =
         selectedWorkspaceId && workspaces.some((w) => w.id === selectedWorkspaceId)
@@ -499,7 +515,7 @@ export default function GroupOverviewPage() {
     const openTasksCount = overview.tasks.filter((e) => !e.item.completed).length;
 
     return (
-        <div className="max-w-6xl mx-auto space-y-4 w-full min-w-0 pb-10">
+        <div className="flex flex-1 flex-col max-w-6xl mx-auto space-y-4 w-full min-w-0 pb-10">
             <PageHeader title={getPageTitle()} description={t("overview.attentionToday")} />
 
             <DegradedGroupState group={group} />
@@ -518,8 +534,12 @@ export default function GroupOverviewPage() {
                     />
 
                     {/* Tabs for phones, tablets and 1024px displays (< 1280px) */}
-                    <div className="block xl:hidden w-full min-w-0 space-y-4">
-                        <Tabs defaultValue="shopping" className="w-full min-w-0">
+                    <div {...swipeHandlers} className="flex flex-1 flex-col xl:hidden w-full min-w-0 space-y-4">
+                        <Tabs
+                            value={activeTab}
+                            onValueChange={(value) => setActiveTab(value as OverviewTab)}
+                            className="flex flex-1 flex-col w-full min-w-0"
+                        >
                             <TabsList
                                 variant="line"
                                 className="grid grid-cols-3 w-full border-b border-border/40 pb-0 mb-4"

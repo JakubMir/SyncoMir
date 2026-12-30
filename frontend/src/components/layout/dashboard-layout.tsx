@@ -44,7 +44,7 @@ function DashboardLayout({children}: { children: React.ReactNode }) {
                         </UserDropdown>
                     </div>
                 </header>
-                <div className="flex-1 p-4 md:p-6 lg:p-8">
+                <div className="flex flex-1 flex-col p-4 md:p-6 lg:p-8">
                     {children}
                 </div>
             </main>

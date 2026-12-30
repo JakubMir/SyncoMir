@@ -1,3 +1,4 @@
+import {useState} from "react";
 import {Button} from "@/components/ui/button.tsx";
 import {Field, FieldGroup, FieldLabel, FieldSet} from "@/components/ui/field.tsx";
 import {Checkbox} from "@/components/ui/checkbox.tsx";
@@ -25,6 +26,8 @@ function LoginPage() {
         ROUTES.DASHBOARD
     );
 
+    const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+
     const {
         register, control, handleSubmit, setValue, setError, formState: {errors, isSubmitting}
     } = useForm<LoginValues>({
@@ -33,9 +36,11 @@ function LoginPage() {
         }, mode: "onChange"
     });
 
+    const isBusy = isSubmitting || isGoogleLoading;
     const rememberValue = useWatch({control, name: "remember"});
 
     const onSubmit = async (data: LoginValues) => {
+        if (isGoogleLoading) return;
         try {
             await authService.login(data);
             navigate(redirectTo, {replace: true});
@@ -61,24 +66,24 @@ function LoginPage() {
             <FieldSet>
                 <FieldGroup>
                     <InputField label={t("auth.emailLabel")} id="email" type="email" autoComplete="email" spellCheck={false} placeholder={t("auth.emailPlaceholder")}
-                                registration={register("email")} error={errors.email} disabled={isSubmitting}/>
+                                registration={register("email")} error={errors.email} disabled={isBusy}/>
                     <InputField label={t("auth.passwordLabel")} id="password" type="password" autoComplete="current-password" placeholder="••••••••"
-                                registration={register("password")} error={errors.password} disabled={isSubmitting} maxLength={72}/>
+                                registration={register("password")} error={errors.password} disabled={isBusy} maxLength={72}/>
                     <div className="flex items-center justify-between">
                         <Field orientation="horizontal">
                             <Checkbox
                                 id="remember"
                                 checked={rememberValue}
-                                disabled={isSubmitting}
+                                disabled={isBusy}
                                 onCheckedChange={(checked) => setValue("remember", checked === true)}
                             />
                             <FieldLabel htmlFor="remember">{t("auth.rememberMe")}</FieldLabel>
                         </Field>
-                        <Button variant="link" asChild className="text-muted-foreground hover:text-foreground">
-                            <Link to={ROUTES.FORGOT_PASSWORD}>{t("auth.forgotPasswordLink")}</Link>
+                        <Button variant="link" asChild className={isBusy ? "pointer-events-none opacity-50 text-muted-foreground" : "text-muted-foreground hover:text-foreground"}>
+                            <Link to={ROUTES.FORGOT_PASSWORD} tabIndex={isBusy ? -1 : undefined}>{t("auth.forgotPasswordLink")}</Link>
                         </Button>
                     </div>
-                    <Button type="submit" disabled={isSubmitting}
+                    <Button type="submit" disabled={isBusy}
                             className="primary-btn-text cursor-pointer">{isSubmitting ? t("auth.signingIn") : t("auth.signInTitle")}</Button>
                 </FieldGroup>
             </FieldSet>
@@ -96,6 +101,8 @@ function LoginPage() {
             </div>
 
             <GoogleAuthButton
+                disabled={isSubmitting}
+                onLoadingChange={setIsGoogleLoading}
                 onError={(msg) => setError("root", {type: "server", message: msg})}
             />
         </div>
