@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   backend-test:
-    name: Backend Test
+    name: Backend Tests (Gradle + Testcontainers)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -31,6 +31,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
 
       - name: Run unit and integration tests
         working-directory: backend
