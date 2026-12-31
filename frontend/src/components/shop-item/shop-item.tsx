@@ -225,7 +225,7 @@ function ShopItemRow({
             >
                 {isRightControls ? (
                     actionsMenuEl && (
-                        <div className="flex items-center shrink-0 self-start h-6 -ml-1">
+                        <div className="flex items-center shrink-0 self-start h-6">
                             {actionsMenuEl}
                         </div>
                     )

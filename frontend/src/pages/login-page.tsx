@@ -67,22 +67,41 @@ function LoginPage() {
                 <FieldGroup>
                     <InputField label={t("auth.emailLabel")} id="email" type="email" autoComplete="email" spellCheck={false} placeholder={t("auth.emailPlaceholder")}
                                 registration={register("email")} error={errors.email} disabled={isBusy}/>
-                    <InputField label={t("auth.passwordLabel")} id="password" type="password" autoComplete="current-password" placeholder="••••••••"
-                                registration={register("password")} error={errors.password} disabled={isBusy} maxLength={72}/>
-                    <div className="flex items-center justify-between">
-                        <Field orientation="horizontal">
-                            <Checkbox
-                                id="remember"
-                                checked={rememberValue}
-                                disabled={isBusy}
-                                onCheckedChange={(checked) => setValue("remember", checked === true)}
-                            />
-                            <FieldLabel htmlFor="remember">{t("auth.rememberMe")}</FieldLabel>
-                        </Field>
-                        <Button variant="link" asChild className={isBusy ? "pointer-events-none opacity-50 text-muted-foreground" : "text-muted-foreground hover:text-foreground"}>
-                            <Link to={ROUTES.FORGOT_PASSWORD} tabIndex={isBusy ? -1 : undefined}>{t("auth.forgotPasswordLink")}</Link>
-                        </Button>
-                    </div>
+                    <InputField
+                        label={t("auth.passwordLabel")}
+                        labelAction={
+                            <Link
+                                to={ROUTES.FORGOT_PASSWORD}
+                                tabIndex={isBusy ? -1 : undefined}
+                                className={
+                                    isBusy
+                                        ? "pointer-events-none opacity-50 text-xs sm:text-sm text-muted-foreground"
+                                        : "text-xs sm:text-sm text-muted-foreground hover:text-foreground hover:underline underline-offset-4 transition-colors"
+                                }
+                            >
+                                {t("auth.forgotPasswordLink")}
+                            </Link>
+                        }
+                        id="password"
+                        type="password"
+                        autoComplete="current-password"
+                        placeholder="••••••••"
+                        registration={register("password")}
+                        error={errors.password}
+                        disabled={isBusy}
+                        maxLength={72}
+                    />
+                    <Field orientation="horizontal">
+                        <Checkbox
+                            id="remember"
+                            checked={rememberValue}
+                            disabled={isBusy}
+                            onCheckedChange={(checked) => setValue("remember", checked === true)}
+                        />
+                        <FieldLabel htmlFor="remember" className="cursor-pointer select-none">
+                            {t("auth.rememberMe")}
+                        </FieldLabel>
+                    </Field>
                     <Button type="submit" disabled={isBusy}
                             className="primary-btn-text cursor-pointer">{isSubmitting ? t("auth.signingIn") : t("auth.signInTitle")}</Button>
                 </FieldGroup>

@@ -33,7 +33,7 @@ function OverviewMealPlanCard({workspaceId, todayMeals, tomorrowMeals}: Overview
                 <p className="text-xs text-muted-foreground mt-1">{t("overview.todayAndTomorrow")}</p>
             </Link>
 
-            <CardContent className="flex-1 flex flex-col gap-4 min-h-0 p-4 py-0 overflow-y-auto">
+            <CardContent className="flex-1 flex flex-col gap-4 min-h-0 p-4 py-0 overflow-y-auto overflow-x-hidden">
                 <div className="space-y-2">
                     <h4 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground">{t("common.today")}</h4>
                     {todayMeals.length > 0 ? (<div className="space-y-1.5">

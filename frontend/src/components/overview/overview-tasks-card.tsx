@@ -87,7 +87,7 @@ function OverviewTasksCard({workspaceId, tasks}: OverviewTasksCardProps) {
                     <Plus className="w-3.5 h-3.5 mr-1.5"/> {t("tasks.addTaskPrompt")}
                 </Button>
 
-                <div className="flex-1 overflow-y-auto space-y-2">
+                <div className="flex-1 overflow-y-auto overflow-x-hidden space-y-2">
                     {topTasks.length > 0 ? (<>
                         {topTasks.map((task) => (<CompactTaskItem
                             key={task.id}

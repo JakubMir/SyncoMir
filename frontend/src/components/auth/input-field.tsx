@@ -8,11 +8,12 @@ import { cn } from "@/lib/utils.ts";
 
 interface InputFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
     label: string;
+    labelAction?: React.ReactNode;
     error?: FieldError;
     registration: UseFormRegisterReturn;
 }
 
-function InputField({ label, error, registration, id, type, className, ...props }: InputFieldProps) {
+function InputField({ label, labelAction, error, registration, id, type, className, ...props }: InputFieldProps) {
     const { t } = useTranslation();
     const [showPassword, setShowPassword] = useState(false);
     const isPassword = type === "password";
@@ -21,7 +22,16 @@ function InputField({ label, error, registration, id, type, className, ...props 
 
     return (
         <Field>
-            {label && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
+            {label && (
+                labelAction ? (
+                    <div className="flex items-center justify-between gap-2">
+                        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                        {labelAction}
+                    </div>
+                ) : (
+                    <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                )
+            )}
             <div className="relative">
                 <Input
                     {...registration}

@@ -134,7 +134,7 @@ function GroupOverviewShoppingCard({
                         <Plus className="w-3.5 h-3.5 mr-1.5" /> {t("shopping.addItemPrompt")}
                     </Button>
 
-                    <div className="flex-1 overflow-y-auto space-y-2">
+                    <div className="flex-1 overflow-y-auto overflow-x-hidden space-y-2">
                         {topItems.length > 0 ? (
                             <>
                                 {topItems.map((entry) => (
@@ -225,7 +225,7 @@ function GroupOverviewMealsCard({
                 <p className="text-xs text-muted-foreground mt-1">{t("overview.todayAndTomorrow")}</p>
             </Link>
 
-            <CardContent className="flex-1 flex flex-col gap-4 min-h-0 p-4 py-0 overflow-y-auto">
+            <CardContent className="flex-1 flex flex-col gap-4 min-h-0 p-4 py-0 overflow-y-auto overflow-x-hidden">
                 <div className="space-y-2">
                     <h4 className="text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground">
                         {t("common.today")}
@@ -401,7 +401,7 @@ function GroupOverviewTasksCard({
                         <Plus className="w-3.5 h-3.5 mr-1.5" /> {t("tasks.addTaskPrompt")}
                     </Button>
 
-                    <div className="flex-1 overflow-y-auto space-y-2">
+                    <div className="flex-1 overflow-y-auto overflow-x-hidden space-y-2">
                         {topTasks.length > 0 ? (
                             <>
                                 {topTasks.map((entry) => (
