@@ -194,7 +194,7 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                                 {emailsToInvite.length > 0 && (
                                     <div className="flex flex-wrap gap-2 mt-1">
                                         {emailsToInvite.map(email => (
-                                            <Badge key={email} variant="secondary" className="p-3 text-sm flex items-center gap-2 font-medium shadow-sm max-w-xs">
+                                            <Badge key={email} variant="secondary" className="px-2.5 py-1 text-xs flex items-center gap-1.5 font-medium max-w-xs">
                                                             <span className="truncate flex-1" title={email}>
                                                                 {email}
                                                             </span>
@@ -204,7 +204,7 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                                                     onClick={() => removeEmailToInvite(email)}
                                                     className="text-muted-foreground hover:text-destructive rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                                                 >
-                                                    <X className="w-4 h-4 cursor-pointer" aria-hidden="true" />
+                                                    <X className="w-3.5 h-3.5 cursor-pointer" aria-hidden="true" />
                                                 </button>
                                             </Badge>
                                         ))}
@@ -231,18 +231,25 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                                     </p>
                             ) : (
                                 filteredMembers.map((member: WorkspaceMemberResponse) => {
-                                    return <div key={member.id} className="flex items-center justify-between p-3 border rounded-md">
-                                        <div>
-                                            <p className="font-medium text-sm">{member.name}</p>
-                                            <p className="text-xs text-muted-foreground">{member.email}</p>
+                                    const isMemberOwner = workspace.ownerId === member.id;
+                                    return <div key={member.id} className="flex items-center justify-between gap-3 p-3 border rounded-md min-w-0">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="font-medium text-sm truncate">{member.name}</p>
+                                            <p className="text-xs text-muted-foreground truncate">{member.email}</p>
                                         </div>
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex items-center gap-1.5 shrink-0">
                                             <Badge
-                                                className={cn("text-xs p-3 rounded-md font-medium uppercase tracking-wider", workspace.ownerId === member.id ? "primary-btn-text bg-primary" : "text-foreground bg-muted")}
+                                                variant="outline"
+                                                className={cn(
+                                                    "px-2 py-0.5 text-[0.6875rem] rounded-md font-semibold uppercase tracking-wider select-none",
+                                                    isMemberOwner
+                                                        ? "bg-primary/15 text-primary border-primary/30"
+                                                        : "bg-muted/60 text-muted-foreground border-border/60"
+                                                )}
                                             >
-                                                {workspace.ownerId === member.id ? t("workspace.roleOwner") : t("workspace.roleMember")}
+                                                {isMemberOwner ? t("workspace.roleOwner") : t("workspace.roleMember")}
                                             </Badge>
-                                            {isOwner && workspace.ownerId !== member.id && (<DropdownMenu>
+                                            {isOwner && !isMemberOwner && (<DropdownMenu>
                                                     <DropdownMenuTrigger
                                                         disabled={isMemberMutationPending}
                                                         aria-label={t("workspace.memberOptionsAria", {name: member.name})}
@@ -250,7 +257,7 @@ function WorkspaceSettingsMembers({workspace, isOwner}: {workspace: Workspace, i
                                                         <EllipsisVertical className="size-4" aria-hidden="true"/>
                                                     </DropdownMenuTrigger>
 
-                                                    <DropdownMenuContent className="w-auto">
+                                                    <DropdownMenuContent align="end" className="w-auto">
                                                         <DropdownMenuItem
                                                             disabled={isMemberMutationPending}
                                                             onClick={() => setMemberToMakeOwner(member)}
