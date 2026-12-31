@@ -29,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -191,5 +192,29 @@ class AuthServiceSecurityTest {
         // Must be > 20 days in the future (rememberMe = 30d), not 24h
         assertThat(savedCaptor.getValue().getExpiryDate()).isAfter(Instant.now().plus(20, ChronoUnit.DAYS));
         assertThat(result.refreshExpirationMs()).isEqualTo(2592000000L);
+    }
+
+    @Test
+    void loginWithGoogle_defaultsToRememberMe30DaySessionAndRespectsExplicitFalse() {
+        UUID userId = UUID.randomUUID();
+        User user = new User("google@mail.com", "hash", "Google User");
+        user.setEmailVerified(true);
+        ReflectionTestUtils.setField(user, "id", userId);
+
+        when(oauthUserInfoProvider.verifyAndFetchUser("valid-google-token"))
+                .thenReturn(new OAuthUserInfoProvider.OAuthUserInfo("google@mail.com", "Google User"));
+        when(userRepository.findByEmail("google@mail.com")).thenReturn(Optional.of(user));
+        when(jwtService.generateToken(userId)).thenReturn("fresh-jwt");
+
+        AuthSessionResult defaultResult = authService.loginWithGoogle(new GoogleLoginRequest("valid-google-token"));
+        assertThat(defaultResult.refreshExpirationMs()).isEqualTo(2592000000L);
+
+        AuthSessionResult shortResult = authService.loginWithGoogle(new GoogleLoginRequest("valid-google-token", null, false));
+        assertThat(shortResult.refreshExpirationMs()).isEqualTo(86400000L);
+
+        ArgumentCaptor<RefreshToken> savedCaptor = ArgumentCaptor.forClass(RefreshToken.class);
+        verify(refreshTokenRepository, times(2)).save(savedCaptor.capture());
+        assertThat(savedCaptor.getAllValues().get(0).isRememberMe()).isTrue();
+        assertThat(savedCaptor.getAllValues().get(1).isRememberMe()).isFalse();
     }
 }

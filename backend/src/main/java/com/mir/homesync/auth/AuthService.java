@@ -131,7 +131,9 @@ public class AuthService {
             eventPublisher.publishEvent(new UserRegisteredEvent(user.getEmail(), user.getName()));
         }
 
-        return issueSession(user, refreshExpiration, false);
+        boolean rememberMe = !Boolean.FALSE.equals(request.getRememberMe());
+        long chosenExpiration = rememberMe ? refreshRememberExpiration : refreshExpiration;
+        return issueSession(user, chosenExpiration, rememberMe);
     }
 
     @Transactional
